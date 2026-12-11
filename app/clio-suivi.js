@@ -40,8 +40,8 @@
   try {
     if (window.top !== window.self) return;
     if (/[?&](clioedit|edit|prof)=1/.test(location.search)) return;
-    if (sessionStorage.getItem('kleo_teacher') === '1') return;
-    if (sessionStorage.getItem('clio.edit.unlocked.' + PROJECT)) return;
+    if (window.ClioAuth && ClioAuth.teacherAuthed()) return;
+    if (window.ClioAuth && ClioAuth.proofValid('clio.edit.unlocked.' + PROJECT, ClioAuth.TEACHER_SHA256)) return;
   } catch (e) {}
   if (!window.crypto || !crypto.subtle) return;
 
@@ -91,9 +91,15 @@
     (one ? cs.slice(0, 1) : cs).forEach((c) => { try { c.publish(topic, payload, { qos: 0 }); } catch (e) {} });
   }
 
+  let lastKeyChange = 0;
   async function onKey(data) {
-    if (!data || !data.spki || !data.at) return;
+    if (!data || typeof data.spki !== 'string' || data.spki.length > 2000
+      || typeof data.at !== 'string' || data.at.length > 40) return;
+    const atMs = Date.parse(data.at);
+    if (!Number.isFinite(atMs) || atMs > Date.now() + 300000) return;
     if (st.keyAt && String(data.at) <= String(st.keyAt)) return;
+    if (st.keyAt && Date.now() - lastKeyChange < 10000) return;
+    lastKeyChange = Date.now();
     try {
       const pk = await crypto.subtle.importKey('spki', unb64(data.spki), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
       const aes = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
@@ -109,7 +115,8 @@
   function onBoard(d) {
     if (!d) return;
     if (!d.on) { boardUntil = 0; hideBoard(); return; }
-    boardUntil = Date.now() + Math.min(40000, Math.max(0, Number(d.until) - Number(d.now || Date.now())));
+    const until = Number(d.until), now = Number(d.now);
+    boardUntil = Date.now() + (Number.isFinite(until) ? Math.min(40000, Math.max(0, until - (Number.isFinite(now) ? now : Date.now()))) : 25000);
     showBoard(String(d.msg || '').slice(0, 140));
   }
   function showBoard(msg) {
@@ -137,15 +144,19 @@
       st.clients.push(c);
       c.on('connect', () => { c.subscribe([T_KEY, T_WATCH, T_BOARD], { qos: 0 }); heartbeat(); });
       c.on('message', (topic, payload) => {
+        if (payload.length > 16384) return;
         let data; try { data = JSON.parse(payload.toString()); } catch (e) { return; }
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
         if (topic === T_KEY) onKey(data);
         else if (topic === T_BOARD) onBoard(data);
         else if (topic === T_WATCH) {
-          if (!data || !data.until) return;
-          const ids = data.ids || [];
+          if (!Number.isFinite(Number(data.until))) return;
+          const ids = data.ids === 'all' ? 'all'
+            : (Array.isArray(data.ids) ? data.ids.filter((x) => typeof x === 'string').slice(0, 200) : []);
           if (ids === 'all' || ids.indexOf(ID) >= 0) {
             const was = st.watchUntil > Date.now();
-            st.watchUntil = Math.max(st.watchUntil, Date.now() + Math.min(40000, Math.max(0, Number(data.until) - Number(data.now || Date.now()))));
+            const wNow = Number(data.now);
+            st.watchUntil = Math.max(st.watchUntil, Date.now() + Math.min(40000, Math.max(0, Number(data.until) - (Number.isFinite(wNow) ? wNow : Date.now()))));
             if (!was || data.force) { st.lastShot = ''; screenshot(); }
           }
         }
@@ -209,7 +220,7 @@
   }
   ['input', 'change', 'click', 'keydown', 'touchstart', 'scroll'].forEach((ev) => addEventListener(ev, changed, { passive: true, capture: true }));
   document.addEventListener('visibilitychange', () => heartbeat());
-  addEventListener('error', (e) => { st.errors.push(String(e.message || 'Erreur').slice(0, 140) + (e.lineno ? ' (l.' + e.lineno + ')' : '')); heartbeat(); });
+  addEventListener('error', (e) => { st.errors = st.errors.slice(-9); st.errors.push(String(e.message || 'Erreur').slice(0, 140) + (e.lineno ? ' (l.' + e.lineno + ')' : '')); heartbeat(); });
   addEventListener('unhandledrejection', (e) => { st.errors.push(('Promesse : ' + String(e.reason && e.reason.message || e.reason)).slice(0, 140)); });
 
   /* ---------------- apercu de l'ecran ---------------- */
@@ -235,9 +246,13 @@
       img.className = cv.className;
       d.replaceWith(img);
     });
-    clone.querySelectorAll('script, noscript, iframe, video, audio, object, embed, link[rel="manifest"], link[rel="preload"], link[rel="modulepreload"]').forEach((n) => n.remove());
+    clone.querySelectorAll('script, noscript, iframe, video, audio, object, embed, meta[http-equiv="refresh" i], link[rel="manifest"], link[rel="preload"], link[rel="modulepreload"]').forEach((n) => n.remove());
     clone.querySelectorAll('*').forEach((n) => {
-      Array.from(n.attributes).forEach((a) => { if (/^on/i.test(a.name)) n.removeAttribute(a.name); });
+      Array.from(n.attributes).forEach((a) => {
+        if (/^on/i.test(a.name)) n.removeAttribute(a.name);
+        else if (/^(href|src|action|formaction|xlink:href)$/i.test(a.name)
+          && /^\s*(javascript|vbscript|data\s*:\s*text\/html)/i.test(a.value)) n.removeAttribute(a.name);
+      });
     });
     const head = clone.querySelector('head') || clone;
     const base = document.createElement('base'); base.href = location.href;

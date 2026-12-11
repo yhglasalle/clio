@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
 <title>Clio · Suivi en direct</title>
 <link rel="icon" href="../icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -115,6 +116,7 @@
 </div>
 
 <script src="../vendor/mqtt.min.js"></script>
+<script src="../clio-auth.js"></script>
 <script>
 (function () {
   'use strict';
@@ -122,23 +124,25 @@
   const BROKER_NAMES = ['EMQX', 'HiveMQ', 'Mosquitto'];
   const ROOT = 'kleo/live/7d3f9a1c/suivi/v1';
   const T_KEY = ROOT + '/key', T_HB = ROOT + '/hb', T_WATCH = ROOT + '/watch', T_SCREEN = ROOT + '/screen/', T_BOARD = ROOT + '/board';
-  const TEACHER_HASH = '49a796ba';
   const OFFLINE_MS = 30000, IDLE_S = 120, FORGET_MS = 3 * 3600 * 1000;
 
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const b64 = (buf) => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-  function codeHash(v) { let h = 0x811c9dc5; const str = String(v).trim(); for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16); }
 
-  const S = { code: '', clients: [], gotKey: [], keyRec: null, priv: null, keys: new Map(), students: {}, filter: 'all', wall: false, watching: null, screens: {}, ready: false };
+  const S = { code: '', clients: [], gotKey: [], keyRec: null, priv: null, keys: new Map(), students: Object.create(null), filter: 'all', wall: false, watching: null, screens: Object.create(null), ready: false };
 
   /* ---------- clé ---------- */
   async function wrapKey(salt) {
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(S.code), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
+  let lastKeyTry = 0;
   async function useRecord(rec) {
+    /* Anti-rafale : chaque enregistrement déclenche un PBKDF2 coûteux. */
+    if (Date.now() - lastKeyTry < 3000) return false;
+    lastKeyTry = Date.now();
     try {
       const wk = await wrapKey(unb64(rec.salt));
       const pkcs8 = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(rec.iv) }, wk, unb64(rec.wpk));
@@ -171,13 +175,16 @@
       try {
         const raw = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, S.priv, unb64(msg.k));
         key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+        if (S.keys.size > 200) S.keys.clear();
         S.keys.set(msg.k, key);
       } catch (e) { return null; }
     }
     try {
       let data = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(msg.iv) }, key, unb64(msg.d)));
       if (msg.z) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-      return JSON.parse(new TextDecoder().decode(data));
+      if (data.length > 2000000) return null;
+      const parsed = JSON.parse(new TextDecoder().decode(data));
+      return ClioAuth.isPlain(parsed) ? parsed : null;
     } catch (e) { return null; }
   }
 
@@ -194,16 +201,26 @@
       });
       c.on('close', renderServers); c.on('offline', renderServers); c.on('error', () => {});
       c.on('message', async (topic, payload) => {
-        let msg; try { msg = JSON.parse(payload.toString()); } catch (e) { return; }
+        /* Payload borné avant analyse : un message démesuré est ignoré. */
+        const msg = ClioAuth.parseBounded(payload, 1250000);
+        if (!msg) return;
         if (topic === T_KEY) {
           S.gotKey[i] = true;
-          if (!msg || !msg.at) return;
+          if (typeof msg.at !== 'string' || msg.at.length > 40
+            || typeof msg.spki !== 'string' || msg.spki.length > 2000
+            || typeof msg.wpk !== 'string' || msg.wpk.length > 8000
+            || typeof msg.salt !== 'string' || msg.salt.length > 200
+            || typeof msg.iv !== 'string' || msg.iv.length > 200) return;
           if (S.keyRec && msg.at === S.keyRec.at) return;
           if (S.keyRec && String(msg.at) < String(S.keyRec.at)) { publishKey(c); return; }
           await useRecord(msg);
           return;
         }
-        if (!msg || !msg.id) return;
+        if (typeof msg.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(msg.id)
+          || msg.id === '__proto__' || msg.id === 'constructor' || msg.id === 'prototype'
+          || typeof msg.k !== 'string' || msg.k.length > 2000
+          || typeof msg.iv !== 'string' || msg.iv.length > 200
+          || typeof msg.d !== 'string' || msg.d.length > 1200000) return;
         const data = await open(msg);
         if (!data) return;
         if (topic === T_HB) onHeartbeat(msg.id, data);
@@ -221,16 +238,37 @@
   }
 
   /* ---------- données élèves ---------- */
+  /* Données élèves nettoyées champ par champ : types et longueurs bornés,
+     tout champ inattendu est abandonné avant l'affichage. */
+  function cleanHeartbeat(d) {
+    return {
+      n: ClioAuth.str(d.n, 60), p: ClioAuth.str(d.p, 64), ti: ClioAuth.str(d.ti, 90),
+      s: ClioAuth.str(d.s, 120), f: ClioAuth.num(d.f, 0, 10000, 0), t: ClioAuth.num(d.t, 0, 10000, 0),
+      idle: ClioAuth.num(d.idle, 0, 86400, 0), vis: d.vis === 'hidden' ? 'hidden' : 'visible',
+      since: ClioAuth.num(d.since, 0, Date.now() + 86400000, Date.now()),
+      dev: ClioAuth.str(d.dev, 30),
+      err: Array.isArray(d.err) ? d.err.slice(-3).map((e) => ClioAuth.str(e, 160)) : [],
+      at: ClioAuth.num(d.at, 0, Date.now() + 86400000, 0)
+    };
+  }
   function onHeartbeat(id, d) {
+    const clean = cleanHeartbeat(d);
     const cur = S.students[id];
-    if (cur && d.at < cur.at) return;
-    S.students[id] = Object.assign({}, d, { id, seen: Date.now() });
+    if (cur && clean.at < cur.at) return;
+    if (Object.keys(S.students).length > 500 && !cur) return;
+    S.students[id] = Object.assign(clean, { id, seen: Date.now() });
     schedule();
   }
   function onScreen(id, d) {
+    if (typeof d.h !== 'string' || d.h.length > 1500000) return;
+    const clean = {
+      h: d.h, sc: ClioAuth.num(d.sc, 0, 1000000, 0), sx: ClioAuth.num(d.sx, 0, 1000000, 0),
+      w: ClioAuth.num(d.w, 200, 4000, 1024), hgt: ClioAuth.num(d.hgt, 200, 4000, 768),
+      at: ClioAuth.num(d.at, 0, Date.now() + 86400000, 0)
+    };
     const cur = S.screens[id];
-    if (cur && d.at <= cur.at) return;
-    S.screens[id] = Object.assign({}, d, { got: Date.now() });
+    if (cur && clean.at <= cur.at) return;
+    S.screens[id] = Object.assign(clean, { got: Date.now() });
     if (S.watching === id) drawModal();
     if (S.wall) drawThumb(id);
   }
@@ -254,7 +292,7 @@
     S.clients.forEach((c) => { if (c && c.connected) try { c.publish(T_BOARD, p, { qos: 0 }); } catch (e) {} });
   }
   setInterval(() => { if (S.board) sendBoard(); }, 8000);
-  window.addEventListener('message', (ev) => { const d = ev.data; if (d && d.type === 'clio-board') setBoard(d.on, d.msg); });
+  window.addEventListener('message', (ev) => { if (ev.origin !== location.origin) return; const d = ev.data; if (d && d.type === 'clio-board') setBoard(d.on, ClioAuth.str(d.msg, 140)); });
   function sendWatch(force) {
     let ids = null;
     if (S.wall) ids = 'all'; else if (S.watching) ids = [S.watching];
@@ -277,11 +315,11 @@
     $('#nActive').textContent = online.filter((s) => status(s)[0] === 'on').length;
     $('#nIdle').textContent = online.filter((s) => ['idle', 'hid'].includes(status(s)[0])).length;
     if (window.parent !== window) {
-      const ac = {}; online.forEach((s) => { const k = s.ti || s.p || 'Activité'; ac[k] = (ac[k] || 0) + 1; });
-      try { window.parent.postMessage({ type: 'clio-suivi', board: !!S.board, ready: !!S.ready, on: online.length, active: online.filter((s) => status(s)[0] === 'on').length, acts: ac, names: online.slice(0, 40).map((s) => ({ n: s.n || '?', k: status(s)[0], ti: s.ti || '' })) }, '*'); } catch (e) {}
+      const ac = Object.create(null); online.forEach((s) => { const k = s.ti || s.p || 'Activité'; ac[k] = (ac[k] || 0) + 1; });
+      try { window.parent.postMessage({ type: 'clio-suivi', board: !!S.board, ready: !!S.ready, on: online.length, active: online.filter((s) => status(s)[0] === 'on').length, acts: ac, names: online.slice(0, 40).map((s) => ({ n: s.n || '?', k: status(s)[0], ti: s.ti || '' })) }, location.origin); } catch (e) {}
     }
 
-    const acts = {};
+    const acts = Object.create(null);
     online.forEach((s) => { acts[s.p] = acts[s.p] || { ti: s.ti, n: 0 }; acts[s.p].n += 1; });
     const fBar = ['<button class="chip ' + (S.filter === 'all' ? 'on' : '') + '" data-f="all">Toutes les activités · ' + online.length + '</button>']
       .concat(Object.keys(acts).map((p) => '<button class="chip ' + (S.filter === p ? 'on' : '') + '" data-f="' + esc(p) + '">' + esc(acts[p].ti) + ' · ' + acts[p].n + '</button>'));
@@ -293,7 +331,7 @@
       return;
     }
     list.sort((a, b) => (a.ti || '').localeCompare(b.ti || '') || (a.n || '~').localeCompare(b.n || '~', 'fr'));
-    const groups = {};
+    const groups = Object.create(null);
     list.forEach((s) => { (groups[s.ti || s.p] = groups[s.ti || s.p] || []).push(s); });
     const keepThumbs = {};
     document.querySelectorAll('.thumb[data-id]').forEach((t) => { keepThumbs[t.dataset.id] = t; });
@@ -305,7 +343,7 @@
   }
   function card(s) {
     const [k, color, label] = status(s);
-    const pct = s.t ? Math.round(100 * s.f / s.t) : 0;
+    const pct = s.t ? Math.max(0, Math.min(100, Math.round(100 * s.f / s.t))) : 0;
     if (S.wall) {
       return '<div class="tile ' + (k === 'off' ? 'off' : '') + '" data-view="' + esc(s.id) + '">'
         + '<div class="thumb" data-id="' + esc(s.id) + '"><span class="live-badge" data-badge="' + esc(s.id) + '">EN DIRECT</span><div class="wait">Connexion à l’écran…</div></div>'
@@ -413,20 +451,45 @@
   if (/[?&]embed=1/.test(location.search)) { const a = document.querySelector('header a'); if (a) a.remove(); document.querySelector('header h1').textContent = 'Élèves en direct'; }
 
   /* ---------- déverrouillage ---------- */
+  /* Le code sert aussi à déchiffrer les écrans : il reste en sessionStorage
+     (onglet seulement), avec expiration, jamais en localStorage. */
+  function storeCode(code) {
+    try {
+      ClioAuth.grantTeacher();
+      sessionStorage.setItem('clio.suivi.code', JSON.stringify({ c: code, exp: Date.now() + ClioAuth.SESSION_HOURS * 3600000 }));
+    } catch (e) {}
+  }
   function unlock(code) {
     S.code = code; $('#lock').remove();
-    try { sessionStorage.setItem('kleo_teacher', '1'); sessionStorage.setItem('clio.suivi.code', code); } catch (e) {}
+    storeCode(code);
     connect(); renderServers();
     setTimeout(() => { S.ready = true; render(); }, 2500);
     render();
   }
-  $('#lockForm').addEventListener('submit', (e) => {
+  $('#lockForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const remaining = ClioAuth.lockRemaining('clio_suivi_lock');
+    if (remaining > 0) { $('#lockMsg').textContent = ClioAuth.lockMessage(remaining); return; }
     const v = $('#code').value.trim();
-    if (codeHash(v) !== TEACHER_HASH) { $('#lockMsg').textContent = 'Code incorrect.'; return; }
+    if (!(await ClioAuth.checkTeacherCode(v))) {
+      const delay = ClioAuth.lockFail('clio_suivi_lock');
+      $('#lockMsg').textContent = 'Code incorrect.' + (delay ? ' ' + ClioAuth.lockMessage(delay) : '');
+      $('#code').value = ''; $('#code').select();
+      return;
+    }
+    ClioAuth.lockReset('clio_suivi_lock');
     unlock(v);
   });
-  try { const c = sessionStorage.getItem('clio.suivi.code'); if (c && codeHash(c) === TEACHER_HASH) unlock(c); } catch (e) {}
+  (async () => {
+    try {
+      const raw = sessionStorage.getItem('clio.suivi.code');
+      if (!raw) return;
+      let c = null;
+      try { const parsed = JSON.parse(raw); if (parsed && parsed.exp > Date.now()) c = parsed.c; } catch (e) { c = raw; }
+      if (c && await ClioAuth.checkTeacherCode(c)) unlock(c);
+      else sessionStorage.removeItem('clio.suivi.code');
+    } catch (e) {}
+  })();
   if (!window.crypto || !crypto.subtle) $('#lockMsg').textContent = 'Ce navigateur ne permet pas le suivi chiffré.';
 })();
 </script>

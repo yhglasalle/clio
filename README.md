@@ -2,7 +2,7 @@
 
 > **Mode bibliothèque (actuel).** L'interface ne montre que la bibliothèque, rangée en dossiers **6e, 5e, 4e, 3e** : *Mystère en Égypte* (6e), *Le monde des cités grecques* (6e), *Habiter les littoraux* (6e, géographie) et *URSS de Staline / Allemagne nazie* (3e). Un clic ouvre l'expérience, sans fiche intermédiaire. L'atelier (import, génération, éditeur, séances) est **masqué, pas supprimé** : il suffit de passer `LIBRARY_ONLY` à `false` en haut de `app/app.js` pour le réafficher.
 
-> **Panneau d'accès.** Code professeur : `314324` (défini dans `app/live.js`, jamais affiché dans la page). Chaque expérience a son lien, son QR, un **QR plein écran** pour le tableau et son propre bouton **Fermer / Rouvrir**, indépendamment des autres.
+> **Panneau d'accès.** Code professeur : connu du professeur, jamais écrit dans les fichiers (seule son empreinte SHA-256 est dans `app/clio-auth.js`). Chaque expérience a son lien, son QR, un **QR plein écran** pour le tableau et son propre bouton **Fermer / Rouvrir**, indépendamment des autres.
 
 > **Nom de travail.** Remplacer « Clio » par le nom définitif se fait en une passe (`grep -ri kleo`).
 
@@ -48,7 +48,7 @@ Kléo transforme un cours en **séance interactive** : pages, frise, carte, cart
 
 ## Classe, QR et verrou
 
-Le panneau d'accès est accessible par le lien **« Panneau »** de la barre latérale, par le pied de page, ou par **« Je suis le professeur »** sur l'écran de blocage. Code par défaut : **2026**.
+Le panneau d'accès est accessible par le lien **« Panneau »** de la barre latérale, par le pied de page, ou par **« Je suis le professeur »** sur l'écran de blocage.
 
 - **Ouvrir / fermer l'accès** : quand il est fermé, tous les élèves qui ouvrent le site voient « Séance fermée ».
 - **Publier une séance** : choisissez la séance, cliquez sur « Publier et générer le QR ». Le QR contient un lien court (`#/join/CODE`) ; les élèves scannent et la séance s'ouvre.
@@ -75,7 +75,7 @@ Le jeu reste hébergé séparément : [yhglasalle.github.io/mystere-en-egypte](h
 
 - **Fiche** : structure de l'enquête, niveau, durée, crédits.
 - **Lancer l'enquête** : ouvre l'activité autonome, optimisée iPad paysage, avec photos et cartes réelles.
-- **Dossier professeur** : corrigé, déroulé et fiche élève imprimable (code 2026). Le carnet de l'élève imprime la copie avec les réponses.
+- **Dossier professeur** : corrigé, déroulé et fiche élève imprimable. Le carnet de l'élève imprime la copie avec les réponses.
 
 L'activité reste hébergée séparément : [yhglasalle.github.io/enquete-cites-grecques](https://yhglasalle.github.io/enquete-cites-grecques/).
 
@@ -122,7 +122,7 @@ Chaque classe reçoit un lien unique. L’élève ouvre ce lien, voit uniquement
 
 Les **projets interactifs** se trouvent dans la bibliothèque, sous « Projets interactifs » : ouvrir la fiche pour voir la structure, puis lancer l'enquête.
 
-Pour la classe : ouvrir **Panneau**, entrer le code **2026**, publier la séance et faire scanner le QR. Le même panneau ouvre ou ferme l'accès au site.
+Pour la classe : ouvrir **Panneau**, entrer le code professeur, publier la séance et faire scanner le QR. Le même panneau ouvre ou ferme l'accès au site.
 
 Raccourcis : `←` `→` dans le mode séance, `Échap` pour fermer, `Ctrl/⌘ + S` pour enregistrer, `Ctrl/⌘ + K` pour la recherche.
 

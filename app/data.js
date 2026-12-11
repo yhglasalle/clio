@@ -511,6 +511,32 @@
   }
   const canStore = hasStorage();
 
+  /* Séance relue ou importée : structure nettoyée et bornée, pour qu'un
+     fichier ou lien piégé ne casse pas l'affichage ni le stockage. */
+  function cleanDeep(v, depth) {
+    if (typeof v === 'string') return v.slice(0, 20000);
+    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+    if (typeof v === 'boolean' || v === null) return v;
+    if (depth > 8 || typeof v !== 'object') return null;
+    if (Array.isArray(v)) return v.slice(0, 200).map((x) => cleanDeep(x, depth + 1));
+    const out = {};
+    Object.entries(v).slice(0, 100).forEach(([k, val]) => {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+      out[k.slice(0, 100)] = cleanDeep(val, depth + 1);
+    });
+    return out;
+  }
+  function cleanSession(session) {
+    if (!session || typeof session !== 'object' || Array.isArray(session)) return null;
+    if (!Array.isArray(session.pages) || session.pages.length > 100) return null;
+    if (!session.pages.every((pg) => pg && typeof pg === 'object' && !Array.isArray(pg))) return null;
+    const clean = cleanDeep(session, 0);
+    if (!clean || !Array.isArray(clean.pages)) return null;
+    if (typeof clean.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(clean.id)) clean.id = uid('s');
+    if (typeof clean.title !== 'string') clean.title = 'Séance';
+    return clean;
+  }
+
   function loadSessions() {
     if (memory) return clone(memory);
     if (!canStore) { memory = [seedSession()]; return clone(memory); }
@@ -521,9 +547,11 @@
         localStorage.setItem(KEY, JSON.stringify(seed));
         return seed;
       }
+      if (raw.length > 2000000) return [seedSession()];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed) || !parsed.length) return [seedSession()];
-      return parsed;
+      const clean = parsed.slice(0, 100).map(cleanSession).filter(Boolean);
+      return clean.length ? clean : [seedSession()];
     } catch (e) {
       return [seedSession()];
     }
@@ -549,12 +577,14 @@
 
   function decodeSession(str) {
     try {
+      if (typeof str !== 'string' || str.length > 1500000) return null;
       const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
       const bin = atob(b64);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const session = JSON.parse(new TextDecoder().decode(bytes));
-      if (!session || !Array.isArray(session.pages)) return null;
+      if (bytes.length > 1000000) return null;
+      const session = cleanSession(JSON.parse(new TextDecoder().decode(bytes)));
+      if (!session) return null;
       session.id = uid('s');
       session.updatedAt = now();
       return session;

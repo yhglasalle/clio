@@ -101,20 +101,21 @@ window.KleoCorrection = (() => {
   }
 
   /* ---------------- Base ---------------- */
+  const encPath = (path) => String(path).split('/').map(encodeURIComponent).join('/');
   async function getJson(path) {
-    const r = await fetch(DB + '/' + path + '.json', { cache: 'no-store' });
+    const r = await fetch(DB + '/' + encPath(path) + '.json', { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
   async function putJson(path, value) {
-    const r = await fetch(DB + '/' + path + '.json', {
+    const r = await fetch(DB + '/' + encPath(path) + '.json', {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value)
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
   async function delJson(path) {
-    const r = await fetch(DB + '/' + path + '.json', { method: 'DELETE' });
+    const r = await fetch(DB + '/' + encPath(path) + '.json', { method: 'DELETE' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
@@ -143,7 +144,7 @@ window.KleoCorrection = (() => {
     const root = project.copies.root;
     let index = {};
     try { index = (await getJson(root + '/index')) || {}; } catch (e) { index = {}; }
-    const codes = new Set(Object.keys(index));
+    const codes = new Set(Object.keys(index).filter((c) => /^[A-Za-z0-9-]{4,16}$/.test(c)).slice(0, 100));
     (sessionHistory()[project.id] || []).forEach((c) => codes.add(c));
     try {
       const last = JSON.parse(localStorage.getItem('clio_enquete_sessions') || '{}')[project.id];
@@ -218,9 +219,18 @@ async function loadKit(project) {
   ]);
   const overrides = await fetchTextOverrides(cfg.textsTopic);
   try {
-    const extra = JSON.parse(overrides.__sort_extra || '[]') || [];
-    extra.forEach((item) => {
-      if (item && item.id && !content.SORT_ITEMS.some((x) => x.id === item.id)) content.SORT_ITEMS.push(item);
+    const extra = JSON.parse(String(overrides.__sort_extra || '[]').slice(0, 65536)) || [];
+    (Array.isArray(extra) ? extra.slice(0, 50) : []).forEach((item) => {
+      if (item && typeof item.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(item.id)
+        && typeof item.text === 'string' && item.text.length <= 1000
+        && ['commun', 'urss', 'allemagne', 'nuance'].includes(item.answer)
+        && !content.SORT_ITEMS.some((x) => x.id === item.id)) {
+        content.SORT_ITEMS.push({
+          id: item.id, text: item.text, answer: item.answer,
+          feedback: typeof item.feedback === 'string' ? item.feedback.slice(0, 2000) : '',
+          points: Math.max(0, Math.min(10, Number(item.points) || 0))
+        });
+      }
     });
   } catch (e) {}
   const kit = makeRegimesKit(content, map);
@@ -253,10 +263,8 @@ function fetchTextOverrides(topic) {
       c.on('connect', () => c.subscribe(topic, { qos: 1 }));
       c.on('message', (t, payload) => {
         if (t !== topic) return;
-        try {
-          const data = JSON.parse(payload.toString()) || {};
-          if (!best || String(data.__at || '') > String(best.__at || '')) best = data;
-        } catch (e) {}
+        const data = window.ClioAuth ? ClioAuth.parseBounded(payload, 524288) : null;
+        if (data && (!best || String(data.__at || '') > String(best.__at || ''))) best = data;
       });
       c.on('error', () => {});
     });
@@ -278,10 +286,8 @@ function fetchTextOverrides(topic) {
       c.on('connect', () => c.subscribe(topic, { qos: 1 }));
       c.on('message', (t, payload) => {
         if (t !== topic || done) return;
-        try {
-          const data = JSON.parse(payload.toString()) || {};
-          if (!best || String(data.__at || '') > String(best.__at || '')) { best = data; cb(data); }
-        } catch (e) {}
+        const data = window.ClioAuth ? ClioAuth.parseBounded(payload, 524288) : null;
+        if (data && (!best || String(data.__at || '') > String(best.__at || ''))) { best = data; cb(data); }
       });
       c.on('error', () => {});
     });
@@ -311,40 +317,115 @@ function fetchTextOverrides(topic) {
       if (root === 'sort') { const i = SORT_ITEMS.find((x) => x.id === parts[1]); return i ? { obj: i, rest: parts.slice(2) } : null; }
       return null;
     }
+    /* Seuls les textes que l'éditeur du professeur peut toucher sont
+       modifiables par le canal partagé : jamais les réponses attendues,
+       les points, les identifiants ni les URL. */
+    const EDITABLE = [
+      /^briefing\.(mission|rules|warning|method)$/,
+      /^briefing\.(intro|steps|objectives)\.\d{1,3}$/,
+      /^dossier\.[A-Za-z0-9_-]+\.title$/,
+      /^dossier\.[A-Za-z0-9_-]+\.texts\.\d{1,3}\.(title|paragraphs\.\d{1,3})$/,
+      /^question\.[A-Za-z0-9_-]+\.(prompt|correction)$/,
+      /^mechanism\.[A-Za-z0-9_-]+\.(label|feedback)$/,
+      /^sort\.[A-Za-z0-9_-]+\.(text|feedback)$/,
+      /^evaluation\.(map|conclusion)\.correction$/
+    ];
     function applyOverrides(overrides) {
-      Object.entries(overrides || {}).forEach(([key, value]) => {
-        if (typeof value !== 'string' || !value.trim()) return;
+      Object.entries(overrides || {}).slice(0, 400).forEach(([key, value]) => {
+        if (typeof value !== 'string' || !value.trim() || value.length > 4000) return;
+        if (!EDITABLE.some((re) => re.test(key))) return;
         const t = target(key);
         if (!t || !t.rest.length) return;
         let node = t.obj;
-        for (let i = 0; i < t.rest.length - 1; i++) { node = node[t.rest[i]]; if (node == null) return; }
-        node[t.rest[t.rest.length - 1]] = value;
+        for (let i = 0; i < t.rest.length - 1; i++) {
+          if (t.rest[i] === '__proto__' || t.rest[i] === 'constructor' || t.rest[i] === 'prototype') return;
+          node = node[t.rest[i]];
+          if (node == null || typeof node !== 'object') return;
+        }
+        const last = t.rest[t.rest.length - 1];
+        if (typeof node[last] !== 'string') return;
+        node[last] = value;
       });
     }
 
+    const S = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+    const N = (v, min, max) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : 0; };
+    function cleanNodes(raw) {
+      if (!Array.isArray(raw)) return [];
+      return raw.slice(0, 200).filter((n) => n && typeof n === 'object').map((n, i) => ({
+        id: S(String(n.id || 'n-' + i), 64) || 'n-' + i,
+        category: S(n.category, 32) || 'commun',
+        x: N(n.x, -10000, 10000), y: N(n.y, -10000, 10000),
+        w: n.w === undefined ? undefined : N(n.w, 0, 2000),
+        h: n.h === undefined ? undefined : N(n.h, 0, 2000),
+        shape: S(n.shape, 32) || 'rounded',
+        title: S(n.title, 300) || 'Idée', note: S(n.note, 2000),
+        source: S(n.source, 500), sourceUrl: S(n.sourceUrl, 500)
+      }));
+    }
+    function cleanLinks(raw) {
+      if (!Array.isArray(raw)) return [];
+      return raw.slice(0, 400).filter((l) => l && typeof l === 'object' && l.from && l.to)
+        .map((l, i) => ({ id: 'l-' + i, from: S(String(l.from), 64), to: S(String(l.to), 64), label: S(l.label, 200) }));
+    }
     function expand(p) {
-      if (p && p.version === 1) return p;
-      if (!p || p.v !== 2) throw new Error('format');
+      if (!p || typeof p !== 'object' || Array.isArray(p)) throw new Error('format');
+      if (p.version === 1) {
+        /* Copie v1 relue champ par champ : rien n'est repris tel quel. */
+        const dossiers = {};
+        DOSSIERS.forEach((d) => {
+          const answers = {};
+          const raw = p.dossiers && typeof p.dossiers === 'object' ? p.dossiers[d.id]?.answers : null;
+          d.questions.forEach((q) => { answers[q.id] = S(raw && raw[q.id], 8000); });
+          dossiers[d.id] = { answers };
+        });
+        const mechanisms = {};
+        MECHANISMS.forEach((m) => {
+          const c = p.mechanisms && typeof p.mechanisms === 'object' ? p.mechanisms[m.id]?.choice : '';
+          mechanisms[m.id] = { choice: ['urss', 'allemagne', 'both'].includes(c) ? c : '' };
+        });
+        const sort = {};
+        SORT_ITEMS.forEach((i) => {
+          const c = p.sort && typeof p.sort === 'object' ? p.sort[i.id] : '';
+          if (['commun', 'urss', 'allemagne', 'nuance'].includes(c)) sort[i.id] = c;
+        });
+        const members = Array.isArray(p.group?.members) ? p.group.members.slice(0, 4) : [];
+        return {
+          version: 1, id: S(String(p.id || ''), 80), submittedAt: S(p.submittedAt, 40),
+          group: {
+            className: S(p.group?.className, 60),
+            members: members.map((m) => ({ firstName: S(m && m.firstName, 60), lastName: S(m && m.lastName, 60) }))
+          },
+          dossiers, mechanisms, sort,
+          map: { nodes: cleanNodes(p.map?.nodes), links: cleanLinks(p.map?.links) },
+          conclusion: S(p.conclusion, 8000)
+        };
+      }
+      if (p.v !== 2) throw new Error('format');
       const dossiers = {};
       DOSSIERS.forEach((d) => {
         const answers = {};
-        d.questions.forEach((q) => { answers[q.id] = (p.a || [])[QIDS.indexOf(q.id)] || ''; });
+        d.questions.forEach((q) => { answers[q.id] = S(Array.isArray(p.a) ? p.a[QIDS.indexOf(q.id)] : '', 8000); });
         dossiers[d.id] = { answers };
       });
       const mechanisms = {};
-      MIDS.forEach((id, i) => { mechanisms[id] = { choice: MECH[(p.m || '')[i]] || '' }; });
+      MIDS.forEach((id, i) => { mechanisms[id] = { choice: MECH[S(p.m, 64)[i]] || '' }; });
       const sort = {};
-      SIDS.forEach((id, i) => { const c = COL[(p.s || '')[i]]; if (c) sort[id] = c; });
-      const nodes = (p.n || []).map((r, i) => ({
-        id: r[0] || 'n-' + i, category: r[1] || 'commun', x: Number(r[2]) || 0, y: Number(r[3]) || 0,
-        w: Number(r[4]) || undefined, h: Number(r[5]) || undefined, shape: r[6] || 'rounded',
-        title: r[7] || 'Idée', note: r[8] || '', source: r[9] || '', sourceUrl: r[10] || ''
-      }));
-      const links = (p.l || []).filter((r) => r && r[0] && r[1]).map((r, i) => ({ id: 'l-' + i, from: r[0], to: r[1], label: r[2] || '' }));
+      SIDS.forEach((id, i) => { const c = COL[S(p.s, 64)[i]]; if (c) sort[id] = c; });
+      const nodes = cleanNodes((Array.isArray(p.n) ? p.n.slice(0, 200) : []).map((r) => (Array.isArray(r) ? {
+        id: r[0], category: r[1], x: r[2], y: r[3], w: r[4] || undefined, h: r[5] || undefined,
+        shape: r[6], title: r[7], note: r[8], source: r[9], sourceUrl: r[10]
+      } : null)));
+      const links = cleanLinks((Array.isArray(p.l) ? p.l.slice(0, 400) : []).map((r) => (Array.isArray(r) ? { from: r[0], to: r[1], label: r[2] } : null)));
+      const g = Array.isArray(p.g) ? p.g : [];
+      const rawMembers = Array.isArray(g[1]) ? g[1].slice(0, 4) : [];
       return {
-        version: 1, id: p.id, submittedAt: p.at,
-        group: { className: (p.g || [])[0] || '', members: ((p.g || [])[1] || []).map(([f, l]) => ({ firstName: f || '', lastName: l || '' })) },
-        dossiers, mechanisms, sort, map: { nodes, links }, conclusion: p.c || ''
+        version: 1, id: S(String(p.id || ''), 80), submittedAt: S(p.at, 40),
+        group: {
+          className: S(g[0], 60),
+          members: rawMembers.map((m) => ({ firstName: S(Array.isArray(m) ? m[0] : '', 60), lastName: S(Array.isArray(m) ? m[1] : '', 60) }))
+        },
+        dossiers, mechanisms, sort, map: { nodes, links }, conclusion: S(p.c, 8000)
       };
     }
 
@@ -392,7 +473,7 @@ function fetchTextOverrides(topic) {
     }
     function applyBareme(b) {
       if (!b) return;
-      const num = (v, d) => (v === undefined || v === null || Number.isNaN(Number(v)) ? d : Math.max(0, Number(v)));
+      const num = (v, d) => (v === undefined || v === null || !Number.isFinite(Number(v)) ? d : Math.min(100, Math.max(0, Number(v))));
       DOSSIERS.forEach((d) => d.questions.forEach((q) => { q.points = num(b.q?.[q.id], DEFAULTS.q[q.id]); }));
       MECHANISMS.forEach((m) => { m.points = num(b.m?.[m.id], DEFAULTS.m[m.id]); });
       SORT_ITEMS.forEach((i) => { i.points = num(b.s?.[i.id], DEFAULTS.s[i.id]); });
@@ -526,8 +607,8 @@ function fetchTextOverrides(topic) {
       let sub = null;
       try { sub = kit ? kit.expand(payload) : null; } catch (e) { sub = null; }
       const at = payload?.at || payload?.submittedAt;
-      const names = sub ? memberNames(sub) : ((payload?.g?.[1] || []).map((m) => m.join(' ').trim()).filter(Boolean).join(' & '));
-      const cls = sub ? sub.group.className : (payload?.g?.[0] || '');
+      const names = sub ? memberNames(sub) : '';
+      const cls = sub ? sub.group.className : '';
       return { id, payload, sub, at, names: names || 'Binôme', cls };
     }).sort((a, b) => String(a.names).localeCompare(String(b.names), 'fr'));
   }
@@ -915,12 +996,14 @@ function fetchTextOverrides(topic) {
     try { const u = new URL(value); value = u.searchParams.get('copie') || (u.hash.split('/copie/')[1] || value); } catch (e) {}
     try { value = decodeURIComponent(value); } catch (e) {}
     value = value.replace(/\s+/g, '');
+    if (value.length > 400000) throw new Error('trop gros');
     const prefix = value[0];
     const body = value.slice(1);
     let json = '';
     if (prefix === 'z') {
       const stream = new Blob([b64urlToBytes(body)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
       json = await new Response(stream).text();
+      if (json.length > 1000000) throw new Error('trop gros');
     } else if (prefix === 'j') {
       json = new TextDecoder().decode(b64urlToBytes(body));
     } else {
@@ -935,7 +1018,7 @@ function fetchTextOverrides(topic) {
     const kit = await loadKit(project);
     const sub = kit.expand(parsed);
     if (!sub || !sub.group || !sub.map) throw new Error('format');
-    if (!sub.id) sub.id = 'copie-' + Date.now();
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(sub.id || '')) sub.id = 'copie-' + Date.now();
     let code = st.pid === project.id ? st.code : null;
     if (!code) code = (sortedSessions(project.id)[0] || {}).code;
     if (!code) { toast('Crée d’abord un code de session dans le Panneau.'); return; }
@@ -957,7 +1040,13 @@ function fetchTextOverrides(topic) {
       const g = gradesFor(pid, code, c.id);
       return [c.cls, c.names, fmtDate(c.at, true), ...keys.map((k) => g[k] ?? ''), pts(totalOf(g)), pts(kit.totalMax())];
     });
-    const csv = '\uFEFF' + [header, ...rows].map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+    /* Cellules texte neutralisées contre les formules de tableur. */
+    const cell = (v) => {
+      let text = String(v == null ? '' : v);
+      if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+      return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const csv = '\uFEFF' + [header, ...rows].map((r) => r.map(cell).join(';')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     a.download = 'notes-' + code + '.csv';
@@ -1118,7 +1207,10 @@ function fetchTextOverrides(topic) {
       if (input) { updateTotals(); return; }
       const file = e.target.closest('#corr-import-file');
       if (file && file.files && file.files[0]) {
-        try { await importPayload(JSON.parse(await file.files[0].text())); } catch (err) { toast('Fichier illisible.'); }
+        try {
+          if (file.files[0].size > 1000000) throw new Error('trop gros');
+          await importPayload(JSON.parse(await file.files[0].text()));
+        } catch (err) { toast('Fichier illisible ou trop gros.'); }
         file.value = '';
       }
     });

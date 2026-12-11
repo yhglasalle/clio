@@ -19,7 +19,9 @@
   const TOPIC = 'clio/edit/v1/' + PROJECT;
   const LS_KEY = 'clio.edit.' + PROJECT;
   const UNLOCK_KEY = 'clio.edit.unlocked.' + PROJECT;
-  const CODE_HASH = '49a796ba';
+  /* Empreinte SHA-256 du code professeur (via clio-auth.js si chargé). */
+  const CODE_SHA256 = 'b96fab1c10a9c5c79dea6046fcdb512962e9bcea3a47c67be84c1c9a273d3b4a';
+  const LOCK_KEY = 'clio_edit_lock';
   const UNLOCK_MINUTES = 240;
 
   const undoStack = [];
@@ -62,8 +64,21 @@
     for (let i = 0; i < t.length; i += 1) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); }
     return (h >>> 0).toString(16);
   }
+  /* Textes reçus ou relus : clés au format attendu, valeurs bornées. */
+  function cleanOverrides(v) {
+    const out = {};
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+    let n = 0;
+    for (const [k, val] of Object.entries(v)) {
+      if (n >= 400) break;
+      if (!/^[0-9a-f]{1,8}-\d{1,4}$/.test(k) || typeof val !== 'string') continue;
+      out[k] = val.slice(0, 2000);
+      n += 1;
+    }
+    return out;
+  }
   function readLocal() {
-    try { const v = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
+    try { return cleanOverrides(JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch (e) { return {}; }
   }
   function writeLocal() {
     try {
@@ -72,15 +87,27 @@
     } catch (e) {}
   }
   function unlockValid() {
+    if (window.ClioAuth) return ClioAuth.proofValid(UNLOCK_KEY, CODE_SHA256);
     try {
       const raw = JSON.parse(sessionStorage.getItem(UNLOCK_KEY) || 'null');
-      return !!(raw && raw.at && Date.now() - raw.at < UNLOCK_MINUTES * 60000);
+      return !!(raw && raw.v === 2 && raw.h === CODE_SHA256 && raw.exp > Date.now());
     } catch (e) { return false; }
   }
   function setUnlocked() {
     state.unlocked = true;
-    try { sessionStorage.setItem(UNLOCK_KEY, JSON.stringify({ at: Date.now() })); } catch (e) {}
+    if (window.ClioAuth) ClioAuth.grantProof(UNLOCK_KEY, CODE_SHA256, UNLOCK_MINUTES / 60);
+    else {
+      try { sessionStorage.setItem(UNLOCK_KEY, JSON.stringify({ v: 2, h: CODE_SHA256, exp: Date.now() + UNLOCK_MINUTES * 60000 })); } catch (e) {}
+    }
     enterEditMode();
+  }
+  async function checkCode(code) {
+    if (window.ClioAuth) return ClioAuth.checkCode(code, CODE_SHA256);
+    if (!window.crypto || !crypto.subtle) return false;
+    try {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(code).trim()));
+      return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('') === CODE_SHA256;
+    } catch (e) { return false; }
   }
   function count() { return Object.keys(state.overrides).length; }
 
@@ -148,8 +175,9 @@
     state.client.on('error', () => {});
     state.client.on('message', (topic, payload) => {
       if (topic !== TOPIC) return;
+      if (payload.length > 262144) return;
       let remote = {};
-      try { remote = JSON.parse(payload.toString()) || {}; } catch (e) { return; }
+      try { remote = cleanOverrides(JSON.parse(payload.toString())); } catch (e) { return; }
       const local = readLocal();
       state.overrides = Object.keys(local).length ? local : remote;
       apply();
@@ -228,12 +256,21 @@
     btn.title = 'Mode édition des textes';
     btn.setAttribute('data-clio-edit-ui', '');
     btn.innerHTML = ICON.pen;
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       if (unlockValid()) { setUnlocked(); return; }
+      if (window.ClioAuth) {
+        const remaining = ClioAuth.lockRemaining(LOCK_KEY);
+        if (remaining > 0) { window.alert(ClioAuth.lockMessage(remaining)); return; }
+      }
       const code = window.prompt('Code professeur');
       if (code == null) return;
-      if (hash(String(code).trim()) === CODE_HASH) setUnlocked();
-      else window.alert('Code incorrect.');
+      if (await checkCode(code)) {
+        if (window.ClioAuth) ClioAuth.lockReset(LOCK_KEY);
+        setUnlocked();
+      } else {
+        const delay = window.ClioAuth ? ClioAuth.lockFail(LOCK_KEY) : 0;
+        window.alert('Code incorrect.' + (delay ? ' ' + ClioAuth.lockMessage(delay) : ''));
+      }
     });
     document.body.appendChild(btn);
     state.startButton = btn;

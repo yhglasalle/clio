@@ -25,7 +25,7 @@ window.KleoLive = (() => {
   }
   const checkTeacherCode = (value) => codeHash(value) === TEACHER_HASH;
   const APP_URL = location.protocol === 'file:'
-    ? 'https://louskyfly.github.io/kleo/'
+    ? 'https://yhglasalle.github.io/clio/'
     : location.href.split('#')[0];
 
   const $ = (s, r = document) => r.querySelector(s);

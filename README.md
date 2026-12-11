@@ -8,7 +8,7 @@
 
 Kléo transforme un cours en **séance interactive** : pages, frise, carte, cartes à retourner, étude de document, quiz noté, dépôt de devoir. Le tout se crée dans le navigateur, s'enregistre sur l'appareil et se partage par lien. Prévu pour être projeté et manipulé sur iPad.
 
-**Version en ligne : [louskyfly.github.io/kleo](https://louskyfly.github.io/kleo/)**
+**Version en ligne : [yhglasalle.github.io/clio](https://yhglasalle.github.io/clio/)**
 
 ## Ce qui fonctionne en v2
 

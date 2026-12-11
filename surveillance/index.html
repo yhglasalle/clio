@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Clio · Surveillance</title>
 <link rel="icon" href="../icon.svg">
@@ -204,19 +205,18 @@
 <section id="view-eleves"></section>
 
 <script src="../vendor/mqtt.min.js"></script>
+<script src="../clio-auth.js"></script>
 <script>
 (function () {
   'use strict';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const TEACHER_HASH = '49a796ba';
-  function codeHash(v) { let h = 0x811c9dc5; const str = String(v).trim(); for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16); }
   const ETAT = 'https://ntfy.sh/clio-etat-7d3f9a1c';
   const NTFY = 'https://ntfy.sh/lucas-hark-5e58d33ec2';
-  const ORIGIN = 'https://louskyfly.github.io';
+  const ORIGIN = 'https://yhglasalle.github.io';
   const PAGES = [
-    ['Clio', '/kleo/'], ['Espace élèves', '/kleo/eleves/'], ['Suivi en direct', '/kleo/suivi/'],
-    ['Monument aux morts', '/kleo/projects/monument-montpellier/'], ['Habiter les littoraux', '/kleo/projects/habiter-littoraux/'],
+    ['Clio', '/clio/'], ['Espace élèves', '/clio/eleves/'], ['Suivi en direct', '/clio/suivi/'],
+    ['Monument aux morts', '/clio/projects/monument-montpellier/'], ['Habiter les littoraux', '/clio/projects/habiter-littoraux/'],
     ['Mystère en Égypte', '/mystere-en-egypte/'], ['Cités grecques', '/enquete-cites-grecques/'], ['Régimes totalitaires', '/enquete-regimes-totalitaires/']
   ];
   const BROKERS = [['EMQX', 'wss://broker.emqx.io:8084/mqtt'], ['HiveMQ', 'wss://broker.hivemq.com:8884/mqtt'], ['Mosquitto', 'wss://test.mosquitto.org:8081/mqtt']];
@@ -325,8 +325,21 @@
   /* ---------- robot GitHub (via ntfy) ---------- */
   function parseRobot(lines) {
     const out = [];
-    lines.split('\n').forEach((l) => { if (!l.trim()) return; try { const m = JSON.parse(l); if (m.event === 'message') { const d = JSON.parse(m.message); d.t = (d.t || m.time) * 1000; out.push(d); } } catch (e) {} });
-    return out.sort((a, b) => a.t - b.t);
+    String(lines || '').slice(0, 2000000).split('\n').slice(-2000).forEach((l) => {
+      if (!l.trim() || l.length > 20000) return;
+      try {
+        const m = JSON.parse(l);
+        if (m.event !== 'message' || typeof m.message !== 'string' || m.message.length > 10000) return;
+        const d = JSON.parse(m.message);
+        if (!ClioAuth.isPlain(d)) return;
+        out.push({
+          t: ClioAuth.num((d.t || m.time) * 1000, 0, Date.now() + 86400000, 0),
+          ok: d.ok === true,
+          down: ClioAuth.str(d.down, 300)
+        });
+      } catch (e) {}
+    });
+    return out.filter((r) => r.t > 0).sort((a, b) => a.t - b.t);
   }
   let robotRuns = [];
   function renderRobot() {
@@ -372,7 +385,13 @@
 
   /* ---------- élèves (via la page Suivi, chargée en fond) ---------- */
   const HKEY = 'clio.surv.hist';
-  let hist = []; try { hist = JSON.parse(localStorage.getItem(HKEY) || '[]'); } catch (e) {}
+  let hist = [];
+  try {
+    const rawHist = JSON.parse(localStorage.getItem(HKEY) || '[]');
+    if (Array.isArray(rawHist)) hist = rawHist.slice(-200)
+      .filter((h) => h && Number.isFinite(Number(h.t)) && Number.isFinite(Number(h.n)))
+      .map((h) => ({ t: Number(h.t), n: Math.max(0, Math.min(10000, Number(h.n))) }));
+  } catch (e) {}
   let lastSample = 0;
   function sample(n) {
     const now = Date.now();
@@ -393,7 +412,10 @@
   }
   const C = 2 * Math.PI * 52;
   window.addEventListener('message', (ev) => {
+    if (ev.origin !== location.origin) return;
     const d = ev.data; if (!d || d.type !== 'clio-suivi') return;
+    d.on = ClioAuth.num(d.on, 0, 10000, 0);
+    d.active = ClioAuth.num(d.active, 0, d.on, 0);
     const idle = d.on - d.active;
     $('#nOn').textContent = d.on; $('#nActive').textContent = d.active; $('#nIdle').textContent = idle;
     const tot = Math.max(d.on, 1);
@@ -401,10 +423,11 @@
     $('#ringIdle').setAttribute('stroke-dasharray', (d.on ? C : 0) + ' ' + C);
     $('#ringOn').style.opacity = d.active ? 1 : 0; $('#ringIdle').style.opacity = d.on ? 1 : 0;
     $('#eleveState').textContent = d.ready ? (d.on ? 'en direct' : 'personne pour l’instant') : 'Connexion…';
-    const ks = Object.keys(d.acts || {}).sort((a, b) => d.acts[b] - d.acts[a]);
-    $('#acts').innerHTML = ks.slice(0, 5).map((k) => '<div class="act"><div class="l"><span>' + esc(k) + '</span><b>' + d.acts[k] + '</b></div><div class="b"><span style="width:' + Math.round(100 * d.acts[k] / tot) + '%"></span></div></div>').join('');
+    const acts = ClioAuth.isPlain(d.acts) ? d.acts : {};
+    const ks = Object.keys(acts).slice(0, 50).sort((a, b) => (Number(acts[b]) || 0) - (Number(acts[a]) || 0));
+    $('#acts').innerHTML = ks.slice(0, 5).map((k) => { const n = ClioAuth.num(acts[k], 0, 10000, 0); return '<div class="act"><div class="l"><span>' + esc(ClioAuth.str(k, 90)) + '</span><b>' + n + '</b></div><div class="b"><span style="width:' + Math.max(0, Math.min(100, Math.round(100 * n / tot))) + '%"></span></div></div>'; }).join('');
     const col = { on: '#7FC4A0', idle: '#D9A441', hid: '#A9A08E' };
-    $('#names').innerHTML = (d.names || []).slice(0, 40).map((x) => '<span><i style="background:' + (col[x.k] || '#A9A08E') + '"></i>' + esc(x.n) + '</span>').join('');
+    $('#names').innerHTML = (Array.isArray(d.names) ? d.names : []).slice(0, 40).map((x) => '<span><i style="background:' + (col[x && x.k] || '#A9A08E') + '"></i>' + esc(ClioAuth.str(x && x.n, 60)) + '</span>').join('');
     fitNames(d.on);
     if (d.ready) sample(d.on);
     boardState(!!d.board);
@@ -434,7 +457,7 @@
   }
   $('#boardBtn').onclick = () => {
     const f = $('#view-eleves iframe'); if (!f) return;
-    f.contentWindow.postMessage({ type: 'clio-board', on: !boardOn, msg: $('#boardMsg').value.trim() }, '*');
+    f.contentWindow.postMessage({ type: 'clio-board', on: !boardOn, msg: $('#boardMsg').value.trim().slice(0, 140) }, location.origin);
     boardState(!boardOn);
   };
   $('#goEleves').onclick = () => document.querySelector('[data-tab="eleves"]').click();
@@ -442,20 +465,40 @@
   /* ---------- démarrage ---------- */
   function unlock(code) {
     $('#lock').remove();
-    try { sessionStorage.setItem('kleo_teacher', '1'); sessionStorage.setItem('clio.suivi.code', code); } catch (e) {}
+    try {
+      ClioAuth.grantTeacher();
+      sessionStorage.setItem('clio.suivi.code', JSON.stringify({ c: code, exp: Date.now() + ClioAuth.SESSION_HOURS * 3600000 }));
+    } catch (e) {}
     renderNotif(); renderLocal(); runCheck(); loadRobot(); listenRobot(); drawSpark();
-    $('#view-eleves').innerHTML = '<iframe src="../suivi/?embed=1&v=20261211c" title="Élèves en direct"></iframe>';
+    $('#view-eleves').innerHTML = '<iframe src="../suivi/?embed=1&v=20261211d" title="Élèves en direct"></iframe>';
     setInterval(runCheck, 120000);
     setInterval(renderRobot, 30000);
     if (location.hash === '#eleves') document.querySelector('[data-tab="eleves"]').click();
   }
-  $('#lockForm').addEventListener('submit', (e) => {
+  $('#lockForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const remaining = ClioAuth.lockRemaining('clio_surv_lock');
+    if (remaining > 0) { $('#lockMsg').textContent = ClioAuth.lockMessage(remaining); return; }
     const v = $('#code').value.trim();
-    if (codeHash(v) !== TEACHER_HASH) { $('#lockMsg').textContent = 'Code incorrect.'; return; }
+    if (!(await ClioAuth.checkTeacherCode(v))) {
+      const delay = ClioAuth.lockFail('clio_surv_lock');
+      $('#lockMsg').textContent = 'Code incorrect.' + (delay ? ' ' + ClioAuth.lockMessage(delay) : '');
+      $('#code').value = ''; $('#code').select();
+      return;
+    }
+    ClioAuth.lockReset('clio_surv_lock');
     unlock(v);
   });
-  try { const c = sessionStorage.getItem('clio.suivi.code'); if (c && codeHash(c) === TEACHER_HASH) unlock(c); } catch (e) {}
+  (async () => {
+    try {
+      const raw = sessionStorage.getItem('clio.suivi.code');
+      if (!raw) return;
+      let c = null;
+      try { const parsed = JSON.parse(raw); if (parsed && parsed.exp > Date.now()) c = parsed.c; } catch (e) { c = raw; }
+      if (c && await ClioAuth.checkTeacherCode(c)) unlock(c);
+      else sessionStorage.removeItem('clio.suivi.code');
+    } catch (e) {}
+  })();
 })();
 </script>
 </body>

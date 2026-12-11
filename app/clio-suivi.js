@@ -23,7 +23,7 @@
   const TITLE = ds.title || document.title || PROJECT;
   const NAME_SEL = ds.name || '';
   const ASK = ds.ask === '1';
-  const BASE = 'https://louskyfly.github.io/kleo/';
+  const BASE = 'https://yhglasalle.github.io/clio/';
   const BROKERS = [
     'wss://broker.emqx.io:8084/mqtt',
     'wss://broker.hivemq.com:8884/mqtt',

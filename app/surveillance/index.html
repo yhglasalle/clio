@@ -213,10 +213,10 @@
   function codeHash(v) { let h = 0x811c9dc5; const str = String(v).trim(); for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16); }
   const ETAT = 'https://ntfy.sh/clio-etat-7d3f9a1c';
   const NTFY = 'https://ntfy.sh/lucas-hark-5e58d33ec2';
-  const ORIGIN = 'https://louskyfly.github.io';
+  const ORIGIN = 'https://yhglasalle.github.io';
   const PAGES = [
-    ['Clio', '/kleo/'], ['Espace élèves', '/kleo/eleves/'], ['Suivi en direct', '/kleo/suivi/'],
-    ['Monument aux morts', '/kleo/projects/monument-montpellier/'], ['Habiter les littoraux', '/kleo/projects/habiter-littoraux/'],
+    ['Clio', '/clio/'], ['Espace élèves', '/clio/eleves/'], ['Suivi en direct', '/clio/suivi/'],
+    ['Monument aux morts', '/clio/projects/monument-montpellier/'], ['Habiter les littoraux', '/clio/projects/habiter-littoraux/'],
     ['Mystère en Égypte', '/mystere-en-egypte/'], ['Cités grecques', '/enquete-cites-grecques/'], ['Régimes totalitaires', '/enquete-regimes-totalitaires/']
   ];
   const BROKERS = [['EMQX', 'wss://broker.emqx.io:8084/mqtt'], ['HiveMQ', 'wss://broker.hivemq.com:8884/mqtt'], ['Mosquitto', 'wss://test.mosquitto.org:8081/mqtt']];

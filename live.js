@@ -16,16 +16,13 @@ window.KleoLive = (() => {
   const PROJECT_PREFIX = ROOT + '/project/';
   const TEXTS_TOPIC = ROOT + '/texts';
   const STUDENTS_TOPIC = ROOT + '/students/v1';
-  const TEACHER_HASH = '49a796ba';
-  function codeHash(value) {
-    let h = 0x811c9dc5;
-    const str = String(value == null ? '' : value).trim();
-    for (let i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
-    return (h >>> 0).toString(16);
-  }
-  const checkTeacherCode = (value) => codeHash(value) === TEACHER_HASH;
+  /* Code professeur : empreinte SHA-256 via clio-auth.js (chargé avant).
+     checkTeacherCode est asynchrone et renvoie une promesse de booléen. */
+  const AUTH = window.ClioAuth || null;
+  const checkTeacherCode = (value) => (AUTH ? AUTH.checkTeacherCode(value) : Promise.resolve(false));
+  const teacherAuthed = () => !!(AUTH && AUTH.teacherAuthed());
   const APP_URL = location.protocol === 'file:'
-    ? 'https://louskyfly.github.io/kleo/'
+    ? 'https://yhglasalle.github.io/clio/'
     : location.href.split('#')[0];
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -39,7 +36,7 @@ window.KleoLive = (() => {
 
   const isProf = () => {
     if (/^#\/(prof|correction)/.test(location.hash)) return true;
-    try { return sessionStorage.getItem('kleo_teacher') === '1'; } catch (e) { return false; }
+    return teacherAuthed();
   };
   const randomCode = (n = 5) => {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -64,36 +61,62 @@ window.KleoLive = (() => {
   const live = () => clients.filter((c) => c.connected);
   const newer = (a, b) => !b || !a || String(a) >= String(b);
 
+  /* Messages du serveur de classe : on ne garde que les champs attendus,
+     avec des types et des tailles bornés. Un message forgé ou abîmé est
+     ignoré au lieu de casser l'affichage des élèves. */
+  const cleanStamp = (v) => (typeof v === 'string' && v.length <= 40 ? v : null);
+  function cleanStudents(data) {
+    const out = { levels: {}, experiences: {}, updatedAt: cleanStamp(data.updatedAt) };
+    const levels = AUTH && AUTH.isPlain(data.levels) ? data.levels : {};
+    Object.entries(levels).slice(0, 40).forEach(([id, v]) => {
+      if (!/^[A-Za-z0-9_-]{1,32}$/.test(id) || !(AUTH && AUTH.isPlain(v))) return;
+      out.levels[id] = { open: v.open !== false, label: AUTH.str(v.label, 60) };
+    });
+    const exps = AUTH && AUTH.isPlain(data.experiences) ? data.experiences : {};
+    Object.entries(exps).slice(0, 100).forEach(([id, v]) => {
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || !(AUTH && AUTH.isPlain(v))) return;
+      out.experiences[id] = { visible: v.visible !== false };
+    });
+    return out;
+  }
+
   function handleMessage(topic, payload) {
-    let data;
-    try { data = JSON.parse(payload.toString()); } catch (e) { return; }
+    const data = AUTH ? AUTH.parseBounded(payload, 524288) : null;
+    if (!data) return;
     if (topic === TEXTS_TOPIC) {
-      if (!data || typeof data !== 'object') return;
-      if (state.textsAt && data.__at && String(data.__at) < String(state.textsAt)) return;
-      state.textsAt = data.__at || state.textsAt;
-      state.texts = data;
+      const at = cleanStamp(data.__at);
+      if (state.textsAt && at && at < state.textsAt) return;
+      const texts = AUTH.cleanTextMap(data, 400, 4000);
+      if (typeof data.__sort_extra === 'string') texts.__sort_extra = data.__sort_extra.slice(0, 65536);
+      if (at) texts.__at = at;
+      state.textsAt = at || state.textsAt;
+      state.texts = texts;
       emit();
       return;
     }
     if (topic === STUDENTS_TOPIC) {
-      if (!data || typeof data !== 'object') return;
-      if (state.students && !newer(data.updatedAt, state.students.updatedAt)) return;
-      state.students = data;
+      const clean = cleanStudents(data);
+      if (state.students && !newer(clean.updatedAt, state.students.updatedAt)) return;
+      state.students = clean;
       emit();
       return;
     }
     if (topic.startsWith(PROJECT_PREFIX)) {
       const id = topic.slice(PROJECT_PREFIX.length);
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || typeof data.open !== 'boolean') return;
       const cur = state.projects[id];
-      if (cur && !newer(data.updatedAt, cur.updatedAt)) return;
-      state.projects[id] = { open: !!data.open, updatedAt: data.updatedAt || null };
+      const at = cleanStamp(data.updatedAt);
+      if (cur && !newer(at, cur.updatedAt)) return;
+      state.projects[id] = { open: data.open, updatedAt: at };
       emit();
       return;
     }
     if (topic !== GATE_TOPIC) return;
-    if (state.known && state.updatedAt && !state.defaulted && !newer(data.updatedAt, state.updatedAt)) return;
-    state.open = !!data.open;
-    state.updatedAt = data.updatedAt || new Date().toISOString();
+    if (typeof data.open !== 'boolean') return;
+    const at = cleanStamp(data.updatedAt);
+    if (state.known && state.updatedAt && !state.defaulted && !newer(at, state.updatedAt)) return;
+    state.open = data.open;
+    state.updatedAt = at || new Date().toISOString();
     state.known = true;
     state.defaulted = false;
     state.offline = false;
@@ -265,10 +288,9 @@ window.KleoLive = (() => {
       };
       const handler = (t, payload) => {
         if (t !== topic) return;
-        try {
-          const data = JSON.parse(payload.toString());
-          if (data && Array.isArray(data.pages)) finish(data);
-        } catch (e) {}
+        const data = AUTH ? AUTH.parseBounded(payload, 1048576) : null;
+        if (data && Array.isArray(data.pages) && data.pages.length <= 200
+          && data.pages.every((pg) => AUTH.isPlain(pg))) finish(data);
       };
       const timer = setTimeout(() => finish(null), 6000);
       targets.forEach((c) => {
@@ -387,6 +409,7 @@ window.KleoLive = (() => {
 
   return {
     checkTeacherCode,
+    teacherAuthed,
     APP_URL,
     gateState: () => ({ ...state }),
     onGate,

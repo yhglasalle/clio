@@ -33,14 +33,14 @@ jobs:
         run: |
           set -u
           PAGES=(
-            "Clio|https://louskyfly.github.io/kleo/|HG-EMC"
-            "Espace eleves|https://louskyfly.github.io/kleo/eleves/|"
-            "Suivi en direct|https://louskyfly.github.io/kleo/suivi/|Suivi"
-            "Monument aux morts|https://louskyfly.github.io/kleo/projects/monument-montpellier/|"
-            "Habiter les littoraux|https://louskyfly.github.io/kleo/projects/habiter-littoraux/|"
-            "Mystere en Egypte|https://louskyfly.github.io/mystere-en-egypte/|"
-            "Cites grecques|https://louskyfly.github.io/enquete-cites-grecques/|"
-            "Regimes totalitaires|https://louskyfly.github.io/enquete-regimes-totalitaires/|"
+            "Clio|https://yhglasalle.github.io/clio/|HG-EMC"
+            "Espace eleves|https://yhglasalle.github.io/clio/eleves/|"
+            "Suivi en direct|https://yhglasalle.github.io/clio/suivi/|Suivi"
+            "Monument aux morts|https://yhglasalle.github.io/clio/projects/monument-montpellier/|"
+            "Habiter les littoraux|https://yhglasalle.github.io/clio/projects/habiter-littoraux/|"
+            "Mystere en Egypte|https://yhglasalle.github.io/mystere-en-egypte/|"
+            "Cites grecques|https://yhglasalle.github.io/enquete-cites-grecques/|"
+            "Regimes totalitaires|https://yhglasalle.github.io/enquete-regimes-totalitaires/|"
           )
           BROKERS=(
             "EMQX|https://broker.emqx.io:8084/mqtt"

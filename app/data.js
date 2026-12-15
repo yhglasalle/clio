@@ -284,7 +284,6 @@
     description: "Quatre dossiers documentaires, une boîte à outils des mécanismes, un tri comparatif, une carte mentale sourcée et une conclusion. Les binômes envoient leur copie au professeur depuis l'application, qui la corrige avec barème et points.",
     url: 'https://yhglasalle.github.io/enquete-regimes-totalitaires/',
     teacherUrl: 'https://yhglasalle.github.io/enquete-regimes-totalitaires/',
-    editUrl: 'https://yhglasalle.github.io/enquete-regimes-totalitaires/?edit=1',
     session: true,
     copies: {
       kind: 'regimes',

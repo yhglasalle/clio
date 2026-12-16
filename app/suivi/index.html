@@ -268,7 +268,7 @@
      tout champ inattendu est abandonné avant l'affichage. */
   function cleanHeartbeat(d) {
     return {
-      n: ClioAuth.str(d.n, 60), p: ClioAuth.str(d.p, 64), ti: ClioAuth.str(d.ti, 90),
+      n: ClioAuth.str(d.n, 60), cl: ClioAuth.str(d.cl, 30), p: ClioAuth.str(d.p, 64), ti: ClioAuth.str(d.ti, 90),
       s: ClioAuth.str(d.s, 120), f: ClioAuth.num(d.f, 0, 10000, 0), t: ClioAuth.num(d.t, 0, 10000, 0),
       idle: ClioAuth.num(d.idle, 0, 86400, 0), vis: d.vis === 'hidden' ? 'hidden' : 'visible',
       since: ClioAuth.num(d.since, 0, Date.now() + 86400000, Date.now()),
@@ -389,12 +389,12 @@
     if (S.wall) {
       return '<div class="tile ' + (k === 'off' ? 'off' : '') + '" data-view="' + esc(s.id) + '">'
         + '<div class="thumb" data-id="' + esc(s.id) + '"><span class="live-badge" data-badge="' + esc(s.id) + '">EN DIRECT</span><div class="wait">Connexion à l’écran…</div></div>'
-        + '<div class="tbar"><span class="dot" style="background:' + color + '" title="' + label + '"></span><span class="name">' + esc(s.n || 'Sans prénom') + '</span><span class="pct">' + pct + ' %</span></div>'
+        + '<div class="tbar"><span class="dot" style="background:' + color + '" title="' + label + '"></span><span class="name">' + esc(s.n || 'Sans prénom') + (s.cl ? ' · ' + esc(s.cl) : '') + '</span><span class="pct">' + pct + ' %</span></div>'
         + '<div class="prog"><span style="width:' + pct + '%"></span></div>'
         + '</div>';
     }
     return '<div class="card ' + (k === 'off' ? 'off' : '') + '">'
-      + '<div class="top"><span class="dot" style="background:' + color + '" title="' + label + '"></span><span class="name">' + esc(s.n || 'Prénom pas encore saisi') + '</span>'
+      + '<div class="top"><span class="dot" style="background:' + color + '" title="' + label + '"></span><span class="name">' + esc(s.n || 'Prénom pas encore saisi') + (s.cl ? ' · ' + esc(s.cl) : '') + '</span>'
       + '<button class="btn small" data-view="' + esc(s.id) + '">Écran</button></div>'
       + (S.wall ? '<div class="thumb" data-id="' + esc(s.id) + '" data-view="' + esc(s.id) + '"><div class="wait">Chargement de l’écran…</div></div>' : '')
       + '<div class="sec" title="' + esc(s.s) + '">' + esc(s.s) + '</div>'

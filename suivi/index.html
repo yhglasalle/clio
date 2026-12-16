@@ -105,6 +105,7 @@
     <button class="btn ghost" id="refreshBtn">↻ Actualiser</button>
     <button class="btn ghost" id="newKeyBtn" title="Si aucun élève n'apparaît alors qu'ils sont sur une activité">Nouvelle clé</button>
     <button class="btn ghost" id="boardBtn">👀 Yeux au tableau</button>
+    <button class="btn ghost" id="notifBtn" title="Notifications sur ton téléphone quand les élèves se connectent ou en cas de problème">🔔 Notifications</button>
     <label class="chip" style="cursor:pointer"><input type="checkbox" id="showOff"> Afficher les élèves partis</label>
     <div class="spacer"></div>
     <div class="legend"><span><i style="background:var(--green)"></i>Actif</span><span><i style="background:var(--orange)"></i>Inactif +2 min</span><span><i style="background:var(--grey)"></i>Onglet caché</span><span><i style="background:var(--red)"></i>Déconnecté</span></div>
@@ -334,6 +335,55 @@
   }
   setInterval(() => sendWatch(false), 8000);
 
+  /* ---------- notifications professeur (ntfy, gratuit) ----------
+     Envoyees depuis cette page de surveillance, ouverte pendant
+     l'activite. Regroupees : premier eleve, paliers 5/10/15/20,
+     chute brutale de connexions. Aucun nom d'eleve dans les messages. */
+  const NOTIF = { topic: '', on: false, peak: 0, milestones: new Set(), lastAlert: 0, wasZero: true };
+  try {
+    NOTIF.topic = localStorage.getItem('clio.suivi.ntfy') || '';
+    if (!/^[a-z0-9-]{12,40}$/.test(NOTIF.topic)) {
+      NOTIF.topic = 'clio-' + Array.from(crypto.getRandomValues(new Uint8Array(9))).map((b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+      localStorage.setItem('clio.suivi.ntfy', NOTIF.topic);
+    }
+    NOTIF.on = localStorage.getItem('clio.suivi.notif') === '1';
+  } catch (e) {}
+  function notify(title, body, tags) {
+    if (!NOTIF.on || !NOTIF.topic) return;
+    try {
+      fetch('https://ntfy.sh/' + NOTIF.topic, {
+        method: 'POST', body,
+        headers: { Title: title, Tags: tags || 'bell', Priority: 'default' }
+      }).catch(() => {});
+    } catch (e) {}
+  }
+  function checkNotifs(onlineCount) {
+    if (!NOTIF.on) { NOTIF.peak = Math.max(NOTIF.peak, onlineCount); return; }
+    if (onlineCount > 0 && NOTIF.wasZero) {
+      notify('Clio : les élèves arrivent', 'Premier groupe connecté sur une activité.', 'wave');
+      NOTIF.wasZero = false;
+    }
+    [5, 10, 15, 20].forEach((m) => {
+      if (onlineCount >= m && !NOTIF.milestones.has(m)) {
+        NOTIF.milestones.add(m);
+        notify('Clio : ' + onlineCount + ' tablettes connectées', 'Palier de ' + m + ' atteint.', 'chart_with_upwards_trend');
+      }
+    });
+    if (NOTIF.peak >= 5 && onlineCount <= NOTIF.peak / 2 && Date.now() - NOTIF.lastAlert > 180000) {
+      NOTIF.lastAlert = Date.now();
+      notify('Clio : problème possible', 'Les connexions sont passées de ' + NOTIF.peak + ' à ' + onlineCount + '. Wi-Fi ou tablettes à vérifier. Bouton Pause des écrans si le réseau rame.', 'warning');
+      NOTIF.peak = onlineCount;
+      NOTIF.milestones = new Set([...NOTIF.milestones].filter((m) => m <= onlineCount));
+    }
+    if (onlineCount === 0 && !NOTIF.wasZero) { NOTIF.wasZero = true; NOTIF.peak = 0; NOTIF.milestones.clear(); }
+    NOTIF.peak = Math.max(NOTIF.peak, onlineCount);
+  }
+  function syncNotifBtn() {
+    const b = $('#notifBtn'); if (!b) return;
+    b.textContent = NOTIF.on ? '🔔 Notifications activées' : '🔔 Notifications';
+    b.classList.toggle('on', NOTIF.on);
+  }
+
   /* ---------- rendu ---------- */
   let raf = 0;
   function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
@@ -347,6 +397,7 @@
     if (sig === lastRenderSig && $('#list').innerHTML) {
       const online0 = Object.values(S.students).filter((s) => status(s)[0] !== 'off');
       $('#nOn').textContent = online0.length;
+      checkNotifs(online0.length);
       return;
     }
     lastRenderSig = sig;
@@ -355,6 +406,7 @@
     const all = Object.values(S.students);
     const online = all.filter((s) => status(s)[0] !== 'off');
     $('#nOn').textContent = online.length;
+    checkNotifs(online.length);
     $('#nActive').textContent = online.filter((s) => status(s)[0] === 'on').length;
     $('#nIdle').textContent = online.filter((s) => ['idle', 'hid'].includes(status(s)[0])).length;
     if (window.parent !== window) {
@@ -480,6 +532,22 @@
     render(); sendWatch(true);
   };
   $('#boardBtn').onclick = () => setBoard(!S.board);
+  $('#notifBtn').onclick = () => {
+    if (!NOTIF.on) {
+      NOTIF.on = true;
+      try { localStorage.setItem('clio.suivi.notif', '1'); } catch (e) {}
+      syncNotifBtn();
+      notify('Clio : notifications activées', 'Tu recevras les arrivées d’élèves et les alertes problème.', 'bell');
+      window.prompt('Notifications activées. Sur ton téléphone : installe l’application gratuite « ntfy », puis abonne-toi à ce sujet (ou ouvre le lien) :', 'https://ntfy.sh/' + NOTIF.topic);
+    } else if (window.confirm('Couper les notifications Clio ?')) {
+      NOTIF.on = false;
+      try { localStorage.setItem('clio.suivi.notif', '0'); } catch (e) {}
+      syncNotifBtn();
+    } else {
+      window.prompt('Sujet ntfy des notifications Clio :', 'https://ntfy.sh/' + NOTIF.topic);
+    }
+  };
+  syncNotifBtn();
   $('#pauseBtn').onclick = () => {
     S.paused = !S.paused;
     const b = $('#pauseBtn');

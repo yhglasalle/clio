@@ -150,6 +150,12 @@
         if (topic === T_KEY) onKey(data);
         else if (topic === T_BOARD) onBoard(data);
         else if (topic === T_WATCH) {
+          /* Pause demandee par le professeur pour alleger le Wi-Fi :
+             on arrete completement d'envoyer les ecrans. Le battement
+             leger continue, l'activite n'est pas touchee. */
+          if (data.pause === true) { st.watchUntil = 0; st.paused = true; return; }
+          if (data.pause === false) st.paused = false;
+          if (st.paused) return;
           if (!Number.isFinite(Number(data.until))) return;
           const ids = data.ids === 'all' ? 'all'
             : (Array.isArray(data.ids) ? data.ids.filter((x) => typeof x === 'string').slice(0, 200) : []);
@@ -265,14 +271,17 @@
   }
   async function screenshot() {
     if (st.busy || !st.aes || !live().length) return;
-    /* Au plus un envoi toutes les 3 s : l'image cote professeur reste
-       stable au lieu de sauter a chaque frappe ou defilement. */
-    if (Date.now() - (st.lastShotAt || 0) < 3000 && st.lastShot) return;
+    /* Au plus un envoi toutes les 6 s : avec 20 tablettes en classe,
+       le Wi-Fi reste leger et l'image cote professeur reste stable. */
+    if (st.paused) return;
+    if (Date.now() - (st.lastShotAt || 0) < 6000 && st.lastShot) return;
     st.busy = true; st.lastTry = Date.now();
     try {
-      let html = snapshotHtml(0.55);
-      const key = html.length + ':' + Math.round(scrollY) + ':' + innerWidth;
-      const sig = key + ':' + html.slice(-2000);
+      let html = snapshotHtml(0.4);
+      /* Empreinte de tout l'ecran : si rien n'a change, on n'envoie rien. */
+      let hash = 0;
+      for (let i = 0; i < html.length; i += 7) hash = ((hash << 5) - hash + html.charCodeAt(i)) | 0;
+      const sig = html.length + ':' + hash + ':' + Math.round(scrollY) + ':' + innerWidth;
       if (sig === st.lastShot && Date.now() - st.lastShotAt < 15000) return;
       let payload = await seal({ h: html, sc: Math.round(scrollY), sx: Math.round(scrollX), w: innerWidth, hgt: innerHeight, at: Date.now() }, true);
       if (payload && payload.length > 900000) {

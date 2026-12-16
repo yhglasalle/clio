@@ -163,7 +163,7 @@
       });
       c.on('error', () => {});
     });
-    st.hbTimer = setInterval(heartbeat, 8000);
+    st.hbTimer = setInterval(heartbeat, 5000);
     setInterval(() => { if (st.watchUntil > Date.now() && (st.lastInput > (st.lastTry || 0) || Date.now() - (st.lastTry || 0) > 5000)) screenshot(); }, 1000);
   }
 

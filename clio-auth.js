@@ -108,7 +108,27 @@ window.ClioAuth = (() => {
 
   const grantTeacher = () => grantProof(TEACHER_KEY, TEACHER_SHA256, SESSION_HOURS);
   const teacherAuthed = () => proofValid(TEACHER_KEY, TEACHER_SHA256);
-  const revokeTeacher = () => revokeProof(TEACHER_KEY);
+  const revokeTeacher = () => { revokeProof(TEACHER_KEY); try { sessionStorage.removeItem('clio.suivi.code'); } catch (e) {} };
+
+  /* Code professeur demande UNE fois a l'entree, puis reutilise partout
+     (panneau, correction, surveillance, suivi, edition) sans le
+     redemander. Il reste en sessionStorage : onglet seulement, avec
+     expiration, jamais en localStorage. Le suivi en a besoin tel quel
+     pour dechiffrer les ecrans des eleves. */
+  function storeTeacherCode(code) {
+    try {
+      sessionStorage.setItem('clio.suivi.code', JSON.stringify({
+        c: String(code || '').trim(), exp: Date.now() + SESSION_HOURS * 3600000
+      }));
+    } catch (e) {}
+  }
+  function teacherCode() {
+    try {
+      const parsed = JSON.parse(sessionStorage.getItem('clio.suivi.code') || 'null');
+      if (parsed && parsed.exp > Date.now() && parsed.c) return parsed.c;
+    } catch (e) {}
+    return '';
+  }
 
   /* ---------------- blocage progressif ----------------
      Délais après échecs répétés : 0, 0, 5 s, 15 s, 30 s, 60 s,
@@ -180,7 +200,7 @@ window.ClioAuth = (() => {
     TEACHER_SHA256, TEACHER_KEY, SESSION_HOURS,
     sha256hex, checkCode, checkTeacherCode,
     grantProof, proofValid, revokeProof,
-    grantTeacher, teacherAuthed, revokeTeacher,
+    grantTeacher, teacherAuthed, revokeTeacher, storeTeacherCode, teacherCode,
     lockRemaining, lockFail, lockReset, lockMessage,
     isPlain, parseBounded, str, num, cleanTextMap
   };

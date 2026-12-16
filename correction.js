@@ -41,6 +41,8 @@ window.KleoCorrection = (() => {
     localGrades: {},   // copyKey -> grades en cours d'édition (prioritaires sur la base)
     pendingImport: '',
     view: 'copies',    // 'copies' | 'bareme'
+    showHidden: false, // copies masquees (anciennes) visibles ?
+    listPinned: false, // volet liste rouvert pendant une correction
     bareme: {},        // projectId -> brouillon du barème
     baremeSaving: ''
   };
@@ -55,6 +57,42 @@ window.KleoCorrection = (() => {
     const h = hiddenMap();
     keys.forEach((k) => { h[k] = Date.now(); });
     try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(h)); } catch (e) {}
+  }
+  function unhideKeys(keys) {
+    const h = hiddenMap();
+    keys.forEach((k) => { delete h[k]; });
+    try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(h)); } catch (e) {}
+  }
+  /* Copies recues avant cette date : masquees par defaut (demande du
+     16 decembre 2026, elles ne sont pas supprimees). Le bouton
+     « Afficher les copies masquees » les fait reapparaitre. */
+  const HIDE_BEFORE = Date.parse('2026-12-16T15:31:00+01:00');
+  function copyHidden(pid, code, id, payload) {
+    if (st.showHidden) return false;
+    if (isHidden(copyKey(pid, code, id))) return true;
+    const at = Date.parse(payload?.at || payload?.submittedAt || '');
+    return Number.isFinite(at) && at < HIDE_BEFORE;
+  }
+  function hiddenCount() {
+    let n = 0;
+    withCopies().forEach((p) => Object.entries(st.sessions[p.id] || {}).forEach(([code, s]) => {
+      Object.entries(s.copies || {}).forEach(([id, payload]) => {
+        const at = Date.parse(payload?.at || payload?.submittedAt || '');
+        if (isHidden(copyKey(p.id, code, id)) || (Number.isFinite(at) && at < HIDE_BEFORE)) n += 1;
+      });
+    }));
+    return n;
+  }
+  /* Volet de gauche : il glisse hors ecran quand une copie est ouverte. */
+  function syncFocus() {
+    const screen = $('#screen-correction');
+    const focus = !!(st.copyId && !st.listPinned && st.view === 'copies');
+    if (screen) screen.classList.toggle('is-corr-focus', focus);
+    const btn = $('#corr-list-toggle');
+    if (btn) {
+      btn.hidden = !st.copyId;
+      btn.textContent = focus ? '☰ Liste des copies' : 'Masquer la liste';
+    }
   }
 
   async function deleteAllCopies() {
@@ -236,7 +274,9 @@ async function loadKit(project) {
   const kit = makeRegimesKit(content, map);
   try {
     const saved = await getJson(cfg.root + '/bareme');
-    if (saved) kit.applyBareme(saved);
+    /* v2 = bareme sur 40. Un ancien bareme enregistre (sur 16/20) est
+       ignore pour ne pas ecraser la nouvelle repartition. */
+    if (saved && saved.v === 2) kit.applyBareme(saved);
   } catch (e) {}
   st.kits[project.id] = kit;
   if (Object.keys(overrides).length) {
@@ -603,7 +643,7 @@ function fetchTextOverrides(topic) {
   function copiesOf(pid, code) {
     const kit = st.kits[pid];
     const raw = st.sessions[pid]?.[code]?.copies || {};
-    return Object.entries(raw).filter(([id]) => !isHidden(copyKey(pid, code, id))).map(([id, payload]) => {
+    return Object.entries(raw).filter(([id, payload]) => !copyHidden(pid, code, id, payload)).map(([id, payload]) => {
       let sub = null;
       try { sub = kit ? kit.expand(payload) : null; } catch (e) { sub = null; }
       const at = payload?.at || payload?.submittedAt;
@@ -614,6 +654,7 @@ function fetchTextOverrides(topic) {
   }
 
   function renderList() {
+    syncFocus();
     const mount = $('#corr-list');
     if (!mount) return;
     const blocks = projects().map((p) => {
@@ -628,7 +669,7 @@ function fetchTextOverrides(topic) {
       try { current = JSON.parse(localStorage.getItem('clio_enquete_sessions') || '{}')[p.id] || null; } catch (e) {}
       const recent = Date.now() - 12 * 3600000;
       /* Les codes sans copie ne restent visibles que s'ils sont récents ou en cours. */
-      const sessions = sortedSessions(p.id).filter((s) => Object.keys(s.copies || {}).length
+      const sessions = sortedSessions(p.id).filter((s) => copiesOf(p.id, s.code).length
         || s.code === current || s.code === st.code || (Number(s.meta?.createdAt) || 0) > recent);
       const kit = st.kits[p.id];
       const max = kit ? kit.totalMax() : 20;
@@ -648,7 +689,7 @@ function fetchTextOverrides(topic) {
             const total = totalOf(gradesFor(p.id, s.code, c.id));
             return `<button type="button" class="corr-copy${st.copyId === c.id ? ' is-on' : ''}" data-corr-copy="${esc(c.id)}">
                 <span><strong>${esc(c.names)}</strong><small>${esc(c.cls || 'Classe ?')} · ${esc(fmtDate(c.at, true))}</small></span>
-                <span class="corr-copy-score${done ? ' is-done' : ''}">${done ? pts(total) + '/' + pts(max) : 'À corriger'}</span>
+                <span class="corr-copy-score${done ? ' is-done' : ''}">${done ? pts(total) + '/' + pts(max) + ' · ' + pts(total / 2) + '/20' : 'À corriger'}</span>
               </button>`;
           }).join('')
           : '<p class="meta corr-none">Aucune copie reçue pour ce code.</p>';
@@ -662,7 +703,9 @@ function fetchTextOverrides(topic) {
         ${sessions.length ? rows : `<p class="meta">${st.loaded ? 'Aucun code de session. Crée-le dans le Panneau.' : 'Chargement…'}</p>`}
       </section>`;
     }).join('');
+    const nHidden = hiddenCount();
     mount.innerHTML = `${st.error ? `<p class="form-warn">${esc(st.error)}</p>` : ''}${blocks}
+      ${nHidden ? `<button type="button" class="btn btn-ghost btn-sm" id="corr-toggle-hidden">${st.showHidden ? 'Masquer les anciennes copies' : 'Afficher les copies masquées (' + nHidden + ')'}</button>` : ''}
       <details class="corr-import">
         <summary>Importer une copie (secours)</summary>
         <p class="meta tiny">Lien ou code de correction envoyé par un binôme, ou fichier .json. La copie est rangée dans la session ouverte.</p>
@@ -720,6 +763,7 @@ function fetchTextOverrides(topic) {
     const pending = pendingSections(project.id, st.code, copy.id);
     mount.innerHTML = kit.render({ copy, sub: copy.sub, grades, kit, code: st.code, pending });
     mount.insertAdjacentHTML('beforeend', `<div class="corr-common-actions">
+      <button type="button" class="btn btn-ghost btn-sm" id="corr-hide" data-project="${esc(project.id)}" data-code="${esc(st.code)}" data-copy="${esc(copy.id)}">Masquer la copie</button>
       <button type="button" class="btn btn-ghost btn-sm" id="corr-delete" data-project="${esc(project.id)}" data-code="${esc(st.code)}" data-copy="${esc(copy.id)}" style="color:#b44"><svg class="ico"><use href="#i-close"/></svg>Supprimer la copie</button>
     </div>`);
     updateTotals();
@@ -807,7 +851,7 @@ function fetchTextOverrides(topic) {
           <h2>${esc(copy.names)}</h2>
           <p class="meta">${esc(sub.group.className || 'Classe non renseignée')} · envoyée le ${esc(fmtDate(copy.at, true))}</p>
         </div>
-        <div class="corr-total"><div class="corr-total-score"><strong data-total>0</strong><span>/ ${pts(max)}</span></div><p class="corr-total-names">${esc(copy.names)}</p><small class="corr-save" data-save-state></small></div>
+        <div class="corr-total"><div class="corr-total-score"><strong data-total>0</strong><span>/ ${pts(max)} pts</span></div><div class="corr-note20">Note : <strong data-note20>0</strong> / 20</div><p class="corr-total-names">${esc(copy.names)}</p><small class="corr-save" data-save-state></small></div>
       </header>
 
       <section class="panel corr-sec">
@@ -845,7 +889,7 @@ function fetchTextOverrides(topic) {
       </section>
 
       <footer class="panel corr-foot">
-        <div class="corr-foot-total"><strong>Total <span data-total>0</span> / ${pts(max)}</strong><span class="corr-total-names">${esc(copy.names)}</span></div>
+        <div class="corr-foot-total"><strong>Total <span data-total>0</span> / ${pts(max)} pts · Note <span data-note20>0</span> / 20</strong><span class="corr-total-names">${esc(copy.names)}</span></div>
         <span class="corr-save" data-save-state></span>
         <button type="button" class="btn btn-primary btn-sm" data-corr-next>Copie suivante<svg class="ico"><use href="#i-arrow-right"/></svg></button>
       </footer>
@@ -878,8 +922,8 @@ function fetchTextOverrides(topic) {
     mount.innerHTML = `<article class="corr-doc bar-doc">
       <header class="panel corr-head">
         <div><p class="eyebrow">Barème</p><h2>${esc(project.title)}</h2>
-          <p class="meta">Choisis les points de chaque question. La carte mentale n’est pas notée. Le barème s’applique à toutes les copies, sur tous tes appareils.</p></div>
-        <div class="corr-total"><div class="corr-total-score"><strong data-bar-grand>0</strong><span>pts</span></div><small class="corr-save" data-bar-state></small></div>
+          <p class="meta">Contrôle noté sur 40 : chaque question, chaque mécanisme et chaque tuile du tri valent 1 point, la conclusion 4 points. La note sur 20 est calculée automatiquement (total ÷ 2). La carte mentale n’est pas notée.</p></div>
+        <div class="corr-total"><div class="corr-total-score"><strong data-bar-grand>0</strong><span>/ 40 pts</span></div><small class="corr-save" data-bar-state></small></div>
       </header>
       <section class="panel corr-sec">${head("Questions d'enquête", 'q')}
         ${DOSSIERS.map((d) => `<div class="corr-dossier"><h4>Dossier ${esc(d.number)} · ${esc(d.title)}</h4><ul class="bar-list">
@@ -895,7 +939,7 @@ function fetchTextOverrides(topic) {
         <ul class="bar-list">${row('Conclusion comparative', 'conclusion', b.conclusion)}</ul>
       </section>
       <footer class="panel corr-foot">
-        <strong>Total <span data-bar-grand>0</span> pts</strong>
+        <strong>Total <span data-bar-grand>0</span> / 40 pts</strong>
         <span class="corr-save" data-bar-state></span>
         <button type="button" class="btn btn-ghost btn-sm" data-bar-reset>Barème d’origine</button>
         <button type="button" class="btn btn-primary btn-sm" data-bar-save>Enregistrer le barème</button>
@@ -916,12 +960,12 @@ function fetchTextOverrides(topic) {
     const grand = secs.reduce((s, k) => s + baremeSum(b, k), 0);
     document.querySelectorAll('#corr-view [data-bar-grand]').forEach((el) => {
       el.textContent = pts(grand);
-      el.classList.toggle('is-off', Math.abs(grand - 20) > 0.001);
+      el.classList.toggle('is-off', Math.abs(grand - 40) > 0.001);
     });
     const label = st.baremeSaving === 'saving' ? 'Enregistrement…' : st.baremeSaving === 'error' ? 'Non enregistré : vérifie la connexion'
       : st.baremeSaving === 'saved' ? 'Enregistré' : st.baremeSaving === 'dirty' ? 'Modifications non enregistrées' : '';
     document.querySelectorAll('#corr-view [data-bar-state]').forEach((el) => {
-      el.textContent = (Math.abs(grand - 20) > 0.001 ? 'Total différent de 20. ' : '') + label;
+      el.textContent = (Math.abs(grand - 40) > 0.001 ? 'Total différent de 40. ' : '') + label;
       el.classList.toggle('is-error', st.baremeSaving === 'error');
     });
   }
@@ -942,7 +986,7 @@ function fetchTextOverrides(topic) {
     if (!kit || !b) return;
     st.baremeSaving = 'saving'; updateBaremeTotals();
     try {
-      await putJson(project.copies.root + '/bareme', { ...b, at: Date.now() });
+      await putJson(project.copies.root + '/bareme', { ...b, v: 2, at: Date.now() });
       kit.applyBareme(b);
       st.baremeSaving = 'saved';
       toast('Barème enregistré.');
@@ -959,6 +1003,7 @@ function fetchTextOverrides(topic) {
     const pend = pendingSections(pid, code, copyId);
     const pendKeys = new Set(Object.keys(proposalsFor(pid, code, copyId, pend)));
     document.querySelectorAll('#corr-view [data-total]').forEach((el) => { el.textContent = pts(totalOf(grades)); });
+    document.querySelectorAll('#corr-view [data-note20]').forEach((el) => { el.textContent = pts(totalOf(grades) / 2); });
     if (kit) {
       const copy = copiesOf(pid, code).find((c) => c.id === copyId);
       const list = kit.items(copy && copy.sub);
@@ -1035,10 +1080,10 @@ function fetchTextOverrides(topic) {
     const kit = st.kits[pid];
     if (!kit) return;
     const keys = kit.csvKeys();
-    const header = ['Classe', 'Binôme', 'Envoi', ...kit.csvHeader(), 'Total', 'Barème'];
+    const header = ['Classe', 'Binôme', 'Envoi', ...kit.csvHeader(), 'Total', 'Barème', 'Note /20'];
     const rows = copiesOf(pid, code).map((c) => {
       const g = gradesFor(pid, code, c.id);
-      return [c.cls, c.names, fmtDate(c.at, true), ...keys.map((k) => g[k] ?? ''), pts(totalOf(g)), pts(kit.totalMax())];
+      return [c.cls, c.names, fmtDate(c.at, true), ...keys.map((k) => g[k] ?? ''), pts(totalOf(g)), pts(kit.totalMax()), pts(totalOf(g) / 2)];
     });
     /* Cellules texte neutralisées contre les formules de tableur. */
     const cell = (v) => {
@@ -1057,7 +1102,7 @@ function fetchTextOverrides(topic) {
 
   /* ---------------- Événements ---------------- */
   function bind() {
-    const screen = $('#prof-dashboard');
+    const screen = $('#screen-correction');
     if (!screen || st.mounted) return;
     st.mounted = true;
 
@@ -1076,9 +1121,20 @@ function fetchTextOverrides(topic) {
         renderList(); renderView();
         return;
       }
+      if (t.closest('#corr-list-toggle')) { st.listPinned = !st.listPinned; syncFocus(); return; }
+      if (t.closest('#corr-toggle-hidden')) { st.showHidden = !st.showHidden; renderList(); renderView(); return; }
+      const hideBtn = t.closest('#corr-hide');
+      if (hideBtn) {
+        hideKeys([copyKey(hideBtn.dataset.project, hideBtn.dataset.code, hideBtn.dataset.copy)]);
+        st.copyId = null; st.listPinned = false;
+        renderList(); renderView();
+        toast('Copie masquée. Elle reste récupérable avec « Afficher les copies masquées ».');
+        return;
+      }
       const cp = t.closest('[data-corr-copy]');
       if (cp) {
         st.view = 'copies';
+        st.listPinned = false;
         st.copyId = cp.dataset.corrCopy;
         renderList(); renderView();
         $('#corr-view')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1128,25 +1184,15 @@ function fetchTextOverrides(topic) {
       if (t.closest('#corr-refresh')) { refresh(); return; }
       const delAll = t.closest('#corr-delete-all');
       if (delAll) {
-        if (!confirm('Supprimer TOUTES les copies de TOUTES les activités ? Les notes seront aussi effacées. Cette action est définitive.')) return;
-        delAll.disabled = true;
-        deleteAllCopies().then(
-          (res) => {
-            delAll.disabled = false;
-            renderList();
-            renderView();
-            if (!res.denied) { toast('Toutes les copies ont été supprimées.'); return; }
-            if (confirm('La base de données refuse la suppression définitive (règles Firebase). Masquer toutes les copies sur cet appareil ?')) {
-              hideKeys(res.keys);
-              renderList();
-              renderView();
-              toast('Copies masquées sur cet appareil.');
-            } else {
-              toast('Suppression refusée par la base de données.');
-            }
-          },
-          () => { delAll.disabled = false; toast('Suppression impossible. Vérifie la connexion.'); }
-        );
+        if (!confirm('Masquer toutes les copies existantes ? Elles ne sont pas supprimées : tu pourras les réafficher avec « Afficher les copies masquées ».')) return;
+        const keys = [];
+        withCopies().forEach((p) => Object.entries(st.sessions[p.id] || {}).forEach(([code, s]) => {
+          Object.keys(s.copies || {}).forEach((id) => keys.push(copyKey(p.id, code, id)));
+        }));
+        hideKeys(keys);
+        st.copyId = null; st.listPinned = false;
+        renderList(); renderView();
+        toast('Toutes les copies existantes sont masquées.');
         return;
       }
       const del = t.closest('#corr-delete');
@@ -1226,17 +1272,17 @@ function fetchTextOverrides(topic) {
     if (parts[0] === 'bareme') {
       const p = (parts[1] && projectById(parts[1])) || withCopies()[0];
       if (p) { st.view = 'bareme'; st.pid = p.id; st.copyId = null; }
-      history.replaceState(null, '', '#/prof');
+      history.replaceState(null, '', '#/correction');
       refresh();
     } else if (parts[0] === 'copie' && parts[1]) {
       st.pendingImport = decodeURIComponent(parts.slice(1).join('/'));
-      history.replaceState(null, '', '#/prof');
+      history.replaceState(null, '', '#/correction');
       refresh().then(() => decodeCopyCode(st.pendingImport).then(importPayload).catch(() => toast('Lien de correction illisible.')));
     } else if (parts[0]) {
       const code = parts[0].toUpperCase();
       const p = withCopies()[0];
       if (p) { st.pid = p.id; st.code = code; st.copyId = null; }
-      history.replaceState(null, '', '#/prof');
+      history.replaceState(null, '', '#/correction');
       refresh();
     } else {
       refresh();

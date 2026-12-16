@@ -216,7 +216,7 @@
   function changed() {
     st.lastInput = Date.now();
     clearTimeout(st.changeTimer);
-    st.changeTimer = setTimeout(() => { heartbeat(); if (st.watchUntil > Date.now()) screenshot(); }, 350);
+    st.changeTimer = setTimeout(() => { heartbeat(); if (st.watchUntil > Date.now()) screenshot(); }, 900);
   }
   ['input', 'change', 'click', 'keydown', 'touchstart', 'scroll'].forEach((ev) => addEventListener(ev, changed, { passive: true, capture: true }));
   document.addEventListener('visibilitychange', () => heartbeat());
@@ -254,6 +254,10 @@
           && /^\s*(javascript|vbscript|data\s*:\s*text\/html)/i.test(a.value)) n.removeAttribute(a.name);
       });
     });
+    clone.querySelectorAll('[data-clio-suivi]').forEach((n) => n.remove());
+    const freeze = document.createElement('style');
+    freeze.textContent = '*{animation:none!important;transition:none!important;scroll-behavior:auto!important}';
+    (clone.querySelector('head') || clone).appendChild(freeze);
     const head = clone.querySelector('head') || clone;
     const base = document.createElement('base'); base.href = location.href;
     head.insertBefore(base, head.firstChild);
@@ -261,6 +265,9 @@
   }
   async function screenshot() {
     if (st.busy || !st.aes || !live().length) return;
+    /* Au plus un envoi toutes les 3 s : l'image cote professeur reste
+       stable au lieu de sauter a chaque frappe ou defilement. */
+    if (Date.now() - (st.lastShotAt || 0) < 3000 && st.lastShot) return;
     st.busy = true; st.lastTry = Date.now();
     try {
       let html = snapshotHtml(0.55);

@@ -118,7 +118,17 @@ window.KleoLive = (() => {
       if (!at && cur?.updatedAt) return;
       if (cur && !newer(at, cur.updatedAt)) return;
       if (!cur && Object.keys(state.projects).length >= 100) return;
-      state.projects[id] = { open: data.open, updatedAt: at };
+      /* Ouverture par classe : { '3e-c': true, '3e-d': false }.
+         Absent = ouverte pour toutes les classes. */
+      let classes = null;
+      if (AUTH && AUTH.isPlain(data.classes)) {
+        classes = {};
+        Object.entries(data.classes).slice(0, 40).forEach(([cid, v]) => {
+          if (/^[A-Za-z0-9_-]{1,32}$/.test(cid) && typeof v === 'boolean') classes[cid] = v;
+        });
+        if (!Object.keys(classes).length) classes = null;
+      }
+      state.projects[id] = { open: data.open, classes, updatedAt: at };
       emit();
       return;
     }
@@ -227,13 +237,16 @@ window.KleoLive = (() => {
     });
   }
 
-  function publishProjectGate(projectId, open, cb) {
+  function publishProjectGate(projectId, open, classes, cb) {
+    if (typeof classes === 'function') { cb = classes; classes = null; }
     connect((ok) => {
       if (!ok) { cb?.(new Error('Connexion au serveur de classe impossible.')); return; }
       const updatedAt = new Date().toISOString();
-      publishAll(PROJECT_PREFIX + String(projectId), JSON.stringify({ open, updatedAt }), (err) => {
+      const payload = { open, updatedAt };
+      if (classes && Object.keys(classes).length) payload.classes = classes;
+      publishAll(PROJECT_PREFIX + String(projectId), JSON.stringify(payload), (err) => {
         if (!err) {
-          state.projects[projectId] = { open, updatedAt };
+          state.projects[projectId] = { open, classes: payload.classes || null, updatedAt };
           emit();
         }
         cb?.(err || null);

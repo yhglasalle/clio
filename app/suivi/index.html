@@ -101,6 +101,7 @@
   <div class="bar" id="filters"></div>
   <div class="bar">
     <button class="btn" id="wallBtn">Mosaïque des écrans</button>
+    <button class="btn ghost" id="pauseBtn" title="Coupe l'envoi des écrans depuis les tablettes pour alléger le Wi-Fi">⏸ Pause des écrans</button>
     <button class="btn ghost" id="refreshBtn">↻ Actualiser</button>
     <button class="btn ghost" id="newKeyBtn" title="Si aucun élève n'apparaît alors qu'ils sont sur une activité">Nouvelle clé</button>
     <button class="btn ghost" id="boardBtn">👀 Yeux au tableau</button>
@@ -319,7 +320,12 @@
   }
   setInterval(() => { if (S.board) sendBoard(); }, 8000);
   window.addEventListener('message', (ev) => { if (ev.origin !== location.origin) return; const d = ev.data; if (d && d.type === 'clio-board') setBoard(d.on, ClioAuth.str(d.msg, 140)); });
+  function sendPause() {
+    const p = JSON.stringify({ pause: !!S.paused, now: Date.now() });
+    S.clients.forEach((c) => { if (c && c.connected) try { c.publish(T_WATCH, p, { qos: 0 }); } catch (e) {} });
+  }
   function sendWatch(force) {
+    if (S.paused) { sendPause(); return; }
     let ids = null;
     if (S.wall) ids = 'all'; else if (S.watching) ids = [S.watching];
     if (!ids) return;
@@ -337,7 +343,7 @@
     /* Signature de ce qui s'affiche : si rien n'a change, on ne
        reconstruit pas la liste (les ecrans ne sautent plus). */
     const sig = Object.values(S.students).map((s) => [s.id, s.n, s.ti, s.s, s.f, status(s)[0]].join('|')).sort().join(';')
-      + '#' + S.wall + '#' + S.filter + '#' + $('#showOff').checked + '#' + !!S.priv;
+      + '#' + S.wall + '#' + S.filter + '#' + $('#showOff').checked + '#' + !!S.priv + '#' + !!S.paused;
     if (sig === lastRenderSig && $('#list').innerHTML) {
       const online0 = Object.values(S.students).filter((s) => status(s)[0] !== 'off');
       $('#nOn').textContent = online0.length;
@@ -363,6 +369,10 @@
     $('#filters').innerHTML = fBar.join('');
 
     let list = all.filter((s) => (showOff || status(s)[0] !== 'off') && (S.filter === 'all' || s.p === S.filter));
+    if (S.paused) {
+      $('#list').innerHTML = '<div class="empty">⏸ Visualisation en direct en pause.<br><span style="font-size:14px">Les tablettes n’envoient plus leurs écrans, le Wi-Fi est allégé. Les élèves continuent leur activité normalement. Appuie sur « Reprendre les écrans » pour relancer.</span></div>';
+      return;
+    }
     if (!list.length) {
       const keyMsg = !S.priv
         ? (S.keyError
@@ -470,6 +480,17 @@
     render(); sendWatch(true);
   };
   $('#boardBtn').onclick = () => setBoard(!S.board);
+  $('#pauseBtn').onclick = () => {
+    S.paused = !S.paused;
+    const b = $('#pauseBtn');
+    b.textContent = S.paused ? '▶ Reprendre les écrans' : '⏸ Pause des écrans';
+    b.classList.toggle('on', S.paused);
+    /* Repete : toutes les tablettes, meme celles qui reconnectent,
+       recoivent l'ordre de pause ou de reprise. */
+    sendPause(); setTimeout(sendPause, 1200); setTimeout(sendPause, 3000);
+    if (!S.paused) setTimeout(() => sendWatch(true), 400);
+    render();
+  };
   $('#newKeyBtn').onclick = async () => {
     if (!window.confirm('Créer une nouvelle clé de suivi ? Les élèves basculeront dessus automatiquement en quelques secondes.')) return;
     await createRecord();

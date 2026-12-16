@@ -102,6 +102,7 @@
   <div class="bar">
     <button class="btn" id="wallBtn">Mosaïque des écrans</button>
     <button class="btn ghost" id="refreshBtn">↻ Actualiser</button>
+    <button class="btn ghost" id="newKeyBtn" title="Si aucun élève n'apparaît alors qu'ils sont sur une activité">Nouvelle clé</button>
     <button class="btn ghost" id="boardBtn">👀 Yeux au tableau</button>
     <label class="chip" style="cursor:pointer"><input type="checkbox" id="showOff"> Afficher les élèves partis</label>
     <div class="spacer"></div>
@@ -138,18 +139,26 @@
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(S.code), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
-  let lastKeyTry = 0;
+  let lastKeyTry = 0, pendingRec = null, pendingTimer = 0;
   async function useRecord(rec) {
-    /* Anti-rafale : chaque enregistrement déclenche un PBKDF2 coûteux. */
-    if (Date.now() - lastKeyTry < 3000) return false;
+    /* Anti-rafale : chaque enregistrement déclenche un PBKDF2 coûteux.
+       L'enregistrement le plus récent est gardé et réessayé, jamais perdu. */
+    if (Date.now() - lastKeyTry < 3000) {
+      if (!pendingRec || String(rec.at) > String(pendingRec.at)) pendingRec = rec;
+      clearTimeout(pendingTimer);
+      pendingTimer = setTimeout(() => { const r = pendingRec; pendingRec = null; if (r) useRecord(r); }, 3200);
+      return false;
+    }
     lastKeyTry = Date.now();
     try {
       const wk = await wrapKey(unb64(rec.salt));
       const pkcs8 = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(rec.iv) }, wk, unb64(rec.wpk));
       S.priv = await crypto.subtle.importKey('pkcs8', pkcs8, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
-      S.keyRec = rec; S.keys.clear();
+      S.keyRec = rec; S.keys.clear(); S.keyError = false;
+      S.clients.forEach((c) => publishKey(c));
+      render();
       return true;
-    } catch (e) { return false; }
+    } catch (e) { S.keyError = true; render(); return false; }
   }
   async function createRecord() {
     const kp = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
@@ -168,8 +177,17 @@
   }
 
   /* ---------- déchiffrement ---------- */
+  let lastStalePub = 0;
   async function open(msg) {
-    if (!S.priv || msg.ka !== S.keyRec.at) return null;
+    if (!S.priv || msg.ka !== S.keyRec.at) {
+      /* Un élève chiffre encore pour une ancienne clé : on republie la
+         clé actuelle pour qu'il bascule dessus tout seul. */
+      if (S.keyRec && Date.now() - lastStalePub > 10000) {
+        lastStalePub = Date.now();
+        S.clients.forEach((c) => publishKey(c));
+      }
+      return null;
+    }
     let key = S.keys.get(msg.k);
     if (!key) {
       try {
@@ -227,11 +245,19 @@
         else if (topic.startsWith(T_SCREEN)) onScreen(msg.id, data);
       });
     });
-    // Pas de clé publiée nulle part : on en crée une.
-    setTimeout(async () => {
-      if (!S.keyRec && S.clients.some((c) => c.connected)) await createRecord();
-      else if (!S.keyRec) setTimeout(async () => { if (!S.keyRec && S.clients.some((c) => c.connected)) await createRecord(); }, 6000);
-    }, 5000);
+    /* Pas de clé publiée nulle part : on en crée une, mais seulement
+       après une longue attente. Créer trop tôt (serveurs lents) fabrique
+       une deuxième clé concurrente et les élèves deviennent invisibles
+       pour l'autre page professeur. */
+    const tryCreate = async (left) => {
+      if (S.keyRec || S.gotKey.some(Boolean)) return;
+      if (S.clients.some((c) => c.connected)) { await createRecord(); return; }
+      if (left > 0) setTimeout(() => tryCreate(left - 1), 6000);
+    };
+    setTimeout(() => tryCreate(4), 14000);
+    /* Republier la clé régulièrement : un élève arrivé entre-temps, ou
+       un serveur qui a perdu le message retenu, la reçoit à coup sûr. */
+    setInterval(() => { if (S.keyRec) S.clients.forEach((c) => publishKey(c)); }, 20000);
   }
   function renderServers() {
     $('#srv').innerHTML = 'Serveurs' + S.clients.map((c, i) => '<i class="' + (c && c.connected ? 'on' : '') + '" title="' + BROKER_NAMES[i] + '"></i>').join('');
@@ -327,7 +353,12 @@
 
     let list = all.filter((s) => (showOff || status(s)[0] !== 'off') && (S.filter === 'all' || s.p === S.filter));
     if (!list.length) {
-      $('#list').innerHTML = '<div class="empty">' + (S.ready ? 'Aucun élève connecté pour l’instant.<br><span style="font-size:14px">Les élèves apparaissent ici dès qu’ils ouvrent une activité de Clio.</span>' : 'Connexion aux serveurs…') + '</div>';
+      const keyMsg = !S.priv
+        ? (S.keyError
+          ? 'La clé reçue ne se déchiffre pas avec ce code professeur.<br><span style="font-size:14px">Appuie sur « Nouvelle clé » : les élèves basculeront dessus automatiquement.</span>'
+          : 'En attente de la clé de déchiffrement…<br><span style="font-size:14px">Si ça dure, appuie sur « Nouvelle clé ».</span>')
+        : 'Aucun élève connecté pour l’instant.<br><span style="font-size:14px">Les élèves apparaissent ici dès qu’ils ouvrent une activité de Clio.</span>';
+      $('#list').innerHTML = '<div class="empty">' + (S.ready ? keyMsg : 'Connexion aux serveurs…') + '</div>';
       return;
     }
     list.sort((a, b) => (a.ti || '').localeCompare(b.ti || '') || (a.n || '~').localeCompare(b.n || '~', 'fr'));
@@ -428,6 +459,11 @@
     render(); sendWatch(true);
   };
   $('#boardBtn').onclick = () => setBoard(!S.board);
+  $('#newKeyBtn').onclick = async () => {
+    if (!window.confirm('Créer une nouvelle clé de suivi ? Les élèves basculeront dessus automatiquement en quelques secondes.')) return;
+    await createRecord();
+    render();
+  };
   $('#refreshBtn').onclick = () => {
     const b = $('#refreshBtn'); b.textContent = '↻ Actualisation…'; b.disabled = true;
     Object.keys(S.students).forEach((id) => { if (Date.now() - S.students[id].seen > OFFLINE_MS) delete S.students[id]; });

@@ -28,10 +28,16 @@
   const STUDENT_CLASSES = [
     { id: '6e-a', level: '6e', label: '6e A' },
     { id: '6e-b', level: '6e', label: '6e B' },
+    { id: '6e-c', level: '6e', label: '6e C' },
+    { id: '6e-d', level: '6e', label: '6e D' },
     { id: '5e-a', level: '5e', label: '5e A' },
     { id: '5e-b', level: '5e', label: '5e B' },
+    { id: '5e-c', level: '5e', label: '5e C' },
+    { id: '5e-d', level: '5e', label: '5e D' },
     { id: '3e-a', level: '3e', label: '3e A' },
-    { id: '3e-b', level: '3e', label: '3e B' }
+    { id: '3e-b', level: '3e', label: '3e B' },
+    { id: '3e-c', level: '3e', label: '3e C' },
+    { id: '3e-d', level: '3e', label: '3e D' }
   ];
   const subjectFilters = { histoire: 'all', geo: 'all' };
   const PROJECT_URL_VERSION = '20261206b';
@@ -998,7 +1004,25 @@
     if (!window.KleoLive) return true;
     const st = KleoLive.projectState(projectId);
     if (!st) return true;
-    return st.open !== false;
+    if (st.open === false) return false;
+    /* Ouverte pour au moins une classe : le controle fin se fait dans
+       l'activite, apres la saisie de la classe par les eleves. */
+    if (st.classes) return Object.values(st.classes).some(Boolean);
+    return true;
+  }
+  function projectClasses(projectId) {
+    const st = window.KleoLive ? KleoLive.projectState(projectId) : null;
+    if (!st || st.open === false) {
+      const all = {}; STUDENT_CLASSES.forEach((c) => { all[c.id] = false; }); return all;
+    }
+    if (!st.classes) {
+      const all = {}; STUDENT_CLASSES.forEach((c) => { all[c.id] = true; }); return all;
+    }
+    const out = {}; STUDENT_CLASSES.forEach((c) => { out[c.id] = st.classes[c.id] === true; }); return out;
+  }
+  function classLabel(cls) {
+    const manifest = studentManifest();
+    return manifest.levels[cls.id]?.label || cls.label;
   }
 
   function renderProfProjects() {
@@ -1012,7 +1036,7 @@
         return `<article class="panel prof-card prof-exp">
           <div class="prof-card-head">
             <div><span class="badge badge-terre">${esc(p.level)} · ${esc(p.duration)} min</span><h2>${esc(p.title)}</h2></div>
-            <span class="badge ${open ? 'is-open' : 'is-closed'}">${open ? 'Ouverte' : 'Fermée'}</span>
+            <span class="badge ${open ? 'is-open' : 'is-closed'}">${(() => { const cs = projectClasses(p.id); const n = Object.values(cs).filter(Boolean).length; return n === 0 ? 'Fermée' : n === STUDENT_CLASSES.length ? 'Ouverte à toutes' : 'Ouverte : ' + STUDENT_CLASSES.filter((c) => cs[c.id]).map((c) => classLabel(c)).join(', '); })()}</span>
           </div>
           <div class="prof-exp-body">
             <div class="qr-box" id="prof-qr-${esc(p.id)}"></div>
@@ -1025,7 +1049,17 @@
                 <button class="btn btn-ghost btn-sm" data-prof-open="${esc(p.id)}">Ouvrir</button>
                 <button class="btn btn-ghost btn-sm" data-project-texts="${esc(p.id)}"><svg class="ico"><use href="#i-text"/></svg>Textes de la fiche</button>
                 ${p.inAppEditor || p.editUrl ? `<button class="btn btn-ghost btn-sm" data-edit-activity="${esc(p.id)}"><svg class="ico"><use href="#i-pen"/></svg>Textes de l’activité</button>` : ''}
-                <button class="btn btn-${open ? 'ghost' : 'primary'} btn-sm" data-prof-toggle="${esc(p.id)}">${open ? 'Fermer cette expérience' : 'Rouvrir cette expérience'}</button>
+                <button class="btn btn-${open ? 'ghost' : 'primary'} btn-sm" data-prof-toggle="${esc(p.id)}">${open ? 'Fermer pour toutes les classes' : 'Ouvrir pour toutes les classes'}</button>
+              </div>
+              <div class="prof-classes">
+                <p class="meta">Ouverte pour :</p>
+                <div class="prof-class-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">
+                  ${STUDENT_CLASSES.map((cls) => {
+                    const on = projectClasses(p.id)[cls.id];
+                    return `<button type="button" class="btn btn-sm ${on ? 'btn-primary' : 'btn-ghost'}" data-prof-class="${esc(p.id)}:${esc(cls.id)}" aria-pressed="${on}">${esc(classLabel(cls))} ${on ? '✓' : '✕'}</button>`;
+                  }).join('')}
+                </div>
+                <p class="meta">Touche une classe pour ouvrir ou fermer cette activité pour elle seule. Les autres classes verront « activité fermée pour ta classe ».</p>
               </div>
               ${p.session ? sessionBlock(p) : ''}
             </div>
@@ -1756,6 +1790,26 @@
         return;
       }
       openProjectEdit(id);
+      return;
+    }
+
+    const profClass = t.closest('[data-prof-class]');
+    if (profClass) {
+      const [pid, cid] = profClass.dataset.profClass.split(':');
+      const project = (D.PROJECTS || []).find((p) => p.id === pid);
+      if (!project || !STUDENT_CLASSES.some((c) => c.id === cid)) return;
+      const classes = projectClasses(pid);
+      classes[cid] = !classes[cid];
+      const anyOpen = Object.values(classes).some(Boolean);
+      profClass.disabled = true;
+      KleoLive.publishProjectGate(pid, anyOpen, classes, (err) => {
+        profClass.disabled = false;
+        if (err) { toast('Connexion au serveur de classe impossible.'); return; }
+        const cls = STUDENT_CLASSES.find((c) => c.id === cid);
+        toast(`« ${project.title} » est ${classes[cid] ? 'ouverte' : 'fermée'} pour les ${classLabel(cls)}.`);
+        renderProfProjects();
+        renderProjects();
+      });
       return;
     }
 

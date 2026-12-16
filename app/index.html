@@ -98,6 +98,7 @@
       <a class="rail-link" href="#/outils" data-rail data-nav="outils"><svg class="ico"><use href="#i-wand"/></svg><span>Outils</span></a>
       <a class="rail-link" href="#/classes" data-rail data-soon="Classes"><svg class="ico"><use href="#i-users"/></svg><span>Classes</span></a>
       <a class="rail-link" href="#/prof" data-rail data-nav="prof"><svg class="ico"><use href="#i-lock"/></svg><span>Panneau d'accès</span></a>
+      <a class="rail-link" href="#/correction" data-rail data-nav="correction" data-teacher-only hidden><svg class="ico"><use href="#i-doc"/></svg><span>Correction</span></a>
       <a class="rail-link" href="surveillance/"><svg class="ico"><use href="#i-eye"/></svg><span>Surveillance</span></a>
     </nav>
 
@@ -462,20 +463,12 @@
                 <button class="btn btn-ghost btn-sm" id="prof-class-qr-big"><svg class="ico"><use href="#i-expand"/></svg>QR en grand</button>
               </div>
             </section>
-            <section class="panel prof-card prof-card-full" id="prof-correction-card">
+            <section class="panel prof-card" id="prof-correction-card">
               <div class="prof-card-head">
                 <div><span class="badge badge-terre">Copies des élèves</span><h2>Correction</h2></div>
-                <div class="prof-card-actions">
-                  <button class="btn btn-ghost btn-sm" id="corr-refresh"><svg class="ico"><use href="#i-play"/></svg>Actualiser</button>
-                  <button class="btn btn-ghost btn-sm is-danger" id="corr-delete-all"><svg class="ico"><use href="#i-close"/></svg>Supprimer toutes les copies</button>
-                </div>
               </div>
-              <p class="meta">Toutes les copies reçues, par activité et par code de session. Les notes sont enregistrées en ligne. Vous pouvez aussi supprimer une copie.</p>
-              <div class="corr-wrap">
-                <aside class="corr-side panel" id="corr-list" aria-label="Copies reçues"></aside>
-                <div class="corr-main" id="corr-view" aria-live="polite"></div>
-              </div>
-              <div class="corr-zoom" id="corr-zoom" hidden><button class="qr-screen-close" aria-label="Fermer">×</button><div class="corr-zoom-body"></div></div>
+              <p class="meta">La correction se fait dans son propre onglet, en plein écran : copies par activité et par code de session, barème sur 40, note sur 20 automatique.</p>
+              <button class="btn btn-primary" data-go="correction">Ouvrir la correction</button>
             </section>
           </div>
 
@@ -505,6 +498,28 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ============================ CORRECTION (onglet séparé) ============================ -->
+    <section class="screen" id="screen-correction" aria-labelledby="correction-title">
+      <header class="focusbar prof-bar">
+        <button class="icon-btn" data-go="prof" aria-label="Retour au panneau d’accès"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+        <div class="focusbar-title">
+          <p class="crumb">HG-EMC SANCHEZ / Copies des élèves</p>
+          <h1 id="correction-title">Correction</h1>
+        </div>
+        <div class="prof-card-actions" style="margin-left:auto">
+          <button class="btn btn-ghost btn-sm" id="corr-list-toggle" hidden>☰ Liste des copies</button>
+          <button class="btn btn-ghost btn-sm" id="corr-refresh"><svg class="ico"><use href="#i-play"/></svg>Actualiser</button>
+          <button class="btn btn-ghost btn-sm" id="corr-delete-all">Masquer toutes les copies</button>
+        </div>
+        <span class="badge badge-terre">Professeur</span>
+      </header>
+      <div class="corr-wrap">
+        <aside class="corr-side panel" id="corr-list" aria-label="Copies reçues"></aside>
+        <div class="corr-main" id="corr-view" aria-live="polite"></div>
+      </div>
+      <div class="corr-zoom" id="corr-zoom" hidden><button class="qr-screen-close" aria-label="Fermer">×</button><div class="corr-zoom-body"></div></div>
     </section>
 
     <!-- ============================ OUTILS ============================ -->

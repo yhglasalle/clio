@@ -331,8 +331,19 @@
   /* ---------- rendu ---------- */
   let raf = 0;
   function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+  let lastRenderSig = '';
   function render() {
     const now = Date.now();
+    /* Signature de ce qui s'affiche : si rien n'a change, on ne
+       reconstruit pas la liste (les ecrans ne sautent plus). */
+    const sig = Object.values(S.students).map((s) => [s.id, s.n, s.ti, s.s, s.f, status(s)[0]].join('|')).sort().join(';')
+      + '#' + S.wall + '#' + S.filter + '#' + $('#showOff').checked + '#' + !!S.priv;
+    if (sig === lastRenderSig && $('#list').innerHTML) {
+      const online0 = Object.values(S.students).filter((s) => status(s)[0] !== 'off');
+      $('#nOn').textContent = online0.length;
+      return;
+    }
+    lastRenderSig = sig;
     Object.keys(S.students).forEach((id) => { if (now - S.students[id].seen > FORGET_MS) delete S.students[id]; });
     const showOff = $('#showOff').checked;
     const all = Object.values(S.students);

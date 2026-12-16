@@ -1518,22 +1518,20 @@
     if (LIBRARY_ONLY && (name === 'import' || name === 'generate' || name === 'editor')) name = 'library';
     if (name === 'correction') {
       if (!teacherAuthed()) { afterLogin = { screen: 'correction', arg: arg || '' }; name = 'prof'; }
-      else { name = 'prof'; state.correctionArg = arg || ''; }
+      else state.correctionArg = arg || '';
     }
     state.screen = name;
     if (name !== 'generate') clearGeneration();
     document.body.classList.toggle('is-editing', name === 'editor');
     document.body.classList.toggle('is-prof', name === 'prof');
-    document.body.classList.toggle('is-correction', false);
+    document.body.classList.toggle('is-correction', name === 'correction');
     SCREENS.forEach((s) => $('#screen-' + s)?.classList.toggle('is-active', s === name));
     $$('.rail-link').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === name));
     if (name === 'editor') { renderEditor(true); closeInspector(); }
     if (name === 'library') renderLibrary();
     if (name === 'import') { fillImportForm(); renderFiles(); }
-    if (name === 'prof') {
-      renderProf();
-      if (window.KleoCorrection) KleoCorrection.show(state.correctionArg || arg || '');
-    }
+    if (name === 'prof') renderProf();
+    if (name === 'correction' && window.KleoCorrection) KleoCorrection.show(state.correctionArg || arg || '');
     if (name === 'settings') renderSettings();
     if (window.KleoTools) {
       if (name === 'outils') KleoTools.mount('outils', arg);
@@ -1966,7 +1964,7 @@
       const ok = input && window.KleoLive ? await KleoLive.checkTeacherCode(input.value) : false;
       if (btn) btn.disabled = false;
       if (ok) {
-        if (window.ClioAuth) { ClioAuth.lockReset(TEACHER_LOCK_KEY); ClioAuth.grantTeacher(); }
+        if (window.ClioAuth) { ClioAuth.lockReset(TEACHER_LOCK_KEY); ClioAuth.grantTeacher(); ClioAuth.storeTeacherCode(input.value.trim()); updateTeacherOnly(); }
         if (msg) msg.hidden = true;
         updateTeacherOnly();
         renderProjects();

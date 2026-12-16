@@ -222,3 +222,22 @@ tr.is-bad .corr-mark, .corr-chip.is-bad .corr-mark { color: var(--bad); }
 [data-bar-grand].is-off { color: #c0392b; }
 
 .corr-common-actions { display: flex; justify-content: flex-end; gap: 8px; margin: 14px 0 40px; }
+
+/* ---------- Onglet Correction : volet liste coulissant ---------- */
+#screen-correction .corr-wrap {
+  width: min(1500px, 100%);
+  transition: grid-template-columns .45s cubic-bezier(.22, .8, .24, 1);
+}
+#screen-correction .corr-side {
+  transition: transform .45s cubic-bezier(.22, .8, .24, 1), opacity .35s ease;
+}
+#screen-correction.is-corr-focus .corr-wrap { grid-template-columns: 0 minmax(0, 1fr); gap: 0; }
+#screen-correction.is-corr-focus .corr-side {
+  transform: translateX(-115%);
+  opacity: 0;
+  pointer-events: none;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+}
+.corr-note20 { font-size: 15px; font-weight: 700; color: var(--terre, #b44); margin-top: 2px; }

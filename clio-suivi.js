@@ -206,7 +206,7 @@
     if (!st.aes || !live().length) return;
     const fl = fields();
     const payload = await seal({
-      n: readName(), p: PROJECT, ti: TITLE, s: section(), f: fl.f, t: fl.t,
+      n: readName(), cl: (sget('clio.suivi.classe.' + PROJECT) || ''), p: PROJECT, ti: TITLE, s: section(), f: fl.f, t: fl.t,
       idle: Math.round((Date.now() - st.lastInput) / 1000), vis: document.visibilityState,
       since: st.since, sc: Math.round(scrollY), url: location.pathname + location.hash,
       dev: device(), err: st.errors.slice(-3), at: Date.now()

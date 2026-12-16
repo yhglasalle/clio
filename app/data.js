@@ -298,7 +298,7 @@
       { title: 'Briefing', detail: 'Mission et consignes' },
       { title: 'Enquête', detail: 'Quatre dossiers, douze questions' },
       { title: 'Mécanismes', detail: 'Six affirmations à attribuer' },
-      { title: 'Comparer', detail: 'Douze éléments à trier' },
+      { title: 'Comparer', detail: 'Dix-huit éléments à trier' },
       { title: 'Carte', detail: 'Carte mentale sourcée' },
       { title: 'Envoi', detail: 'Copie transmise au professeur' }
     ]

@@ -56,7 +56,7 @@
   const st = {
     clients: [], pubKey: null, keyAt: null, aes: null, encKey: null,
     name: sget(NAME_KEY) || '', since: Date.now(), lastInput: Date.now(),
-    errors: [], watchUntil: 0, lastShot: '', lastShotAt: 0, busy: false, hbTimer: 0, changeTimer: 0
+    errors: [], alerts: [], alertAt: {}, hiddenAt: 0, watchUntil: 0, lastShot: '', lastShotAt: 0, busy: false, hbTimer: 0, changeTimer: 0
   };
 
   /* ---------------- outils ---------------- */
@@ -215,7 +215,7 @@
       n: readName(), cl: (sget('clio.suivi.classe.' + PROJECT) || ''), p: PROJECT, ti: TITLE, s: section(), f: fl.f, t: fl.t,
       idle: Math.round((Date.now() - st.lastInput) / 1000), vis: document.visibilityState,
       since: st.since, sc: Math.round(scrollY), url: location.pathname + location.hash,
-      dev: device(), err: st.errors.slice(-3), at: Date.now()
+      dev: device(), err: st.errors.slice(-3), al: st.alerts.slice(-5), at: Date.now()
     });
     if (payload) publish(T_HB, payload);
   }
@@ -225,7 +225,35 @@
     st.changeTimer = setTimeout(() => { heartbeat(); if (st.watchUntil > Date.now()) screenshot(); }, 900);
   }
   ['input', 'change', 'click', 'keydown', 'touchstart', 'scroll'].forEach((ev) => addEventListener(ev, changed, { passive: true, capture: true }));
-  document.addEventListener('visibilitychange', () => heartbeat());
+  /* Actions a signaler discretement au professeur (surveillance).
+     Limite honnete : une capture d'ecran iPad (boutons physiques) ne
+     laisse aucune trace dans un navigateur ; on detecte les touches
+     de capture, les sorties de l'activite, copies/collages, impression. */
+  function alertProf(kind) {
+    const now = Date.now();
+    if (now - (st.alertAt[kind] || 0) < 30000) return;
+    st.alertAt[kind] = now;
+    st.alerts = st.alerts.slice(-9); st.alerts.push({ k: kind, at: now });
+    heartbeat();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { st.hiddenAt = Date.now(); heartbeat(); }
+    else {
+      if (st.hiddenAt && Date.now() - st.hiddenAt > 4000) alertProf('sortie');
+      st.hiddenAt = 0; heartbeat();
+    }
+  });
+  addEventListener('keydown', (e) => {
+    const k = String(e.key || '');
+    if (k === 'PrintScreen' || ((e.metaKey || e.ctrlKey) && e.shiftKey && ['s', 'S', '3', '4', '5'].includes(k))) alertProf('capture');
+    else if (k === 'F12' || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'I', 'j', 'J', 'c', 'C'].includes(k))) alertProf('inspecteur');
+  }, true);
+  addEventListener('copy', () => { const s = String(getSelection() || ''); if (s.length >= 20) alertProf('copie'); }, true);
+  addEventListener('cut', () => alertProf('copie'), true);
+  addEventListener('paste', (e) => {
+    try { const t = e.clipboardData && e.clipboardData.getData('text'); if (t && t.length >= 80) alertProf('collage'); } catch (_) {}
+  }, true);
+  addEventListener('beforeprint', () => alertProf('impression'));
   addEventListener('error', (e) => { st.errors = st.errors.slice(-9); st.errors.push(String(e.message || 'Erreur').slice(0, 140) + (e.lineno ? ' (l.' + e.lineno + ')' : '')); heartbeat(); });
   addEventListener('unhandledrejection', (e) => { st.errors.push(('Promesse : ' + String(e.reason && e.reason.message || e.reason)).slice(0, 140)); });
 

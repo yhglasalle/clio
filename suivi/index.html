@@ -48,6 +48,7 @@
   .prog { height:7px; background:#EFE7D7; border-radius:99px; overflow:hidden; }
   .prog span { display:block; height:100%; background:var(--blue); }
   .meta { font-size:12px; color:var(--mute); display:flex; flex-wrap:wrap; gap:4px 10px; }
+  .alertline { background:#fdf3e0; border:1px solid #e8cf9a; color:#7a5a12; border-radius:8px; padding:7px 9px; font-size:12.5px; margin-top:8px; }
   .err { font-size:12px; color:var(--red); background:#fef2f2; border-radius:8px; padding:6px 8px; }
   .thumb { position:relative; height:200px; border-radius:10px; overflow:hidden; background:#e2e8f0; border:1px solid var(--line); cursor:pointer; }
   .thumb iframe { position:absolute; top:0; left:0; border:0; transform-origin:0 0; pointer-events:none; background:#fff; }
@@ -268,6 +269,18 @@
   /* ---------- données élèves ---------- */
   /* Données élèves nettoyées champ par champ : types et longueurs bornés,
      tout champ inattendu est abandonné avant l'affichage. */
+  const ALERT_LABELS = {
+    capture: 'touche de capture d’écran', sortie: 'a quitté l’activité un moment',
+    copie: 'a copié du texte', collage: 'a collé un long texte',
+    impression: 'impression demandée', inspecteur: 'a tenté d’ouvrir l’inspecteur du navigateur'
+  };
+  function alertLine(s) {
+    if (!s.al || !s.al.length) return '';
+    const last = s.al[s.al.length - 1];
+    return '<div class="alertline" title="Signal discret, visible seulement ici">👁 À vérifier discrètement : '
+      + esc(ALERT_LABELS[last.k]) + ' · il y a ' + ago(Date.now() - last.at)
+      + (s.al.length > 1 ? ' (' + s.al.length + ' signaux)' : '') + '</div>';
+  }
   function cleanHeartbeat(d) {
     return {
       n: ClioAuth.str(d.n, 60), cl: ClioAuth.str(d.cl, 30), p: ClioAuth.str(d.p, 64), ti: ClioAuth.str(d.ti, 90),
@@ -276,6 +289,7 @@
       since: ClioAuth.num(d.since, 0, Date.now() + 86400000, Date.now()),
       dev: ClioAuth.str(d.dev, 30),
       err: Array.isArray(d.err) ? d.err.slice(-3).map((e) => ClioAuth.str(e, 160)) : [],
+      al: Array.isArray(d.al) ? d.al.slice(-5).filter((a) => a && ALERT_LABELS[a.k]).map((a) => ({ k: a.k, at: ClioAuth.num(a.at, 0, Date.now() + 86400000, 0) })) : [],
       at: ClioAuth.num(d.at, 0, Date.now() + 86400000, 0)
     };
   }
@@ -392,7 +406,7 @@
     const now = Date.now();
     /* Signature de ce qui s'affiche : si rien n'a change, on ne
        reconstruit pas la liste (les ecrans ne sautent plus). */
-    const sig = Object.values(S.students).map((s) => [s.id, s.n, s.ti, s.s, s.f, status(s)[0]].join('|')).sort().join(';')
+    const sig = Object.values(S.students).map((s) => [s.id, s.n, s.ti, s.s, s.f, status(s)[0], s.al && s.al.length ? s.al[s.al.length - 1].at : 0].join('|')).sort().join(';')
       + '#' + S.wall + '#' + S.filter + '#' + $('#showOff').checked + '#' + !!S.priv + '#' + !!S.paused;
     if (sig === lastRenderSig && $('#list').innerHTML) {
       const online0 = Object.values(S.students).filter((s) => status(s)[0] !== 'off');
@@ -451,7 +465,7 @@
     if (S.wall) {
       return '<div class="tile ' + (k === 'off' ? 'off' : '') + '" data-view="' + esc(s.id) + '">'
         + '<div class="thumb" data-id="' + esc(s.id) + '"><span class="live-badge" data-badge="' + esc(s.id) + '">EN DIRECT</span><div class="wait">Connexion à l’écran…</div></div>'
-        + '<div class="tbar"><span class="dot" style="background:' + color + '" title="' + label + '"></span><span class="name">' + esc(s.n || 'Sans prénom') + (s.cl ? ' · ' + esc(s.cl) : '') + '</span><span class="pct">' + pct + ' %</span></div>'
+        + '<div class="tbar"><span class="dot" style="background:' + color + '" title="' + label + '"></span><span class="name">' + esc(s.n || 'Sans prénom') + (s.cl ? ' · ' + esc(s.cl) : '') + (s.al && s.al.length ? ' 👁' : '') + '</span><span class="pct">' + pct + ' %</span></div>'
         + '<div class="prog"><span style="width:' + pct + '%"></span></div>'
         + '</div>';
     }
@@ -462,6 +476,7 @@
       + '<div class="sec" title="' + esc(s.s) + '">' + esc(s.s) + '</div>'
       + '<div class="prog"><span style="width:' + pct + '%"></span></div>'
       + '<div class="meta"><span>' + s.f + '/' + s.t + ' champs remplis</span><span>' + label + (k === 'idle' ? ' depuis ' + ago(s.idle * 1000) : '') + '</span><span>connecté depuis ' + ago(Date.now() - s.since) + '</span><span>' + esc(s.dev) + '</span></div>'
+      + alertLine(s)
       + (s.err && s.err.length ? '<div class="err">Erreur sur sa page : ' + esc(s.err[s.err.length - 1]) + '</div>' : '')
       + '</div>';
   }

@@ -98,7 +98,8 @@
       <a class="rail-link" href="#/outils" data-rail data-nav="outils"><svg class="ico"><use href="#i-wand"/></svg><span>Outils</span></a>
       <a class="rail-link" href="#/classes" data-rail data-soon="Classes"><svg class="ico"><use href="#i-users"/></svg><span>Classes</span></a>
       <a class="rail-link" href="#/prof" data-rail data-nav="prof"><svg class="ico"><use href="#i-lock"/></svg><span>Panneau d'accès</span></a>
-      <a class="rail-link" href="#/correction" data-rail data-nav="correction" data-teacher-only hidden><svg class="ico"><use href="#i-doc"/></svg><span>Correction</span></a>
+      <a class="rail-link" href="#/correction" data-rail data-nav="correction"><svg class="ico"><use href="#i-doc"/></svg><span>Correction</span></a>
+      <a class="rail-link" href="#/messages" data-rail data-nav="messages" data-teacher-only hidden><svg class="ico"><use href="#i-news"/></svg><span>Messages</span></a>
       <a class="rail-link" href="surveillance/"><svg class="ico"><use href="#i-eye"/></svg><span>Surveillance</span></a>
     </nav>
 
@@ -522,6 +523,42 @@
       <div class="corr-zoom" id="corr-zoom" hidden><button class="qr-screen-close" aria-label="Fermer">×</button><div class="corr-zoom-body"></div></div>
     </section>
 
+    <!-- ============================ MESSAGES PRIVES ============================ -->
+    <section class="screen" id="screen-messages" aria-labelledby="messages-title">
+      <header class="focusbar prof-bar">
+        <button class="icon-btn" data-go="prof" aria-label="Retour au panneau d’accès"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+        <div class="focusbar-title">
+          <p class="crumb">HG-EMC SANCHEZ / Discussion privée</p>
+          <h1 id="messages-title">Messages privés</h1>
+        </div>
+        <span class="badge badge-terre">Professeur</span>
+      </header>
+      <div class="prof-wrap msg-wrap">
+        <section class="panel msg-card">
+          <p class="meta">Entre toi et ton père uniquement. Les messages sont chiffrés : même si quelqu'un tombe sur le canal, il ne verra que du charabia.</p>
+          <div id="msg-lock">
+            <div class="msg-roles" role="group" aria-label="Qui es-tu ?">
+              <button type="button" class="btn btn-ghost is-on" data-msg-role="lou">Je suis lou</button>
+              <button type="button" class="btn btn-ghost" data-msg-role="prof">Je suis le professeur</button>
+            </div>
+            <label class="field"><span>Code secret partagé</span>
+              <input class="einput" id="msg-code" type="password" autocomplete="off" placeholder="Le code que vous connaissez tous les deux">
+            </label>
+            <button type="button" class="btn btn-primary msg-wide" id="msg-open">Ouvrir les messages</button>
+            <p class="meta" id="msg-err"></p>
+          </div>
+          <div id="msg-chat" hidden>
+            <div id="msg-list" class="msg-list" aria-live="polite"></div>
+            <label class="field"><span class="sr-only">Ton message</span>
+              <textarea class="einput" id="msg-txt" rows="3" maxlength="2000" placeholder="Écris ton message…"></textarea>
+            </label>
+            <button type="button" class="btn btn-primary msg-wide" id="msg-send">Envoyer</button>
+            <p class="meta" id="msg-state">Connexion…</p>
+          </div>
+        </section>
+      </div>
+    </section>
+
     <!-- ============================ OUTILS ============================ -->
     <section class="screen" id="screen-outils" aria-labelledby="outils-title">
       <div id="outils-root"></div>
@@ -663,6 +700,7 @@
 <script src="slides.js?v=20261211c"></script>
 <script src="editor.js?v=20261211c"></script>
 <script src="correction.js?v=20261211d"></script>
+<script src="messages.js?v=20261217"></script>
 <script src="world.js?v=20261211c"></script>
 <script src="app.js?v=20261211d"></script>
 <script src="tools.js?v=20261211c"></script>

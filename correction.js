@@ -703,6 +703,44 @@ function fetchTextOverrides(topic) {
     }).sort((a, b) => String(a.names).localeCompare(String(b.names), 'fr'));
   }
 
+  /* Detection des copies quasi identiques (reponses recopiees d'un
+     groupe a l'autre, toutes sessions confondues). Signal discret
+     pour le professeur, aucun blocage automatique. */
+  let dupCache = { key: '', flags: {} };
+  function dupFlags(pid) {
+    const kit = st.kits[pid];
+    if (!kit) return {};
+    const all = [];
+    Object.keys(st.sessions[pid] || {}).forEach((code) => {
+      copiesOf(pid, code).forEach((c) => { if (c.sub) all.push({ code, ...c }); });
+    });
+    const key = pid + '|' + all.length + '|' + all.map((c) => c.id + ':' + c.at).join(',');
+    if (dupCache.key === key) return dupCache.flags;
+    const words = (c) => {
+      const texts = [c.sub.conclusion || ''];
+      Object.values(c.sub.dossiers || {}).forEach((d) => Object.values(d.answers || {}).forEach((a) => texts.push(a || '')));
+      return new Set(texts.join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .split(/[^a-z0-9]+/).filter((w) => w.length > 2));
+    };
+    const sets = all.map(words);
+    const flags = {};
+    for (let i = 0; i < all.length; i++) {
+      for (let j = i + 1; j < all.length; j++) {
+        if (sets[i].size < 40 || sets[j].size < 40) continue;
+        let inter = 0;
+        sets[i].forEach((w) => { if (sets[j].has(w)) inter++; });
+        const sim = inter / (sets[i].size + sets[j].size - inter);
+        if (sim >= 0.8) {
+          const pct = Math.round(sim * 100);
+          flags[all[i].code + '|' + all[i].id] = { with: all[j].names, cls: all[j].cls, pct };
+          flags[all[j].code + '|' + all[j].id] = { with: all[i].names, cls: all[i].cls, pct };
+        }
+      }
+    }
+    dupCache = { key, flags };
+    return flags;
+  }
+
   function renderList() {
     syncFocus();
     const mount = $('#corr-list');
@@ -736,9 +774,10 @@ function fetchTextOverrides(topic) {
         const list = copies.length
           ? copies.map((c) => {
             const done = isGraded(p.id, s.code, c.id);
+            const dup = dupFlags(p.id)[s.code + '|' + c.id];
             const total = totalOf(gradesFor(p.id, s.code, c.id));
             return `<button type="button" class="corr-copy${st.copyId === c.id ? ' is-on' : ''}" data-corr-copy="${esc(c.id)}">
-                <span><strong>${esc(c.names)}</strong><small>${esc(c.cls || 'Classe ?')} · ${esc(fmtDate(c.at, true))}</small></span>
+                <span><strong>${esc(c.names)}</strong><small>${esc(c.cls || 'Classe ?')} · ${esc(fmtDate(c.at, true))}${dup ? ' · ⚠️ réponses à ' + dup.pct + ' % identiques à ' + esc(dup.with) + (dup.cls ? ' (' + esc(dup.cls) + ')' : '') : ''}</small></span>
                 <span class="corr-copy-score${done ? ' is-done' : ''}">${done ? pts(total) + '/' + pts(max) + ' · ' + pts(total / 2) + '/20' : 'À corriger'}</span>
               </button>`;
           }).join('')

@@ -198,6 +198,54 @@ window.KleoCorrection = (() => {
     return out;
   }
 
+  /* ---- Sauvegarde locale des copies : le travail des élèves ne doit
+     jamais disparaître. A chaque chargement reussi, une copie de
+     secours est gardee sur cet appareil ; si la base renvoie moins de
+     copies un jour (panne, effacement), celles de la sauvegarde sont
+     remises dans la liste. La sauvegarde ne retrecit jamais. ---- */
+  const BACKUP_KEY = 'clio_copies_backup_v1';
+  function countCopies(sessions) {
+    let n = 0;
+    Object.values(sessions || {}).forEach((byCode) => Object.values(byCode || {}).forEach((s) => { n += Object.keys((s && s.copies) || {}).length; }));
+    return n;
+  }
+  function readLocalBackup() {
+    try { const v = JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null'); return v && v.sessions ? v : null; } catch (e) { return null; }
+  }
+  function mergeLocalBackup() {
+    const bak = readLocalBackup();
+    if (!bak) return;
+    Object.entries(bak.sessions).forEach(([pid, byCode]) => {
+      st.sessions[pid] = st.sessions[pid] || {};
+      Object.entries(byCode || {}).forEach(([code, s]) => {
+        const cur = st.sessions[pid][code] || (st.sessions[pid][code] = { meta: s.meta || {}, copies: {}, grades: {} });
+        cur.copies = cur.copies || {}; cur.grades = cur.grades || {};
+        Object.entries(s.copies || {}).forEach(([id, payload]) => { if (!cur.copies[id]) cur.copies[id] = payload; });
+        Object.entries(s.grades || {}).forEach(([id, g]) => { if (!cur.grades[id]) cur.grades[id] = g; });
+      });
+    });
+  }
+  function saveLocalBackup() {
+    const n = countCopies(st.sessions);
+    if (!n) return;
+    const old = readLocalBackup();
+    if (old && countCopies(old.sessions) > n) return;
+    try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ at: Date.now(), sessions: st.sessions })); } catch (e) {}
+  }
+  function downloadBackup() {
+    const bak = readLocalBackup();
+    const data = bak && countCopies(bak.sessions) >= countCopies(st.sessions)
+      ? bak : { at: Date.now(), sessions: st.sessions };
+    const blob = new Blob([JSON.stringify({ sauvegarde_le: new Date(data.at).toISOString(), copies: countCopies(data.sessions), sessions: data.sessions }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sauvegarde-copies-clio-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('Sauvegarde des copies téléchargée (' + countCopies(data.sessions) + ' copies).');
+  }
+
   async function refresh(silent) {
     if (st.loading) return;
     st.loading = true;
@@ -206,6 +254,8 @@ window.KleoCorrection = (() => {
     try {
       const results = await Promise.all(withCopies().map(async (p) => [p.id, await loadProjectSessions(p)]));
       results.forEach(([id, sessions]) => { st.sessions[id] = sessions; });
+      mergeLocalBackup();
+      saveLocalBackup();
       st.error = '';
     } catch (e) {
       st.error = 'Base injoignable. Vérifie la connexion.';
@@ -706,6 +756,8 @@ function fetchTextOverrides(topic) {
     const nHidden = hiddenCount();
     mount.innerHTML = `${st.error ? `<p class="form-warn">${esc(st.error)}</p>` : ''}${blocks}
       ${nHidden ? `<button type="button" class="btn btn-ghost btn-sm" id="corr-toggle-hidden">${st.showHidden ? 'Masquer les anciennes copies' : 'Afficher les copies masquées (' + nHidden + ')'}</button>` : ''}
+      <p class="meta tiny">🛡️ Copies protégées : sauvegarde automatique sur cet appareil à chaque ouverture${readLocalBackup() ? ' · dernière le ' + esc(fmtDate(readLocalBackup().at, true)) + ' (' + countCopies(readLocalBackup().sessions) + ' copies)' : ''}. Si la base tombe, les copies restent affichées depuis la sauvegarde.</p>
+      <button type="button" class="btn btn-ghost btn-sm" id="corr-backup">Télécharger la sauvegarde des copies</button>
       <details class="corr-import">
         <summary>Importer une copie (secours)</summary>
         <p class="meta tiny">Lien ou code de correction envoyé par un binôme, ou fichier .json. La copie est rangée dans la session ouverte.</p>
@@ -764,7 +816,6 @@ function fetchTextOverrides(topic) {
     mount.innerHTML = kit.render({ copy, sub: copy.sub, grades, kit, code: st.code, pending });
     mount.insertAdjacentHTML('beforeend', `<div class="corr-common-actions">
       <button type="button" class="btn btn-ghost btn-sm" id="corr-hide" data-project="${esc(project.id)}" data-code="${esc(st.code)}" data-copy="${esc(copy.id)}">Masquer la copie</button>
-      <button type="button" class="btn btn-ghost btn-sm" id="corr-delete" data-project="${esc(project.id)}" data-code="${esc(st.code)}" data-copy="${esc(copy.id)}" style="color:#b44"><svg class="ico"><use href="#i-close"/></svg>Supprimer la copie</button>
     </div>`);
     updateTotals();
     if (keepScroll) window.scrollTo({ top: y });
@@ -1122,6 +1173,7 @@ function fetchTextOverrides(topic) {
         return;
       }
       if (t.closest('#corr-list-toggle')) { st.listPinned = !st.listPinned; syncFocus(); return; }
+      if (t.closest('#corr-backup')) { downloadBackup(); return; }
       if (t.closest('#corr-toggle-hidden')) { st.showHidden = !st.showHidden; renderList(); renderView(); return; }
       const hideBtn = t.closest('#corr-hide');
       if (hideBtn) {

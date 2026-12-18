@@ -1041,7 +1041,30 @@ function fetchTextOverrides(topic) {
     mount.innerHTML = `<article class="corr-doc"><header class="panel corr-head"><div><p class="eyebrow">Correcteur automatique</p><h2>Notes proposées</h2><p class="meta">Proposition seulement : rien n'est enregistré tant que le professeur n'a pas validé chaque copie. Triées par classe.</p></div></header>
     <section class="panel corr-sec"><div class="corr-table-wrap"><table class="corr-table"><thead><tr><th>Classe</th><th>Groupe</th><th>Proposée /40</th><th>Note /20</th><th>Validée</th><th>Alertes</th></tr></thead><tbody>
     ${rows.map((r) => `<tr><td>${esc(r.cls)}</td><td>${esc(r.names)}</td><td><strong>${pts(r.proposed)}</strong></td><td>${pts(r.proposed / 2)}</td><td>${r.validated === null ? '—' : pts(r.validated) + '/40'}</td><td>${r.empty ? r.empty + ' réponse(s) vide(s) ' : ''}${r.dup ? '⚠️ ' + r.dup.pct + ' % identique à ' + esc(r.dup.with) : ''}</td></tr>`).join('') || '<tr><td colspan="6">Aucune copie.</td></tr>'}
-    </tbody></table></div><p><button type="button" class="btn btn-primary btn-sm" data-notes-copy>Copier le tableau (prêt à recopier)</button> <button type="button" class="btn btn-ghost btn-sm" data-notes-csv>Télécharger (.csv)</button> <button type="button" class="btn btn-ghost btn-sm" data-notes-ed>Export École Directe (un élève par ligne)</button></p></section></article>`;
+    </tbody></table></div><p><button type="button" class="btn btn-primary btn-sm" data-notes-copy>Copier le tableau (prêt à recopier)</button> <button type="button" class="btn btn-ghost btn-sm" data-notes-csv>Télécharger (.csv)</button> <button type="button" class="btn btn-ghost btn-sm" data-notes-ed>Export École Directe (un élève par ligne)</button></p></section>${bilanHtml(project.id)}</article>`;
+  }
+  function bilanHtml(pid) {
+    const kit = st.kits[pid]; if (!kit) return '';
+    const stats = {};
+    Object.keys(st.sessions[pid] || {}).forEach((code) => copiesOf(pid, code).forEach((c) => {
+      if (!c.sub) return;
+      kit.items(c.sub).forEach((i) => {
+        const key = i.section + '|' + i.label;
+        stats[key] = stats[key] || { label: i.label, section: i.section, sum: 0, max: i.max, n: 0, zero: 0 };
+        const v = proposalOf(i).value;
+        stats[key].sum += v; stats[key].n++; if (!v) stats[key].zero++;
+      });
+    }));
+    const list = Object.values(stats).filter((x) => x.n)
+      .map((x) => ({ ...x, pct: Math.round(100 * x.sum / (x.max * x.n)) }))
+      .sort((a, b) => a.pct - b.pct);
+    if (!list.length) return '';
+    const sectionName = { questions: 'Questions', mecanismes: 'Mécanismes', tri: 'Comparer', conclusion: 'Conclusion' };
+    return `<section class="panel corr-sec"><h3>Bilan de classe — à réexpliquer en priorité</h3>
+    <p class="meta">Réussite moyenne par question, de la plus ratée à la mieux réussie, d'après les notes proposées.</p>
+    ${list.map((x) => `<div class="corr-bilan-row"><span class="corr-bilan-label"><strong>${esc(sectionName[x.section] || x.section)}</strong> · ${esc(x.label)} <small>(${x.zero}/${x.n} à zéro)</small></span>
+      <span class="corr-bilan-bar"><i style="width:${x.pct}%"></i></span><strong>${x.pct} %</strong></div>`).join('')}
+    </section>`;
   }
   function ecoleDirecteText(pid) {
     const f = (v) => String(Math.round(v * 100) / 100).replace('.', ',');

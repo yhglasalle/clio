@@ -1042,3 +1042,7 @@ body.is-editing .rail { display: none; }
 .studio-step-view h3{font-family:Fraunces,serif;font-size:1.5rem;margin-top:0}
 .studio-q-view{border-top:1px dashed var(--line);padding-top:14px;margin-top:14px}
 .studio-identity{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px;margin:18px 0}
+.corr-bilan-row{display:grid;grid-template-columns:1fr 160px 52px;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.corr-bilan-bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden}
+.corr-bilan-bar i{display:block;height:100%;background:var(--terre,#B8542F);border-radius:999px}
+@media(max-width:700px){.corr-bilan-row{grid-template-columns:1fr 90px 46px}}

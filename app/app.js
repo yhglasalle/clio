@@ -2670,11 +2670,13 @@
 
   loadTextOverrides();
   updateTeacherOnly();
-  /* Code professeur demande une seule fois a l'ouverture du site.
-     Les eleves peuvent continuer sans code. */
+  /* Page d'accueil reservee a lou et son pere : code professeur une
+     seule fois a l'ouverture. Les eleves passent par leur lien de
+     classe (?classe=...) ou le lien de l'experience, sans cette fenetre. */
   (function startCode() {
     const box = document.getElementById('start-code');
-    if (!box || teacherAuthed()) return;
+    const studentLink = /[?&]classe=/.test(location.search) || /^#\/ouvrir\//.test(location.hash);
+    if (!box || teacherAuthed() || studentLink) return;
     box.hidden = false;
     const input = document.getElementById('start-code-input');
     const err = document.getElementById('start-code-err');
@@ -2688,7 +2690,6 @@
     }
     document.getElementById('start-code-btn')?.addEventListener('click', submit);
     input?.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
-    document.getElementById('start-code-skip')?.addEventListener('click', () => { box.hidden = true; });
   })();
   loadSettings();
   applySettings();

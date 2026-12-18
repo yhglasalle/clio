@@ -1037,3 +1037,8 @@ body.is-editing .rail { display: none; }
 .studio-choice{display:block;padding:10px;border:1px solid var(--line);border-radius:12px;margin:8px 0}
 .studio-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:999px;z-index:999;max-width:92vw;text-align:center}
 #experience-root{padding:16px}
+.studio-student>h2{font-family:Fraunces,serif;font-size:2.2rem;margin:.2em 0}
+.studio-step-view{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 10px 30px rgba(21,36,32,.06)}
+.studio-step-view h3{font-family:Fraunces,serif;font-size:1.5rem;margin-top:0}
+.studio-q-view{border-top:1px dashed var(--line);padding-top:14px;margin-top:14px}
+.studio-identity{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px;margin:18px 0}

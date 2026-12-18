@@ -131,6 +131,40 @@ window.KleoStudio = (() => {
       desc, keywords: keys, steps
     };
   }
+  async function generateAI(desc, level, type, key, model) {
+    const docText = docs.map((d) => '--- ' + d.name + ' ---\n' + d.text).join('\n').slice(0, 24000);
+    const prompt = `Tu es concepteur pédagogique en histoire-géographie pour Clio, une application d'expériences interactives sur tablettes, comme ses activités existantes (enquête, comparaison, mécanismes, carte mentale, conclusion).
+Crée une expérience complète, cohérente, adaptée au niveau ${level}, type : ${type}.
+Demande du professeur : ${desc}
+Documents fournis (utilise réellement leur contenu, cite des éléments précis) :
+${docText || '(aucun document)'}
+Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, de cette forme exacte :
+{"title":"...","keywords":["..."],"steps":[
+ {"kind":"briefing","title":"La mission","text":"consigne motivante","questions":[]},
+ {"kind":"documents","title":"Les documents","text":"présentation","questions":[]},
+ {"kind":"questions","title":"Enquête","text":"consigne","questions":[{"kind":"redigee","prompt":"question précise appuyée sur les documents","correction":"réponse attendue détaillée","points":2}]},
+ {"kind":"qcm","title":"Mécanismes","text":"consigne","questions":[{"kind":"qcm","prompt":"question","choices":["a","b","c","d"],"answer":0,"correction":"explication","points":1}]},
+ {"kind":"conclusion","title":"Conclusion","text":"consigne","questions":[{"kind":"redigee","prompt":"Ta conclusion","correction":"attentes détaillées","points":4}]}
+]}
+Exigences : 5 à 7 questions rédigées progressives, 4 à 6 QCM avec une seule bonne réponse, corrigés utilisables par le professeur, vocabulaire adapté au niveau, aucun fait inventé hors des documents quand ils existent.`;
+    const res = await fetch('https://opencode.ai/zen/go/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key, 'x-opencode-session': 'clio-studio' },
+      body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], temperature: 0.6 })
+    });
+    if (!res.ok) throw new Error('OpenCode Go a refusé la demande (' + res.status + '). Vérifie la clé et le modèle.');
+    const data = await res.json();
+    const raw = data.choices?.[0]?.message?.content || '';
+    const json = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
+    const exp = JSON.parse(json);
+    if (!exp.title || !Array.isArray(exp.steps) || !exp.steps.length) throw new Error('Réponse IA illisible, réessaie.');
+    exp.steps.forEach((st) => {
+      st.id = uid(); st.questions = st.questions || [];
+      st.questions.forEach((q) => { q.id = uid(); q.points = Number(q.points) || 1; });
+      if (st.kind === 'documents') st.docs = docs.map((d) => ({ name: d.name, text: d.text.slice(0, 4000), image: d.image || '' }));
+    });
+    return { id: uid(), title: exp.title, level, type, status: 'brouillon', createdAt: Date.now(), updatedAt: Date.now(), desc, keywords: exp.keywords || [], steps: exp.steps };
+  }
   function regenerateStep(step) {
     const fresh = generate(current.desc, current.level, current.type);
     const match = fresh.steps.find((s) => s.kind === step.kind);
@@ -183,9 +217,16 @@ window.KleoStudio = (() => {
         <label class="field"><span>Documents (plusieurs à la fois : PDF, Word, texte, images)</span>
           <input class="einput" id="studio-files" type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,.json,image/*"></label>
         <ul class="studio-docs">${docs.map((d, i) => `<li>${esc(d.name)} <small>${d.image ? 'image' : d.text.length + ' caractères lus'}</small> <button type="button" class="link-btn" data-doc-del="${i}">retirer</button></li>`).join('')}</ul>
+        <div class="studio-row">
+          <label class="field"><span>Clé OpenCode Go (gardée sur cet appareil, jamais dans le site)</span>
+            <input class="einput" id="studio-key" type="password" autocomplete="off" placeholder="Colle ta clé ici une fois"></label>
+          <label class="field"><span>Modèle</span><select class="einput" id="studio-model">
+            <option value="deepseek-v4-flash">DeepSeek V4 Flash</option>
+            <option value="deepseek-v4-pro">DeepSeek V4 Pro</option></select></label>
+        </div>
         <p class="meta" id="studio-state"></p>
         <button type="button" class="btn btn-primary btn-lg" id="studio-generate">✨ Générer l’expérience</button>
-        <p class="meta tiny">Génération sur cet appareil, à partir de ta description et du contenu réel de tes documents : questions, QCM, conclusion et corrigés. Tout reste modifiable ensuite.</p>
+        <p class="meta tiny">Avec ta clé OpenCode Go, DeepSeek génère l’expérience comme les autres activités Clio, à partir de ta description et de tes documents. Sans clé, génération locale de secours. La clé reste sur cet appareil du professeur, elle n’est jamais publiée dans le site.</p>
       </section>
       <section class="panel studio-lib">
         <h2>Mes expériences créées</h2>
@@ -286,11 +327,20 @@ window.KleoStudio = (() => {
       state.textContent = docs.length ? docs.length + ' document(s) prêt(s).' : '';
       render();
     });
-    $('#studio-generate')?.addEventListener('click', () => {
+    const keyInput = $('#studio-key');
+    if (keyInput) {
+      keyInput.value = localStorage.getItem('clio.studio.key') || '';
+      keyInput.addEventListener('change', () => localStorage.setItem('clio.studio.key', keyInput.value.trim()));
+    }
+    $('#studio-generate')?.addEventListener('click', async () => {
       const state = $('#studio-state');
       try {
-        state.textContent = 'Génération en cours…';
-        current = generate($('#studio-desc').value, $('#studio-level').value, $('#studio-type').value);
+        const key = ($('#studio-key')?.value || '').trim();
+        if (key) localStorage.setItem('clio.studio.key', key);
+        state.textContent = key ? 'DeepSeek génère l’expérience… (30 à 90 secondes)' : 'Génération locale en cours…';
+        current = key
+          ? await generateAI($('#studio-desc').value, $('#studio-level').value, $('#studio-type').value, key, $('#studio-model').value)
+          : generate($('#studio-desc').value, $('#studio-level').value, $('#studio-type').value);
         saveCurrent(); render();
         toast('Expérience générée. Modifie-la, prévisualise, puis publie.');
         $('#studio-editor')?.scrollIntoView({ behavior: 'smooth' });

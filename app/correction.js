@@ -1016,7 +1016,7 @@ function fetchTextOverrides(topic) {
       const items = kit.items(c.sub);
       const proposed = items.reduce((sum, i) => sum + proposalOf(i).value, 0);
       const saved = gradesFor(pid, code, c.id);
-      rows.push({ code, id: c.id, names: c.names, cls: c.cls || 'Classe ?', proposed,
+      rows.push({ code, id: c.id, names: c.names, cls: c.cls || 'Classe ?', members: (c.sub.group?.members || []), proposed,
         validated: Object.keys(saved).length ? totalOf(saved) : null,
         empty: items.filter((i) => i.written && !String(i.answer || '').trim()).length,
         dup: dup[code + '|' + c.id] || null });
@@ -1030,7 +1030,18 @@ function fetchTextOverrides(topic) {
     mount.innerHTML = `<article class="corr-doc"><header class="panel corr-head"><div><p class="eyebrow">Correcteur automatique</p><h2>Notes proposées</h2><p class="meta">Proposition seulement : rien n'est enregistré tant que le professeur n'a pas validé chaque copie. Triées par classe.</p></div></header>
     <section class="panel corr-sec"><div class="corr-table-wrap"><table class="corr-table"><thead><tr><th>Classe</th><th>Groupe</th><th>Proposée /40</th><th>Note /20</th><th>Validée</th><th>Alertes</th></tr></thead><tbody>
     ${rows.map((r) => `<tr><td>${esc(r.cls)}</td><td>${esc(r.names)}</td><td><strong>${pts(r.proposed)}</strong></td><td>${pts(r.proposed / 2)}</td><td>${r.validated === null ? '—' : pts(r.validated) + '/40'}</td><td>${r.empty ? r.empty + ' réponse(s) vide(s) ' : ''}${r.dup ? '⚠️ ' + r.dup.pct + ' % identique à ' + esc(r.dup.with) : ''}</td></tr>`).join('') || '<tr><td colspan="6">Aucune copie.</td></tr>'}
-    </tbody></table></div><p><button type="button" class="btn btn-primary btn-sm" data-notes-copy>Copier le tableau (prêt à recopier)</button> <button type="button" class="btn btn-ghost btn-sm" data-notes-csv>Télécharger (.csv)</button></p></section></article>`;
+    </tbody></table></div><p><button type="button" class="btn btn-primary btn-sm" data-notes-copy>Copier le tableau (prêt à recopier)</button> <button type="button" class="btn btn-ghost btn-sm" data-notes-csv>Télécharger (.csv)</button> <button type="button" class="btn btn-ghost btn-sm" data-notes-ed>Export École Directe (un élève par ligne)</button></p></section></article>`;
+  }
+  function ecoleDirecteText(pid) {
+    const f = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+    const lines = [['Classe', 'Nom', 'Prénom', 'Note /20'].join(';')];
+    notesRows(pid).forEach((r) => {
+      const note = (r.validated === null ? r.proposed : r.validated) / 2;
+      (r.members.length ? r.members : [{ firstName: r.names, lastName: '' }]).forEach((m) => {
+        lines.push([r.cls, m.lastName || '', m.firstName || '', f(note)].join(';'));
+      });
+    });
+    return lines.join('\n');
   }
   function notesText(pid, sep) {
     const f = (v) => String(v).replace('.', ',');
@@ -1288,6 +1299,7 @@ function fetchTextOverrides(topic) {
       const openNotes = t.closest('[data-corr-notes]');
       if (openNotes) { st.view = 'notes'; st.pid = openNotes.dataset.corrNotes; st.copyId = null; renderList(); renderView(); $('#corr-view')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       if (t.closest('[data-notes-copy]')) { navigator.clipboard?.writeText(notesText(st.pid, '\t')); toast('Tableau copié.'); return; }
+      if (t.closest('[data-notes-ed]')) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + ecoleDirecteText(st.pid)], { type: 'text/csv;charset=utf-8' })); a.download = 'notes-ecole-directe.csv'; document.body.appendChild(a); a.click(); a.remove(); toast('Export École Directe téléchargé : un élève par ligne, note validée si elle existe, sinon proposée.'); return; }
       if (t.closest('[data-notes-csv]')) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + notesText(st.pid, ';')], { type: 'text/csv;charset=utf-8' })); a.download = 'notes-proposees-clio.csv'; document.body.appendChild(a); a.click(); a.remove(); return; }
       const openBar = t.closest('[data-corr-bareme]');
       if (openBar) { st.view = 'bareme'; st.pid = openBar.dataset.corrBareme; st.copyId = null; renderList(); renderView(); $('#corr-view')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }

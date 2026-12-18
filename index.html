@@ -71,6 +71,21 @@
   <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14h1M14 20h3M20 17v4M17 20h1"/></symbol>
 </svg>
 
+<div id="start-code" class="gate-screen" hidden>
+  <div class="gate-box">
+    <div class="gate-brand"><img class="gate-brand-icon" src="icon.svg" alt=""><span class="gate-brand-word">HG-EMC SANCHEZ</span></div>
+    <p class="gate-kicker">Professeur</p>
+    <h1>Code professeur</h1>
+    <p>Entre ton code une seule fois à l’ouverture : ensuite, Correction, Messages, surveillance et édition sans retaper.</p>
+    <label class="field"><span>Code professeur</span><input class="einput" id="start-code-input" type="password" autocomplete="off" placeholder="Code professeur"></label>
+    <p class="form-warn" id="start-code-err" hidden>Code incorrect.</p>
+    <div class="gate-actions">
+      <button type="button" class="btn btn-primary" id="start-code-btn">Entrer</button>
+      <button type="button" class="btn btn-ghost" id="start-code-skip">Continuer sans code (élève)</button>
+    </div>
+  </div>
+</div>
+
 <div id="gate-screen" class="gate-screen">
   <div class="gate-box">
     <div class="gate-brand"><img class="gate-brand-icon" src="icon.svg" alt=""><span class="gate-brand-word">HG-EMC SANCHEZ</span></div>

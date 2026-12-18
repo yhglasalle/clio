@@ -2670,6 +2670,26 @@
 
   loadTextOverrides();
   updateTeacherOnly();
+  /* Code professeur demande une seule fois a l'ouverture du site.
+     Les eleves peuvent continuer sans code. */
+  (function startCode() {
+    const box = document.getElementById('start-code');
+    if (!box || teacherAuthed()) return;
+    box.hidden = false;
+    const input = document.getElementById('start-code-input');
+    const err = document.getElementById('start-code-err');
+    setTimeout(() => input && input.focus(), 300);
+    async function submit() {
+      const ok = input && window.KleoLive ? await KleoLive.checkTeacherCode(input.value) : false;
+      if (ok) {
+        if (window.ClioAuth) { ClioAuth.lockReset(TEACHER_LOCK_KEY); ClioAuth.grantTeacher(); ClioAuth.storeTeacherCode(input.value.trim()); }
+        updateTeacherOnly(); renderProjects(); box.hidden = true;
+      } else if (err) err.hidden = false;
+    }
+    document.getElementById('start-code-btn')?.addEventListener('click', submit);
+    input?.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+    document.getElementById('start-code-skip')?.addEventListener('click', () => { box.hidden = true; });
+  })();
   loadSettings();
   applySettings();
   bindSettings();

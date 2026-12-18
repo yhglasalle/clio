@@ -353,7 +353,7 @@
      Envoyees depuis cette page de surveillance, ouverte pendant
      l'activite. Regroupees : premier eleve, paliers 5/10/15/20,
      chute brutale de connexions. Aucun nom d'eleve dans les messages. */
-  const NOTIF = { topic: '', on: false, peak: 0, milestones: new Set(), lastAlert: 0, wasZero: true };
+  const NOTIF = { topic: '', on: false, peak: 0, milestones: new Set(), lastAlert: 0, wasZero: true, startedAt: 0, lastSummary: 0, copiesSeen: null, copiesTotal: 0 };
   try {
     NOTIF.topic = localStorage.getItem('clio.suivi.ntfy') || '';
     if (!/^[a-z0-9-]{12,40}$/.test(NOTIF.topic)) {
@@ -375,7 +375,11 @@
     if (!NOTIF.on) { NOTIF.peak = Math.max(NOTIF.peak, onlineCount); return; }
     if (onlineCount > 0 && NOTIF.wasZero) {
       notify('Clio : les élèves arrivent', 'Premier groupe connecté sur une activité.', 'wave');
-      NOTIF.wasZero = false;
+      NOTIF.wasZero = false; NOTIF.startedAt = Date.now(); NOTIF.lastSummary = Date.now();
+    }
+    if (onlineCount > 0 && Date.now() - NOTIF.lastSummary > 600000) {
+      NOTIF.lastSummary = Date.now();
+      notify('Clio : résumé d’activité', onlineCount + ' tablette(s) connectée(s), pic à ' + Math.max(NOTIF.peak, onlineCount) + ', ' + NOTIF.copiesTotal + ' copie(s) reçue(s) au total.', 'memo');
     }
     [5, 10, 15, 20].forEach((m) => {
       if (onlineCount >= m && !NOTIF.milestones.has(m)) {
@@ -389,9 +393,30 @@
       NOTIF.peak = onlineCount;
       NOTIF.milestones = new Set([...NOTIF.milestones].filter((m) => m <= onlineCount));
     }
-    if (onlineCount === 0 && !NOTIF.wasZero) { NOTIF.wasZero = true; NOTIF.peak = 0; NOTIF.milestones.clear(); }
+    if (onlineCount === 0 && !NOTIF.wasZero) {
+      if (NOTIF.peak >= 3) notify('Clio : activité terminée', 'Plus aucune tablette connectée. Pic : ' + NOTIF.peak + ' tablette(s), ' + NOTIF.copiesTotal + ' copie(s) reçue(s) au total.', 'checkered_flag');
+      NOTIF.wasZero = true; NOTIF.peak = 0; NOTIF.milestones.clear();
+    }
     NOTIF.peak = Math.max(NOTIF.peak, onlineCount);
   }
+  /* Copie reçue : comptage dans la base, aucun nom dans la notification. */
+  async function checkCopies() {
+    try {
+      const DB = 'https://sync-3626f-default-rtdb.europe-west1.firebasedatabase.app/enquete-regimes-totalitaires';
+      const index = await (await fetch(DB + '/index.json', { cache: 'no-store' })).json() || {};
+      let total = 0;
+      for (const code of Object.keys(index).slice(0, 100)) {
+        const copies = await (await fetch(DB + '/sessions/' + encodeURIComponent(code) + '/copies.json', { cache: 'no-store' })).json();
+        total += copies ? Object.keys(copies).length : 0;
+      }
+      if (NOTIF.copiesSeen !== null && total > NOTIF.copiesSeen) {
+        const n = total - NOTIF.copiesSeen;
+        notify('Clio : copie reçue', n + ' nouvelle(s) copie(s) reçue(s). Total : ' + total + '.', 'inbox_tray');
+      }
+      NOTIF.copiesSeen = total; NOTIF.copiesTotal = total;
+    } catch (e) {}
+  }
+  setInterval(checkCopies, 60000); checkCopies();
   function syncNotifBtn() {
     const b = $('#notifBtn'); if (!b) return;
     b.textContent = NOTIF.on ? '🔔 Notifications activées' : '🔔 Notifications';

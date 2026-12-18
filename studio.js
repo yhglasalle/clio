@@ -147,12 +147,19 @@ Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, de cette forme
  {"kind":"conclusion","title":"Conclusion","text":"consigne","questions":[{"kind":"redigee","prompt":"Ta conclusion","correction":"attentes détaillées","points":4}]}
 ]}
 Exigences : 5 à 7 questions rédigées progressives, 4 à 6 QCM avec une seule bonne réponse, corrigés utilisables par le professeur, vocabulaire adapté au niveau, aucun fait inventé hors des documents quand ils existent.`;
-    const res = await fetch('https://opencode.ai/zen/go/v1/chat/completions', {
+    const [provider, modelId] = model.split('|');
+    const endpoints = {
+      opencode: 'https://opencode.ai/zen/go/v1/chat/completions',
+      groq: 'https://api.groq.com/openai/v1/chat/completions',
+      openrouter: 'https://openrouter.ai/api/v1/chat/completions',
+      gemini: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+    };
+    const res = await fetch(endpoints[provider] || endpoints.opencode, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key, 'x-opencode-session': 'clio-studio' },
-      body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], temperature: 0.6 })
+      body: JSON.stringify({ model: modelId, messages: [{ role: 'user', content: prompt }], temperature: 0.6 })
     });
-    if (!res.ok) throw new Error('OpenCode Go a refusé la demande (' + res.status + '). Vérifie la clé et le modèle.');
+    if (!res.ok) throw new Error('Le fournisseur IA a refusé la demande (' + res.status + '). Vérifie la clé, le fournisseur choisi et les limites gratuites du jour.');
     const data = await res.json();
     const raw = data.choices?.[0]?.message?.content || '';
     const json = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
@@ -218,11 +225,14 @@ Exigences : 5 à 7 questions rédigées progressives, 4 à 6 QCM avec une seule 
           <input class="einput" id="studio-files" type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,.json,image/*"></label>
         <ul class="studio-docs">${docs.map((d, i) => `<li>${esc(d.name)} <small>${d.image ? 'image' : d.text.length + ' caractères lus'}</small> <button type="button" class="link-btn" data-doc-del="${i}">retirer</button></li>`).join('')}</ul>
         <div class="studio-row">
-          <label class="field"><span>Clé OpenCode Go (gardée sur cet appareil, jamais dans le site)</span>
+          <label class="field"><span>Clé IA du fournisseur choisi (gardée sur cet appareil, jamais dans le site)</span>
             <input class="einput" id="studio-key" type="password" autocomplete="off" placeholder="Colle ta clé ici une fois"></label>
-          <label class="field"><span>Modèle</span><select class="einput" id="studio-model">
-            <option value="deepseek-v4-flash">DeepSeek V4 Flash</option>
-            <option value="deepseek-v4-pro">DeepSeek V4 Pro</option></select></label>
+          <label class="field"><span>Fournisseur IA</span><select class="einput" id="studio-model">
+            <option value="opencode|deepseek-v4-flash">OpenCode Go · DeepSeek V4 Flash</option>
+            <option value="opencode|deepseek-v4-pro">OpenCode Go · DeepSeek V4 Pro</option>
+            <option value="groq|openai/gpt-oss-120b">Groq gratuit · GPT-OSS 120B</option>
+            <option value="openrouter|openrouter/free">OpenRouter gratuit · modèle libre auto</option>
+            <option value="gemini|gemini-3.5-flash-lite">Google Gemini gratuit · Flash-Lite</option></select></label>
         </div>
         <p class="meta" id="studio-state"></p>
         <button type="button" class="btn btn-primary btn-lg" id="studio-generate">✨ Générer l’expérience</button>
@@ -337,7 +347,7 @@ Exigences : 5 à 7 questions rédigées progressives, 4 à 6 QCM avec une seule 
       try {
         const key = ($('#studio-key')?.value || '').trim();
         if (key) localStorage.setItem('clio.studio.key', key);
-        state.textContent = key ? 'DeepSeek génère l’expérience… (30 à 90 secondes)' : 'Génération locale en cours…';
+        state.textContent = key ? 'L’IA génère l’expérience… (30 à 90 secondes)' : 'Génération locale en cours…';
         current = key
           ? await generateAI($('#studio-desc').value, $('#studio-level').value, $('#studio-type').value, key, $('#studio-model').value)
           : generate($('#studio-desc').value, $('#studio-level').value, $('#studio-type').value);

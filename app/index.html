@@ -535,16 +535,13 @@
       </header>
       <div class="prof-wrap msg-wrap">
         <section class="panel msg-card">
-          <p class="meta">Entre toi et ton père uniquement. Les messages sont chiffrés : même si quelqu'un tombe sur le canal, il ne verra que du charabia.</p>
+          <p class="meta">Entre toi et ton père uniquement. Les messages sont chiffrés avec le code professeur déjà saisi : aucun code en plus à taper.</p>
           <div id="msg-lock">
             <div class="msg-roles" role="group" aria-label="Qui es-tu ?">
               <button type="button" class="btn btn-ghost is-on" data-msg-role="lou">Je suis lou</button>
               <button type="button" class="btn btn-ghost" data-msg-role="prof">Je suis le professeur</button>
             </div>
-            <label class="field"><span>Code secret partagé</span>
-              <input class="einput" id="msg-code" type="password" autocomplete="off" placeholder="Le code que vous connaissez tous les deux">
-            </label>
-            <button type="button" class="btn btn-primary msg-wide" id="msg-open">Ouvrir les messages</button>
+            <button type="button" class="btn btn-primary msg-wide" id="msg-open">Ouvrir les messages (aucun code en plus)</button>
             <p class="meta" id="msg-err"></p>
           </div>
           <div id="msg-chat" hidden>

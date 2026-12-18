@@ -49,9 +49,9 @@ window.KleoMessages = (() => {
     clients.forEach((c) => { if (c.connected) c.publish(ROOT + role, payload, { qos: 1, retain: true }); });
   }
   async function open() {
-    const code = ($('#msg-code')?.value || '').trim();
+    const code = (window.ClioAuth && ClioAuth.teacherCode()) || '';
     const err = $('#msg-err');
-    if (code.length < 6) { if (err) err.textContent = 'Code trop court : 6 caractères minimum, et le même pour vous deux.'; return; }
+    if (!code) { if (err) err.textContent = 'Entre d’abord le code professeur dans le panneau d’accès : ensuite, plus aucun code à taper.'; return; }
     key = await derive(code);
     $('#msg-lock').hidden = true;
     $('#msg-chat').hidden = false;
@@ -85,11 +85,11 @@ window.KleoMessages = (() => {
     document.querySelectorAll('[data-msg-role]').forEach((b) => {
       b.addEventListener('click', () => {
         role = b.dataset.msgRole;
-        document.querySelectorAll('[data-msg-role]').forEach((x) => x.classList.toggle('is-on', x === b));
+        document.querySelectorAll('[data-msg-role]').forEach((x) => x.classList.toggle('is-on', x === b)); if (key) publish();
       });
     });
     $('#msg-open')?.addEventListener('click', open);
-    $('#msg-code')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
+    open();
     $('#msg-send')?.addEventListener('click', async () => {
       const txt = $('#msg-txt');
       const t = (txt?.value || '').trim();

@@ -614,9 +614,14 @@ function fetchTextOverrides(topic) {
     let ratio = Math.min(1, coverage * 1.7);
     if (words < 5) ratio = Math.min(ratio, 0.25);
     else if (words < 12) ratio = Math.min(ratio, 0.6);
+    ratio = Math.min(1, ratio * (200 - autoSettings().hardness) / 100);
     const value = Math.round(item.max * ratio * 4) / 4;
     return { value, why: 'Proposition à valider : ' + hits.length + ' idée(s) du corrigé retrouvée(s)' + (hits.length ? ' (' + hits.slice(0, 5).join(', ') + ')' : '') + ', réponse de ' + words + ' mot(s).' };
   }
+  const autoSettings = () => {
+    try { return { on: localStorage.getItem('clio.corr.auto') !== '0', hardness: Math.min(150, Math.max(50, Number(localStorage.getItem('clio.corr.durete')) || 100)) }; }
+    catch (e) { return { on: true, hardness: 100 }; }
+  };
   function proposalOf(item) {
     if (!item) return { value: 0, why: '' };
     if (item.written) return writtenProposal(item);
@@ -630,6 +635,7 @@ function fetchTextOverrides(topic) {
     const kit = st.kits[pid];
     const sub = copySub(pid, code, id);
     if (!kit || !sub) return [];
+    if (!autoSettings().on) return [];
     return kit.items(sub).filter((i) => AUTO_SECTIONS.includes(i.section) && (!section || i.section === section));
   }
   function pendingSections(pid, code, id) {
@@ -814,7 +820,12 @@ function fetchTextOverrides(topic) {
       </section>`;
     }).join('');
     const nHidden = hiddenCount();
-    mount.innerHTML = `${st.error ? `<p class="form-warn">${esc(st.error)}</p>` : ''}${blocks}
+    const auto = autoSettings();
+    const autoCtl = `<section class="corr-act corr-auto-ctl"><div class="corr-act-head"><h3>Correction automatique</h3><button type="button" class="btn btn-ghost btn-sm" data-auto-toggle>${auto.on ? 'Désactiver' : 'Activer'}</button></div>
+      <label class="meta">Dureté : <strong>${auto.hardness < 85 ? 'douce' : auto.hardness > 115 ? 'sévère' : 'normale'} (${auto.hardness} %)</strong></label>
+      <input type="range" min="50" max="150" step="10" value="${auto.hardness}" data-auto-hardness ${auto.on ? '' : 'disabled'} style="width:100%">
+      <p class="meta tiny">Douce = plus de points proposés, sévère = moins. Les réponses fermées (mécanismes, tri) ne changent pas. Réglage gardé sur cet appareil.</p></section>`;
+    mount.innerHTML = `${st.error ? `<p class="form-warn">${esc(st.error)}</p>` : ''}${autoCtl}${blocks}
       ${nHidden ? `<button type="button" class="btn btn-ghost btn-sm" id="corr-toggle-hidden">${st.showHidden ? 'Masquer les anciennes copies' : 'Afficher les copies masquées (' + nHidden + ')'}</button>` : ''}
       <p class="meta tiny">🛡️ Copies protégées : sauvegarde automatique sur cet appareil à chaque ouverture${readLocalBackup() ? ' · dernière le ' + esc(fmtDate(readLocalBackup().at, true)) + ' (' + countCopies(readLocalBackup().sessions) + ' copies)' : ''}. Si la base tombe, les copies restent affichées depuis la sauvegarde.</p>
       <button type="button" class="btn btn-ghost btn-sm" id="corr-backup">Télécharger la sauvegarde des copies</button>
@@ -1296,6 +1307,7 @@ function fetchTextOverrides(topic) {
       }
       const mx = t.closest('[data-grade-max]');
       if (mx) { setGrade(mx.dataset.gradeMax, Number(mx.dataset.max), Number(mx.dataset.max)); return; }
+      if (t.closest('[data-auto-toggle]')) { try { localStorage.setItem('clio.corr.auto', autoSettings().on ? '0' : '1'); } catch (e) {} renderList(); renderView(); return; }
       const openNotes = t.closest('[data-corr-notes]');
       if (openNotes) { st.view = 'notes'; st.pid = openNotes.dataset.corrNotes; st.copyId = null; renderList(); renderView(); $('#corr-view')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       if (t.closest('[data-notes-copy]')) { navigator.clipboard?.writeText(notesText(st.pid, '\t')); toast('Tableau copié.'); return; }
@@ -1404,6 +1416,8 @@ function fetchTextOverrides(topic) {
         const sec = barAll.dataset.barAll;
         document.querySelectorAll('#corr-view [data-bar^="' + sec + '."]').forEach((el) => { el.value = barAll.value; setBar(el.dataset.bar, barAll.value); });
       }
+      const hard = e.target.closest('[data-auto-hardness]');
+      if (hard) { try { localStorage.setItem('clio.corr.durete', hard.value); } catch (e) {} renderList(); renderView(true); }
       const imp = e.target.closest('#corr-import-text');
       if (imp) st.pendingImport = imp.value;
     });

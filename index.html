@@ -113,6 +113,7 @@
       <a class="rail-link" href="#/classes" data-rail data-soon="Classes"><svg class="ico"><use href="#i-users"/></svg><span>Classes</span></a>
       <a class="rail-link" href="#/prof" data-rail data-nav="prof"><svg class="ico"><use href="#i-lock"/></svg><span>Panneau d'accès</span></a>
       <a class="rail-link" href="#/correction" data-rail data-nav="correction"><svg class="ico"><use href="#i-doc"/></svg><span>Correction</span></a>
+      <a class="rail-link" href="#/creation" data-rail data-nav="creation" data-teacher-only hidden><svg class="ico"><use href="#i-spark"/></svg><span>Création</span></a>
       <a class="rail-link" href="#/messages" data-rail data-nav="messages" data-teacher-only hidden><svg class="ico"><use href="#i-news"/></svg><span>Messages</span></a>
       <a class="rail-link" href="surveillance/"><svg class="ico"><use href="#i-eye"/></svg><span>Surveillance</span></a>
     </nav>
@@ -570,6 +571,24 @@
       </div>
     </section>
 
+    <!-- ============================ STUDIO CREATION ============================ -->
+    <section class="screen" id="screen-creation" aria-labelledby="creation-title">
+      <header class="focusbar prof-bar">
+        <button class="icon-btn" data-go="library" aria-label="Retour à la bibliothèque"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+        <div class="focusbar-title">
+          <p class="crumb">HG-EMC SANCHEZ / Studio</p>
+          <h1 id="creation-title">Création d’expériences</h1>
+        </div>
+        <span class="badge badge-terre">Professeur</span>
+      </header>
+      <div id="studio-root"></div>
+    </section>
+
+    <section class="screen" id="screen-experience" aria-labelledby="experience-title">
+      <h1 id="experience-title" class="sr-only">Expérience</h1>
+      <div id="experience-root"></div>
+    </section>
+
     <!-- ============================ OUTILS ============================ -->
     <section class="screen" id="screen-outils" aria-labelledby="outils-title">
       <div id="outils-root"></div>
@@ -712,6 +731,7 @@
 <script src="editor.js?v=20261211c"></script>
 <script src="correction.js?v=20261211d"></script>
 <script src="messages.js?v=20261217"></script>
+<script src="studio.js?v=20261218"></script>
 <script src="world.js?v=20261211c"></script>
 <script src="app.js?v=20261211d"></script>
 <script src="tools.js?v=20261217roulette"></script>

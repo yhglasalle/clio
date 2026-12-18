@@ -1500,7 +1500,7 @@
   /* ------------------------------------------------------------
      Navigation
      ------------------------------------------------------------ */
-  const SCREENS = ['library', 'import', 'generate', 'editor', 'prof', 'correction', 'messages', 'settings', 'outils', 'journal', 'carte'];
+  const SCREENS = ['library', 'import', 'generate', 'editor', 'prof', 'correction', 'messages', 'creation', 'experience', 'settings', 'outils', 'journal', 'carte'];
   function parseHash() { return location.hash.replace(/^#\/?/, '') || 'library'; }
 
   function teacherAuthed() { return !!(window.ClioAuth && ClioAuth.teacherAuthed()); }
@@ -1517,7 +1517,7 @@
 
   function showScreen(name, arg) {
     if (LIBRARY_ONLY && (name === 'import' || name === 'generate' || name === 'editor')) name = 'library';
-    if (name === 'correction' || name === 'messages') {
+    if (name === 'correction' || name === 'messages' || name === 'creation') {
       if (!teacherAuthed()) { afterLogin = { screen: name, arg: arg || '' }; name = 'prof'; }
       else if (name === 'correction') state.correctionArg = arg || '';
     }
@@ -1534,6 +1534,8 @@
     if (name === 'prof') renderProf();
     if (name === 'correction' && window.KleoCorrection) KleoCorrection.show(state.correctionArg || arg || '');
     if (name === 'messages' && window.KleoMessages) KleoMessages.show();
+    if (name === 'creation' && window.KleoStudio) KleoStudio.show();
+    if (name === 'experience' && window.KleoStudio) KleoStudio.showStudent(arg || '');
     if (name === 'settings') renderSettings();
     if (window.KleoTools) {
       if (name === 'outils') KleoTools.mount('outils', arg);
@@ -1974,7 +1976,7 @@
         if (afterLogin) {
           const next = afterLogin;
           afterLogin = null;
-          if (next.screen === 'correction' || next.screen === 'messages') go(next.screen + (next.arg ? '/' + next.arg : ''));
+          if (next.screen === 'correction' || next.screen === 'messages' || next.screen === 'creation') go(next.screen + (next.arg ? '/' + next.arg : ''));
           else if (next.edit) openProjectEdit(next.edit);
           else if (next.texts) {
             editTexts = true;

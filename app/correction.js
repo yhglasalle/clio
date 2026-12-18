@@ -635,8 +635,8 @@ function fetchTextOverrides(topic) {
     const kit = st.kits[pid];
     const sub = copySub(pid, code, id);
     if (!kit || !sub) return [];
-    if (!autoSettings().on) return [];
-    return kit.items(sub).filter((i) => AUTO_SECTIONS.includes(i.section) && (!section || i.section === section));
+    return kit.items(sub).filter((i) => AUTO_SECTIONS.includes(i.section) && (!section || i.section === section)
+      && (autoSettings().on || !i.written));
   }
   function pendingSections(pid, code, id) {
     const saved = gradesFor(pid, code, id);
@@ -1025,7 +1025,7 @@ function fetchTextOverrides(topic) {
     Object.keys(st.sessions[pid] || {}).forEach((code) => copiesOf(pid, code).forEach((c) => {
       if (!c.sub) return;
       const items = kit.items(c.sub);
-      const proposed = autoSettings().on ? items.reduce((sum, i) => sum + proposalOf(i).value, 0) : 0;
+      const proposed = items.filter((i) => autoSettings().on || !i.written).reduce((sum, i) => sum + proposalOf(i).value, 0);
       const saved = gradesFor(pid, code, c.id);
       rows.push({ code, id: c.id, names: c.names, cls: c.cls || 'Classe ?', members: (c.sub.group?.members || []), proposed,
         validated: Object.keys(saved).length ? totalOf(saved) : null,

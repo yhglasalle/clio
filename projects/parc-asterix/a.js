@@ -358,9 +358,10 @@
   }
 
   /* ---------- Actions du jeu ---------- */
+  let eventPending = false;
   projectsEl.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-project]');
-    if (!btn || btn.disabled) return;
+    if (!btn || btn.disabled || eventPending) return;
     const id = btn.dataset.project;
     const p = byId(id);
     if (!p) return;
@@ -377,8 +378,12 @@
     state.selected.push(id);
     persist();
     renderGame();
-    if (state.selected.length === 2 && !state.event) {
-      setTimeout(() => { if (state.selected.length === 2 && !state.event) triggerEvent(); }, 320);
+    if (state.selected.length === 2 && !state.event && !eventPending) {
+      eventPending = true;
+      setTimeout(() => {
+        eventPending = false;
+        if (!state.event) triggerEvent();
+      }, 320);
     }
   });
 

@@ -26,7 +26,7 @@
 
   const FLOWS = [
     { id: 'proximite', label: 'Flux de proximité', sub: 'Paris et l’Île-de-France → parc', d: 'M382 584 C440 500 500 420 544 342', color: '#1F7A68', marker: 'url(#arrow-teal)' },
-    { id: 'longue', label: 'Flux longue distance', sub: 'Reste de la France et Europe → parc par l’A1', d: 'M565 34 C550 120 538 175 525 225 C512 275 495 315 482 350 C492 340 520 330 544 322', color: '#C58B20', marker: 'url(#arrow-gold)' },
+    { id: 'longue', label: 'Flux longue distance', sub: 'Reste de la France et Europe → parc par l’A1', d: 'M586 36 C570 120 558 175 545 225 C532 275 515 315 502 350 C512 340 535 330 548 322', color: '#C58B20', marker: 'url(#arrow-gold)' },
     { id: 'disney', label: 'Disneyland Paris', sub: 'Concurrence ou complémentarité ?', d: 'M574 334 C640 365 700 470 744 564', color: '#8A4D6E', marker: 'url(#arrow-plum)', both: true }
   ];
 
@@ -78,24 +78,27 @@
     return best;
   }
 
-  function labelWidth(text) { return Math.round(String(text).length * 6.45 + 18); }
-
   function markerSvg(t) {
     const x = t.x, y = t.y;
-    const w = labelWidth(t.label);
+    /* Sur petit écran, la carte est réduite : on agrandit les étiquettes
+       dans le repère SVG pour qu'elles restent lisibles. */
+    const small = window.innerWidth <= 760;
+    const fs = small ? 23 : 15;
+    const h = Math.round(fs * 1.8);
+    const w = Math.round(t.label.length * fs * 0.58 + (small ? 22 : 18));
     let rectX, rectY, textX, textAnchor;
     if (t.pos === 'top') {
-      rectX = x - w / 2; rectY = y - 58; textX = x; textAnchor = 'middle';
+      rectX = x - w / 2; rectY = y - (small ? 74 : 64); textX = x; textAnchor = 'middle';
     } else if (t.pos === 'right') {
-      rectX = x + 18; rectY = y - 24; textX = x + 27; textAnchor = 'start';
+      rectX = x + 18; rectY = y - h / 2; textX = x + 28; textAnchor = 'start';
     } else {
-      rectX = x - w / 2; rectY = y + 19; textX = x; textAnchor = 'middle';
+      rectX = x - w / 2; rectY = y + (small ? 22 : 20); textX = x; textAnchor = 'middle';
     }
     return `<g class="map-placed-pin">
       <circle cx="${x}" cy="${y}" r="12" fill="${t.color}" stroke="#FFFDF7" stroke-width="3"/>
       <circle cx="${x}" cy="${y}" r="4.2" fill="#FFFDF7"/>
-      <rect x="${rectX}" y="${rectY}" width="${w}" height="26" rx="9" fill="#FFFDF7" stroke="${t.color}" stroke-width="1.5"/>
-      <text x="${textX}" y="${rectY + 17.5}" text-anchor="${textAnchor}" class="map-marker-label">${esc(t.label)}</text>
+      <rect x="${rectX}" y="${rectY}" width="${w}" height="${h}" rx="10" fill="#FFFDF7" stroke="${t.color}" stroke-width="1.6"/>
+      <text x="${textX}" y="${rectY + Math.round(h * 0.69)}" text-anchor="${textAnchor}" class="map-marker-label" style="font-size:${fs}px">${esc(t.label)}</text>
     </g>`;
   }
 
@@ -206,10 +209,10 @@
     save(KEY, state);
     renderMap();
     if (d <= t.near) {
-      setMapFeedback(t.line ? 'Tu chauffes : tu es à côté de l’autoroute. Clique sur son tracé.' : 'Tu chauffes : rapproche-toi encore.', 'warn');
+      setMapFeedback(t.line ? 'Tu chauffes : tu es à côté de l’autoroute. Clique sur son tracé (l’étiquette reste sélectionnée).' : 'Tu chauffes : rapproche-toi encore (l’étiquette reste sélectionnée).', 'warn');
       toast('Presque ! Rapproche-toi.', 'warn');
     } else {
-      setMapFeedback('Pas ici. Observe la Seine, la limite de région et les grands axes, puis réessaie.', 'ko');
+      setMapFeedback('Pas ici. Observe la Seine, la limite de région et les grands axes, puis clique à nouveau : l’étiquette reste sélectionnée.', 'ko');
       toast('Pas ici : observe les repères de la carte.', 'ko');
     }
   }
@@ -285,7 +288,7 @@
       const y = vBase - h;
       const x = vCenters[i] - vBw / 2;
       v += `<rect x="${x}" y="${y}" width="${vBw}" height="${h}" rx="7" fill="${d.fill}"/>`;
-      v += `<text x="${vCenters[i]}" y="${y - 8}" text-anchor="middle" class="chart-value">${fmt(d.val, 2).replace(',00', '')}</text>`;
+      v += `<text x="${vCenters[i]}" y="${y - 8}" text-anchor="middle" class="chart-value">${fmt(d.val, 2).replace(/,?0+$/, '')}</text>`;
       v += `<text x="${vCenters[i]}" y="${vBase + 23}" text-anchor="middle" class="chart-label">${d.year}</text>`;
     });
     v += `<text x="${vW - 10}" y="${vH - 5}" text-anchor="end" class="chart-note">millions de visiteurs</text></svg>`;
@@ -461,7 +464,7 @@
     const hotelsOk = order.indexOf('hotels') < order.indexOf('saisons');
     const justifOk = state.rank.justif === order[0];
     const points = (top2ok ? 2 : 0) + (proxOk ? 1 : 0) + (hotelsOk ? 1 : 0) + (justifOk ? 1 : 0);
-    const success = points >= 4;
+    const success = points >= 4 && justifOk;
     const firstCause = causeById(order[0]);
     const justifCause = causeById(state.rank.justif);
     state.rank.checked = true;
@@ -850,6 +853,7 @@
   }
   paintCalc();
   renderRank();
+  if (state.rank.checked && state.rank.order.length === CAUSES.length && state.rank.justif) validateRank(true);
   renderMatch();
   if (state.match.matched.length === PAIRS.length) {
     setMatchFeedback('Bravo ! Tu as identifié les acteurs et leurs rôles. Le parc met en relation des acteurs aux intérêts différents, parfois opposés.', 'ok');

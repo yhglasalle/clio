@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1417">
+<meta name="robots" content="noindex, nofollow">
 <title>L’Acropole d’Athènes · réalité augmentée</title>
 <link rel="icon" href="../../icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,6 +20,7 @@
 <canvas id="scene" aria-label="Acropole d’Athènes en 3D"></canvas>
 
 <div id="labels" aria-hidden="true"></div>
+<div id="overlays" aria-hidden="true"></div>
 
 <header class="topbar">
   <a class="brand" href="../../eleves/" aria-label="HG-EMC SANCHEZ, espace élèves">
@@ -27,16 +29,40 @@
   </a>
   <div class="top-actions">
     <button type="button" class="btn" id="arBtn" aria-pressed="false"><span class="dot"></span>Caméra AR</button>
-    <button type="button" class="btn" id="resetBtn" aria-label="Vue d’ensemble" title="Vue d’ensemble">⌂ Vue d’ensemble</button>
+    <button type="button" class="btn" id="overlayBtn" aria-pressed="false">Repères</button>
+    <button type="button" class="btn icon" id="audioBtn" aria-pressed="false" aria-label="Son" title="Son">♪</button>
+    <button type="button" class="btn icon" id="docsBtn" aria-label="Documents" title="Documents">▤</button>
     <button type="button" class="btn icon" id="fsBtn" aria-label="Plein écran" title="Plein écran">⛶</button>
   </div>
 </header>
 
 <p class="hint" id="hint">Fais glisser pour tourner autour de l’Acropole · pince ou molette pour zoomer · touche un monument</p>
 
-<nav class="chips" id="chips" aria-label="Monuments"></nav>
+<div class="era-bar" role="group" aria-label="Époque">
+  <div class="era-buttons" id="eraButtons"></div>
+  <button type="button" class="era-audio" id="eraAudio" aria-pressed="false" aria-label="Audio" title="Audio">♪</button>
+</div>
+<p class="era-note" id="eraNote"></p>
+
+<nav class="chips" id="chips" aria-label="Arrêts du parcours"></nav>
 
 <aside class="card" id="card" hidden aria-live="polite"></aside>
+
+<div class="docs-modal" id="docsModal" hidden>
+  <div class="docs-panel" role="dialog" aria-modal="true" aria-labelledby="docsTitle">
+    <header>
+      <div><p class="kicker">Documents de la visite</p><h2 id="docsTitle">L’Acropole en images</h2></div>
+      <button type="button" class="close" id="docsClose" aria-label="Fermer">×</button>
+    </header>
+    <div class="docs-body">
+      <figure><img src="docs/plan-acropole.png" alt="Plan légendé de l’Acropole antique" loading="lazy"><figcaption>Plan de l’Acropole antique : Parthénon, Érechthéion, Propylées, Athéna Nikè, théâtre de Dionysos…</figcaption></figure>
+      <figure><img src="docs/poster-acropole.webp" alt="Affiche pédagogique : reconstruction de l’Acropole" loading="lazy"><figcaption>Reconstruction de l’Acropole et repères « À retenir » : le Parthénon, l’Érechthéion, l’Odéon d’Hérode Atticus, le théâtre de Dionysos.</figcaption></figure>
+      <figure><img src="docs/propylees-photo.jpg" alt="Les Propylées et le Parthénon aujourd’hui" loading="lazy"><figcaption>Les Propylées, entrée de l’Acropole, et le Parthénon derrière.</figcaption></figure>
+      <figure><img src="docs/parthenon-photo.jpg" alt="Le Parthénon aujourd’hui" loading="lazy"><figcaption>Le Parthénon : ce qu’il en reste aujourd’hui.</figcaption></figure>
+      <p class="legal">Usage pédagogique. Toute exploitation commerciale liée aux monuments archéologiques grecs (captation, scans 3D, diffusion) est encadrée par la législation grecque sur le patrimoine et nécessite une autorisation dédiée.</p>
+    </div>
+  </div>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

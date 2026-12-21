@@ -305,12 +305,16 @@
   }
 
   /* ---------------- sol, ville, collines ---------------- */
+  let cityGroup = null;
   function buildGround() {
     ground = new THREE.Mesh(new THREE.CircleGeometry(300, 64), MAT.earth);
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.3;
     ground.receiveShadow = true;
     world.add(ground);
+
+    cityGroup = new THREE.Group();
+    world.add(cityGroup);
 
     // collines lointaines (Lycabette, Hymette)
     const hills = [
@@ -320,7 +324,7 @@
       const m = new THREE.Mesh(new THREE.ConeGeometry(r, sy, 8), i % 2 ? MAT.hill2 : MAT.hill);
       m.position.set(x, sy / 2 - 2, z);
       m.scale.set(1, h / sy, 1);
-      world.add(m);
+      cityGroup.add(m);
     });
 
     // ville d'Athènes autour du rocher
@@ -330,12 +334,13 @@
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
       const w = 2.4 + rnd() * 3.2, h = 1.5 + rnd() * 2.6, d = 2.4 + rnd() * 3;
-      box(world, w, h, d, x, h / 2, z, MAT.house, rnd() * 0.6);
-      box(world, w * 1.14, 0.35, d * 1.14, x, h + 0.17, z, MAT.tile, rnd() * 0.6);
+      box(cityGroup, w, h, d, x, h / 2, z, MAT.house, rnd() * 0.6);
+      box(cityGroup, w * 1.14, 0.35, d * 1.14, x, h + 0.17, z, MAT.tile, rnd() * 0.6);
     }
   }
 
   /* ---------------- le rocher ---------------- */
+  let outskirts = null;
   function buildRock() {
     const geo = new THREE.CylinderGeometry(18.2, 26, 10, 40, 8, false);
     const pos = geo.attributes.position;
@@ -365,7 +370,9 @@
     wall.receiveShadow = true;
     world.add(wall);
 
-    // éboulis rocheux au pied
+    // éboulis rocheux et théâtres au pied du rocher (masqués en AR : la maquette reste posée sur le repère)
+    outskirts = new THREE.Group();
+    world.add(outskirts);
     for (let i = 0; i < 18; i += 1) {
       const a = (i / 18) * Math.PI * 2 + 0.3;
       const r = 25 + (i % 3) * 2.4;
@@ -373,7 +380,7 @@
       b.position.set(Math.cos(a) * r, 0.5 + (i % 3) * 0.35, Math.sin(a) * r);
       b.rotation.set(i, i * 2, i * 0.5);
       b.castShadow = true; b.receiveShadow = true;
-      world.add(b);
+      outskirts.add(b);
     }
 
     // oliviers
@@ -714,7 +721,7 @@
     }
     g.add(spec);
     eraParts.spectators.push(spec);
-    world.add(g);
+    (outskirts || world).add(g);
     return g;
   }
   function buildTheatres() {
@@ -753,7 +760,8 @@
   function animateProcession(dt) {
     if (!procession || !procession.group.visible) return;
     procession.people.forEach((p, i) => {
-      p.t = (p.t + dt * 0.012) % 1;
+      p.t = (p.t + Math.max(0, dt) * 0.012) % 1;
+      if (!(p.t >= 0) || p.t >= 1) p.t = 0;
       const pos = procession.curve.getPointAt(p.t);
       const next = procession.curve.getPointAt((p.t + 0.01) % 1);
       p.g.position.set(pos.x, pos.y + Math.abs(Math.sin(p.t * 70 + i)) * 0.035, pos.z);
@@ -811,22 +819,41 @@
     if (k >= 1) { tween = null; readCamera(); }
   }
 
+  /* état AR (caméra + repère posé sur la table) */
+  let arActive = false, arVisible = false, arFoundOnce = false;
+  let arSpin = 0, arScale = 1, arSpinStart = 0, arScaleStart = 1, arDragStart = null;
+
   canvas.addEventListener('pointerdown', (e) => {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragging = true; moved = 0;
-    if (pointers.size === 2) {
+    if (pointers.size === 1) {
+      arDragStart = { x: e.clientX, spin: arSpin };
+      arSpinStart = arSpin; arScaleStart = arScale;
+    } else if (pointers.size === 2) {
       const pts = Array.from(pointers.values());
       pinchStart = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       pinchRadius = radius;
+      arScaleStart = arScale;
     }
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
   });
   canvas.addEventListener('pointermove', (e) => {
     const prev = pointers.get(e.pointerId);
-    if (!prev || tween) return;
+    if (!prev) return;
     const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     moved += Math.abs(dx) + Math.abs(dy);
+    if (arActive) {
+      if (pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (pinchStart > 10) arScale = clamp(arScaleStart * (d / pinchStart), 0.55, 2.6);
+      } else if (pointers.size === 1 && arDragStart) {
+        arSpin = arSpinStart + (e.clientX - arDragStart.x) * 0.012;
+      }
+      return;
+    }
+    if (tween) return;
     if (pointers.size === 2) {
       const pts = Array.from(pointers.values());
       const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -842,12 +869,18 @@
     if (!pointers.size) {
       if (dragging && moved < 8 && !tween) pick(e);
       dragging = false;
+      arDragStart = null;
+    } else if (pointers.size === 1) {
+      const p = pointers.values().next().value;
+      arDragStart = { x: p.x, spin: arSpin };
+      arSpinStart = arSpin; arScaleStart = arScale;
     }
   };
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
+    if (arActive) { arScale = clamp(arScale * (1 - e.deltaY * 0.0011), 0.55, 2.6); return; }
     if (tween) return;
     radius = clamp(radius * (1 + e.deltaY * 0.0011), 14, 120);
     placeCamera();
@@ -859,12 +892,14 @@
     const rect = canvas.getBoundingClientRect();
     ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    if (arActive && !arVisible) return;
     raycaster.setFromCamera(ndc, camera);
     const hits = raycaster.intersectObjects(world.children, true);
-    if (!hits.length) return;
-    let obj = hits[0].object;
-    while (obj && !obj.userData.monument) obj = obj.parent;
-    if (obj) focusMonument(obj.userData.monument);
+    for (let i = 0; i < hits.length; i += 1) {
+      let obj = hits[i].object;
+      while (obj && !obj.userData.monument) obj = obj.parent;
+      if (obj) { focusMonument(obj.userData.monument); return; }
+    }
   }
 
   /* ---------------- étiquettes ---------------- */
@@ -874,7 +909,7 @@
     el.type = 'button';
     el.className = 'hotspot';
     el.innerHTML = `<span class="pin"></span><span class="name">${m.label}</span>`;
-    el.addEventListener('click', () => focusMonument(m.id));
+    el.addEventListener('click', (ev) => { ev.stopPropagation(); focusMonument(m.id); });
     labels.appendChild(el);
     return { m, el, anchor: new THREE.Vector3().fromArray(m.anchor || [0, 14, 0]) };
   });
@@ -896,11 +931,11 @@
   });
 
   function project(v) {
-    const p = v.clone().project(camera);
+    const p = v.clone().applyMatrix4(world.matrixWorld).project(camera);
     return { x: (p.x + 1) / 2 * window.innerWidth, y: (1 - p.y) / 2 * window.innerHeight, ok: p.z < 1 && p.x > -1.05 && p.x < 1.05 && p.y > -1.05 && p.y < 1.05 };
   }
   function updateLabels() {
-    if (mode !== '3d') {
+    if (mode !== '3d' || (arActive && !arVisible)) {
       hotspots.forEach((hs) => hs.el.classList.remove('is-on'));
       overlayLabels.forEach((o) => o.el.classList.remove('is-on'));
       return;
@@ -909,7 +944,7 @@
       const p = project(hs.anchor);
       if (!p.ok) { hs.el.classList.remove('is-on'); return; }
       hs.el.style.left = p.x + 'px'; hs.el.style.top = p.y + 'px';
-      hs.el.classList.toggle('is-on', !focusId || focusId === hs.m.id);
+      hs.el.classList.toggle('is-on', !focusId || focusId === hs.m.id || arActive);
       hs.el.classList.toggle('is-focus', focusId === hs.m.id);
     });
     overlayLabels.forEach((o) => {
@@ -986,6 +1021,7 @@
         <p class="why">${quiz.why}</p>
       </div>` : ''}`;
     card.querySelector('[data-close]').addEventListener('click', () => {
+      if (arActive) { focusId = null; hideCard(); return; }
       if (mode === '3d' && focusId) { focusId = null; hideCard(); updateChips(); tweenTo(new THREE.Vector3().fromArray(STOPS[0].pos), new THREE.Vector3().fromArray(STOPS[0].target), 1000); setCutaway(false); }
       else hideCard();
     });
@@ -1016,8 +1052,14 @@
   function focusMonument(id) {
     const m = (D.monuments || []).find((x) => x.id === id);
     if (!m || !m.focus) return;
+    if (arActive && !arVisible) return;
     focusId = id;
     hideHint();
+    if (arActive) {
+      // en AR, la caméra est pilotée par le repère : on ouvre seulement la fiche
+      showCard(m);
+      return;
+    }
     if (id === 'parthenon' && era === 'classique') setCutaway(false);
     tweenTo(new THREE.Vector3().fromArray(m.focus.pos), new THREE.Vector3().fromArray(m.focus.target), 1150);
     showCard(m);
@@ -1033,11 +1075,12 @@
       toast('La vue 3D n’est pas disponible sur cet appareil : la visite photo reste accessible.');
       return;
     }
+    if (target2 === 'photo' && arActive) stopAR();
     mode = target2;
     document.body.classList.toggle('mode-photo', mode === 'photo');
     document.body.classList.toggle('mode-3d', mode === '3d');
     const mb = $('#modeBtn');
-    if (mb) { mb.textContent = mode === '3d' ? '3D' : 'Photo'; mb.setAttribute('aria-pressed', String(mode === '3d')); }
+    if (mb) { mb.textContent = mode === '3d' ? 'Photo' : '3D'; mb.setAttribute('aria-pressed', String(mode === '3d')); }
     if (window.AcropolePhoto) window.AcropolePhoto.setMode(mode);
     if (mode === '3d') {
       if (!sceneBuilt) { build(); sceneBuilt = true; }
@@ -1123,33 +1166,159 @@
   $('#docsClose')?.addEventListener('click', () => { docsModal.hidden = true; });
   docsModal?.addEventListener('click', (e) => { if (e.target === docsModal) docsModal.hidden = true; });
 
-  const video = $('#arVideo'), arBtn = $('#arBtn');
+  /* ---------------- caméra AR : l'Acropole posée sur la table ---------------- */
+  const video = $('#arVideo'), arBtn = $('#arBtn'), arGuide = $('#arGuide');
   let stream = null, arBusy = false;
+  let arDetect = null;                 // canvas d'analyse (petite résolution)
+  let arLastDetect = 0, arLastSeen = 0, arSmoothReady = false, arFocalVideo = 0;
+  const AR_SCALE = 0.023;              // échelle du diorama sur le repère (côté du carré = 1)
+  const AR_ONE = new THREE.Vector3(1, 1, 1);
+  const AR_POS = new THREE.Vector3(), AR_QUAT = new THREE.Quaternion();
+  const AR_M_POSE = new THREE.Matrix4(), AR_M_SPIN = new THREE.Matrix4(), AR_M_SCALE = new THREE.Matrix4();
+  const arSmooth = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+  const arTarget = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+
+  function arFocalFor(vw, vh) { return 0.86 * Math.max(vw, vh); }
+
+  /* La caméra Three épouse la caméra réelle : focale estimée, cadrage « cover » de la vidéo. */
+  function arApplyCamera() {
+    const W = window.innerWidth, H = window.innerHeight;
+    const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+    const cover = Math.max(W / vw, H / vh);
+    const fScreen = (arFocalVideo || arFocalFor(vw, vh)) * cover;
+    camera.position.set(0, 0, 0);
+    camera.quaternion.identity();
+    camera.fov = 2 * Math.atan((H / 2) / fScreen) * 180 / Math.PI;
+    camera.aspect = W / H;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+  }
+
+  function arSetFound(found) {
+    if (found === arVisible) return;
+    arVisible = found;
+    document.body.classList.toggle('ar-found', found);
+    if (world) world.visible = found;
+    if (found && !arFoundOnce) {
+      arFoundOnce = true;
+      toast('Repère détecté : l’Acropole est sur la table. Glisse pour la tourner, pince pour l’agrandir, touche un monument.');
+    }
+  }
+
+  function arRunDetection() {
+    if (!window.ARMarker || !video.videoWidth || video.readyState < 2) return false;
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const dw = 320, dh = Math.max(120, Math.round(320 * vh / vw));
+    if (!arDetect || arDetect.w !== dw || arDetect.h !== dh) {
+      const c = document.createElement('canvas');
+      c.width = dw; c.height = dh;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      arDetect = { canvas: c, ctx, w: dw, h: dh };
+    }
+    arDetect.ctx.drawImage(video, 0, 0, dw, dh);
+    const img = arDetect.ctx.getImageData(0, 0, dw, dh);
+    const focal = arFocalFor(vw, vh);
+    const hit = window.ARMarker.track(img, vw, vh, focal);
+    if (!hit) return false;
+    arFocalVideo = focal;
+    AR_M_POSE.fromArray(hit.pose);
+    AR_M_POSE.decompose(AR_POS, AR_QUAT, AR_ONE);
+    arTarget.pos.copy(AR_POS);
+    arTarget.quat.copy(AR_QUAT);
+    arLastSeen = performance.now();
+    if (!arSmoothReady) {
+      arSmooth.pos.copy(AR_POS); arSmooth.quat.copy(AR_QUAT); arSmoothReady = true;
+    }
+    arSetFound(true);
+    return true;
+  }
+
+  function arUpdateWorld(dt) {
+    if (!arVisible || !sceneBuilt) return;
+    const k = 1 - Math.exp(-dt * 16);
+    arSmooth.pos.lerp(arTarget.pos, k);
+    arSmooth.quat.slerp(arTarget.quat, k);
+    AR_M_SPIN.makeRotationY(arSpin);
+    const s = AR_SCALE * arScale;
+    AR_M_SCALE.makeScale(s, s, s);
+    // world : espace local du repère -> espace caméra Three
+    AR_M_POSE.compose(arSmooth.pos, arSmooth.quat, AR_ONE);
+    AR_M_POSE.multiply(AR_M_SPIN).multiply(AR_M_SCALE);
+    world.matrix.copy(AR_M_POSE);
+    world.matrixWorldNeedsUpdate = true;
+  }
+
+  async function startAR() {
+    if (noWebGL) { toast('La 3D n’est pas disponible sur cet appareil : la visite photo reste accessible.'); return; }
+    if (!window.ARMarker) { toast('Le module de réalité augmentée n’est pas chargé : recharge la page.'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('Caméra indisponible ici : ouvre la page en HTTPS (Safari, Chrome) pour la réalité augmentée.');
+      throw new Error('no-media');
+    }
+    if (mode !== '3d') setMode('3d');
+    if (!sceneBuilt) { build(); sceneBuilt = true; }
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    video.srcObject = stream;
+    try { await video.play(); } catch (err) {}
+    arActive = true; arVisible = false; arSmoothReady = false; arFoundOnce = false;
+    arDetect = null; arSpin = 0; arScale = 1; arLastDetect = 0; arLastSeen = 0; arFocalVideo = 0;
+    document.body.classList.add('is-ar');
+    document.body.classList.remove('ar-found');
+    if (arBtn) arBtn.setAttribute('aria-pressed', 'true');
+    if (arGuide) arGuide.hidden = false;
+    if (world) { world.visible = false; world.matrixAutoUpdate = false; }
+    if (ground) ground.visible = false;
+    if (cityGroup) cityGroup.visible = false;
+    if (outskirts) outskirts.visible = false;
+    scene.fog = null; scene.background = null;
+    hideCard(); focusId = null; hideHint(); setCutaway(false);
+    last = performance.now();
+    arApplyCamera();
+  }
+
+  function stopAR() {
+    if (!arActive) return;
+    arActive = false; arVisible = false; arSmoothReady = false;
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    stream = null;
+    try { video.pause(); } catch (err) {}
+    video.srcObject = null;
+    document.body.classList.remove('is-ar', 'ar-found');
+    if (arBtn) arBtn.setAttribute('aria-pressed', 'false');
+    if (arGuide) arGuide.hidden = true;
+    if (world) {
+      world.visible = true;
+      world.matrixAutoUpdate = true;
+      world.matrix.identity();
+      world.matrixWorldNeedsUpdate = true;
+    }
+    if (ground) ground.visible = true;
+    if (cityGroup) cityGroup.visible = true;
+    if (outskirts) outskirts.visible = true;
+    scene.fog = new THREE.Fog(0xcfd3cc, 150, 430);
+    scene.background = skyTexture();
+    camera.fov = 40;
+    resize(); placeCamera();
+    $$('.chips .chip').forEach((c, i) => c.classList.toggle('is-on', i === 0));
+  }
+
   async function toggleAR() {
     if (arBusy) return;
+    if (arActive) { stopAR(); toast('Caméra coupée : retour à la vue 3D.'); return; }
     arBusy = true;
-    try {
-      if (document.body.classList.contains('is-ar')) {
-        if (stream) stream.getTracks().forEach((t) => t.stop());
-        stream = null; video.srcObject = null;
-        document.body.classList.remove('is-ar');
-        arBtn.setAttribute('aria-pressed', 'false');
-        if (ground) ground.visible = true;
-        scene.fog = new THREE.Fog(0xcfd3cc, 150, 430);
-        scene.background = skyTexture();
-        toast('Caméra coupée : mode table.');
-        return;
+    try { await startAR(); }
+    catch (err) {
+      if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+      if (video) video.srcObject = null;
+      document.body.classList.remove('is-ar', 'ar-found');
+      if (arGuide) arGuide.hidden = true;
+      if (err && err.message !== 'no-media') {
+        const denied = err.name === 'NotAllowedError' || err.name === 'SecurityError';
+        toast(denied ? 'Autorise l’accès à la caméra pour voir l’Acropole sur la table.' : 'Caméra indisponible : la visite 3D reste jouable.');
       }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Cet appareil ne permet pas d’ouvrir la caméra ici.'); return; }
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-      video.srcObject = stream; await video.play();
-      document.body.classList.add('is-ar');
-      arBtn.setAttribute('aria-pressed', 'true');
-      if (ground) ground.visible = false;
-      scene.fog = null; scene.background = null;
-      toast('Cadre ta table avec la tablette, puis touche un monument.');
-    } catch (err) {
-      toast('Caméra refusée ou indisponible : la visite reste jouable en 3D.');
     } finally { arBusy = false; }
   }
   arBtn?.addEventListener('click', toggleAR);
@@ -1169,12 +1338,15 @@
   });
   $('#resetBtn')?.addEventListener('click', () => {
     if (mode === 'photo') { window.AcropolePhoto?.resetView(); hideCard(); return; }
+    if (arActive) { arSpin = 0; arScale = 1; hideCard(); focusId = null; return; }
     overview();
   });
 
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
+    if (arActive) { arApplyCamera(); return; }
+    camera.fov = 40;
     camera.aspect = w / h; camera.updateProjectionMatrix();
   }
   window.addEventListener('resize', resize);
@@ -1197,9 +1369,19 @@
   function animate(now) {
     requestAnimationFrame(animate);
     if (noWebGL || mode !== '3d' || !sceneBuilt) return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    updateTween(now);
-    if (!tween) placeCamera();
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+    if (arActive) {
+      if (video.readyState >= 2 && video.videoWidth && now - arLastDetect > 90) {
+        arLastDetect = now;
+        arRunDetection();
+      }
+      if (arVisible && now - arLastSeen > 900) { arSetFound(false); arSmoothReady = false; }
+      arApplyCamera();
+      arUpdateWorld(dt);
+    } else {
+      updateTween(now);
+      if (!tween) placeCamera();
+    }
     animateProcession(dt);
     updateLabels();
     renderer.render(scene, camera);

@@ -358,3 +358,38 @@ body.mode-photo .card { bottom: 86px; }
 @media (max-width: 760px) {
   body.mode-photo .card { bottom: 118px; }
 }
+
+/* ---------- réalité augmentée : repère posé sur la table ---------- */
+body.is-ar .hint,
+body.is-ar .chips,
+body.is-ar .era-note,
+body.is-ar #overlays { display: none !important; }
+body.is-ar #labels .hotspot { pointer-events: auto; }
+
+.ar-guide {
+  position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%);
+  z-index: 24; width: min(560px, calc(100vw - 28px)); pointer-events: none;
+}
+.ar-guide[hidden] { display: none; }
+body.ar-found .ar-guide, body.is-ar.card-open .ar-guide { display: none; }
+.ar-guide-card {
+  display: flex; align-items: center; gap: 13px;
+  padding: 11px 16px 11px 12px; border-radius: 18px;
+  background: rgba(9, 18, 18, .82); border: 1px solid rgba(226, 180, 92, .45);
+  color: var(--ink); box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  pointer-events: auto;
+}
+.ar-guide-marker { flex: none; width: 54px; height: 54px; border-radius: 9px; overflow: hidden; background: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.2); }
+.ar-guide-marker svg { width: 100%; height: 100%; display: block; }
+.ar-guide-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ar-guide-copy strong { font-size: 13px; font-weight: 600; line-height: 1.3; }
+.ar-guide-copy p { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.ar-guide-copy a { color: var(--gold-soft); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 760px) {
+  .ar-guide { bottom: 72px; }
+  .ar-guide-marker { width: 44px; height: 44px; }
+  .ar-guide-copy strong { font-size: 12px; }
+  .ar-guide-copy p { font-size: 10.5px; }
+}

@@ -821,6 +821,7 @@
 
   /* état AR (caméra + repère posé sur la table) */
   let arActive = false, arVisible = false, arFoundOnce = false;
+  let arMode = 'free', arPlaced = false;     // 'free' : posée sur la table sans repère ; 'marker' : sur feuille imprimée
   let arSpin = 0, arScale = 1, arSpinStart = 0, arScaleStart = 1, arDragStart = null;
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -888,18 +889,48 @@
 
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
+
+  /* Ne teste que les objets réellement visibles (toits retirés, ville masquée en AR…). */
+  function collectVisibleHits(root, out) {
+    if (!root.visible) return;
+    if (root.isMesh) {
+      const h = raycaster.intersectObject(root, false);
+      for (let i = 0; i < h.length; i += 1) out.push(h[i]);
+    }
+    for (let i = 0; i < root.children.length; i += 1) collectVisibleHits(root.children[i], out);
+  }
+  function firstMonument(hits) {
+    for (let i = 0; i < hits.length; i += 1) {
+      let obj = hits[i].object;
+      while (obj && !obj.userData.monument) obj = obj.parent;
+      if (obj) return obj.userData.monument;
+    }
+    return null;
+  }
+
   function pick(e) {
     const rect = canvas.getBoundingClientRect();
     ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    if (arActive && arMode === 'free') {
+      // sans repère : un monument ouvre sa fiche ; la table pose / déplace la maquette
+      if (!arVisible) { arPlaceAt(e.clientX, e.clientY); return; }
+      raycaster.setFromCamera(ndc, camera);
+      const hits = [];
+      collectVisibleHits(world, hits);
+      hits.sort((a, b) => a.distance - b.distance);
+      if (!hits.length) { arPlaceAt(e.clientX, e.clientY); return; }
+      const id = firstMonument(hits);
+      if (id) focusMonument(id);
+      return;
+    }
     if (arActive && !arVisible) return;
     raycaster.setFromCamera(ndc, camera);
-    const hits = raycaster.intersectObjects(world.children, true);
-    for (let i = 0; i < hits.length; i += 1) {
-      let obj = hits[i].object;
-      while (obj && !obj.userData.monument) obj = obj.parent;
-      if (obj) { focusMonument(obj.userData.monument); return; }
-    }
+    const hits = [];
+    collectVisibleHits(world, hits);
+    hits.sort((a, b) => a.distance - b.distance);
+    const id = firstMonument(hits);
+    if (id) focusMonument(id);
   }
 
   /* ---------------- étiquettes ---------------- */
@@ -1168,17 +1199,50 @@
 
   /* ---------------- caméra AR : l'Acropole posée sur la table ---------------- */
   const video = $('#arVideo'), arBtn = $('#arBtn'), arGuide = $('#arGuide');
-  let stream = null, arBusy = false;
-  let arDetect = null;                 // canvas d'analyse (petite résolution)
+  let stream = null, arBusy = false, arGyroAsked = false;
+  let arDetect = null;                 // canvas d'analyse (petite résolution, mode repère)
   let arLastDetect = 0, arLastSeen = 0, arSmoothReady = false, arFocalVideo = 0;
-  const AR_SCALE = 0.023;              // échelle du diorama sur le repère (côté du carré = 1)
+  const AR_SCALE = 0.023;              // mode repère : échelle du diorama (côté du carré imprimé = 1)
+  const AR_FREE_SCALE = 0.0048;        // mode table : mètres par unité du modèle (maquette ≈ 25 cm)
+  const AR_DROP = 0.45;                // hauteur estimée de la tablette au-dessus de la table (m)
   const AR_ONE = new THREE.Vector3(1, 1, 1);
   const AR_POS = new THREE.Vector3(), AR_QUAT = new THREE.Quaternion();
   const AR_M_POSE = new THREE.Matrix4(), AR_M_SPIN = new THREE.Matrix4(), AR_M_SCALE = new THREE.Matrix4();
   const arSmooth = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
   const arTarget = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+  const arAnchor = new THREE.Vector3(0, -AR_DROP, -0.6);
+  const arGyro = { active: false, quat: new THREE.Quaternion(), last: 0 };
+  const arFixedQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.52, 0, 0, 'YXZ'));
+  const _arEuler = new THREE.Euler();
+  const _arZee = new THREE.Vector3(0, 0, 1);
+  const _arQ0 = new THREE.Quaternion();
+  const _arQ1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+
+  const GUIDE_MARKER_SVG = '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff"/><rect x="4" y="4" width="92" height="92" fill="#000"/><rect x="17" y="17" width="66" height="66" fill="#fff"/><rect x="37" y="37" width="26" height="26" fill="#000"/><rect x="21" y="21" width="10" height="10" fill="#000"/></svg>';
+  const GUIDE_TAP_SVG = '<svg viewBox="0 0 54 54"><rect width="54" height="54" rx="9" fill="#122628"/><ellipse cx="27" cy="42" rx="17" ry="5.5" fill="none" stroke="#e2b45c" stroke-width="2" stroke-dasharray="4 3"/><circle cx="27" cy="22" r="10" fill="none" stroke="#e2b45c" stroke-width="1.5" opacity=".75"/><path d="M27 29v13" stroke="#f2ecdd" stroke-width="7.5" stroke-linecap="round"/><circle cx="27" cy="22" r="5.2" fill="#f2ecdd"/></svg>';
 
   function arFocalFor(vw, vh) { return 0.86 * Math.max(vw, vh); }
+
+  function arRenderGuide() {
+    const icon = $('#arGuideIcon'), title = $('#arGuideTitle'), text = $('#arGuideText');
+    if (!icon || !title || !text) return;
+    if (arMode === 'free') {
+      icon.innerHTML = GUIDE_TAP_SVG;
+      title.textContent = 'Touche la table pour y poser l’Acropole';
+      text.innerHTML = 'Vise un endroit dégagé de la table et touche-le : la maquette s’y pose en 3D. ' +
+        '<button type="button" class="ar-guide-link" data-ar-mode="marker">Utiliser le repère imprimé</button>';
+    } else {
+      icon.innerHTML = GUIDE_MARKER_SVG;
+      title.textContent = 'Vise la feuille « repère » posée à plat sur la table';
+      text.innerHTML = 'L’Acropole apparaît en 3D au milieu de la feuille. ' +
+        '<a href="repere-ar.html" target="_blank" rel="noopener">Imprimer le repère (A4)</a>' +
+        '<span class="ar-guide-sep">·</span>' +
+        '<button type="button" class="ar-guide-link" data-ar-mode="free">Sans repère</button>';
+    }
+    $$('[data-ar-mode]', arGuide).forEach((b) => {
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); arSetMode(b.dataset.arMode); });
+    });
+  }
 
   /* La caméra Three épouse la caméra réelle : focale estimée, cadrage « cover » de la vidéo. */
   function arApplyCamera() {
@@ -1187,11 +1251,28 @@
     const cover = Math.max(W / vw, H / vh);
     const fScreen = (arFocalVideo || arFocalFor(vw, vh)) * cover;
     camera.position.set(0, 0, 0);
-    camera.quaternion.identity();
+    if (arMode === 'free') camera.quaternion.copy(arGyro.active ? arGyro.quat : arFixedQuat);
+    else camera.quaternion.identity();
     camera.fov = 2 * Math.atan((H / 2) / fScreen) * 180 / Math.PI;
     camera.aspect = W / H;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
+  }
+
+  /* Orientation de la tablette (gyroscope) → caméra virtuelle alignée sur le monde réel (Y vers le haut). */
+  function onDeviceOrientation(ev) {
+    if (!arActive || arMode !== 'free') return;
+    if (ev.alpha == null && ev.beta == null && ev.gamma == null) return;
+    const alpha = ev.alpha ? THREE.MathUtils.degToRad(ev.alpha) : 0;
+    const beta = ev.beta ? THREE.MathUtils.degToRad(ev.beta) : 0;
+    const gamma = ev.gamma ? THREE.MathUtils.degToRad(ev.gamma) : 0;
+    const orient = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    _arEuler.set(beta, alpha, -gamma, 'YXZ');
+    arGyro.quat.setFromEuler(_arEuler);
+    arGyro.quat.multiply(_arQ1);
+    arGyro.quat.multiply(_arQ0.setFromAxisAngle(_arZee, -THREE.MathUtils.degToRad(orient)));
+    arGyro.active = true;
+    arGyro.last = performance.now();
   }
 
   function arSetFound(found) {
@@ -1201,10 +1282,13 @@
     if (world) world.visible = found;
     if (found && !arFoundOnce) {
       arFoundOnce = true;
-      toast('Repère détecté : l’Acropole est sur la table. Glisse pour la tourner, pince pour l’agrandir, touche un monument.');
+      toast(arMode === 'free'
+        ? 'Acropole posée sur la table ! Bouge la tablette autour, glisse pour la tourner, pince pour agrandir, touche un monument.'
+        : 'Repère détecté : l’Acropole est sur la table. Glisse pour la tourner, pince pour l’agrandir, touche un monument.');
     }
   }
 
+  /* Mode repère : détection du carré imprimé et pose de la caméra. */
   function arRunDetection() {
     if (!window.ARMarker || !video.videoWidth || video.readyState < 2) return false;
     const vw = video.videoWidth, vh = video.videoHeight;
@@ -1233,42 +1317,91 @@
     return true;
   }
 
+  /* Mode sans repère : pose la maquette au point de la table touché (rayon → ancre dans le monde). */
+  function arPlaceAt(clientX, clientY) {
+    if (!arActive || arMode !== 'free') return;
+    arApplyCamera();
+    const rect = canvas.getBoundingClientRect();
+    ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+    const d = raycaster.ray.direction;
+    if (d.y < -0.12) {
+      const t = clamp(-AR_DROP / d.y, 0.38, 1.35);
+      arAnchor.set(d.x * t, d.y * t, d.z * t);
+    } else {
+      const h = Math.hypot(d.x, d.z) || 1;
+      arAnchor.set((d.x / h) * 0.6, -AR_DROP, (d.z / h) * 0.6);
+    }
+    arPlaced = true;
+    hideCard(); focusId = null;
+    arSetFound(true);
+  }
+
   function arUpdateWorld(dt) {
     if (!arVisible || !sceneBuilt) return;
-    const k = 1 - Math.exp(-dt * 16);
-    arSmooth.pos.lerp(arTarget.pos, k);
-    arSmooth.quat.slerp(arTarget.quat, k);
     AR_M_SPIN.makeRotationY(arSpin);
-    const s = AR_SCALE * arScale;
-    AR_M_SCALE.makeScale(s, s, s);
-    // world : espace local du repère -> espace caméra Three
-    AR_M_POSE.compose(arSmooth.pos, arSmooth.quat, AR_ONE);
+    if (arMode === 'marker') {
+      const k = 1 - Math.exp(-dt * 16);
+      arSmooth.pos.lerp(arTarget.pos, k);
+      arSmooth.quat.slerp(arTarget.quat, k);
+      const s = AR_SCALE * arScale;
+      AR_M_SCALE.makeScale(s, s, s);
+      // world : espace local du repère -> espace caméra Three
+      AR_M_POSE.compose(arSmooth.pos, arSmooth.quat, AR_ONE);
+    } else {
+      const s = AR_FREE_SCALE * arScale;
+      AR_M_SCALE.makeScale(s, s, s);
+      // ancre fixe dans le monde « gravité » : la maquette reste sur la table quand on tourne la tablette
+      AR_M_POSE.makeTranslation(arAnchor.x, arAnchor.y, arAnchor.z);
+    }
     AR_M_POSE.multiply(AR_M_SPIN).multiply(AR_M_SCALE);
     world.matrix.copy(AR_M_POSE);
     world.matrixWorldNeedsUpdate = true;
   }
 
+  function arSetMode(next) {
+    if (next !== 'marker' && next !== 'free') return;
+    if (arMode === next) return;
+    if (next === 'marker' && !window.ARMarker) { toast('Le module de réalité augmentée n’est pas chargé : recharge la page.'); return; }
+    arMode = next;
+    arPlaced = false; arSmoothReady = false; arFoundOnce = false; arDetect = null;
+    arSpin = 0; arScale = 1; arFocalVideo = 0;
+    arSetFound(false);
+    document.body.classList.remove('ar-found');
+    if (world) world.visible = false;
+    hideCard(); focusId = null;
+    arRenderGuide();
+  }
+
   async function startAR() {
     if (noWebGL) { toast('La 3D n’est pas disponible sur cet appareil : la visite photo reste accessible.'); return; }
-    if (!window.ARMarker) { toast('Le module de réalité augmentée n’est pas chargé : recharge la page.'); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       toast('Caméra indisponible ici : ouvre la page en HTTPS (Safari, Chrome) pour la réalité augmentée.');
       throw new Error('no-media');
     }
     if (mode !== '3d') setMode('3d');
     if (!sceneBuilt) { build(); sceneBuilt = true; }
+    // autorisation gyroscope (iOS 13+) demandée dans le geste de l'utilisateur
+    if (!arGyroAsked && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      try { await DeviceOrientationEvent.requestPermission(); } catch (err) {}
+      arGyroAsked = true;
+    }
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
       audio: false
     });
     video.srcObject = stream;
     try { await video.play(); } catch (err) {}
-    arActive = true; arVisible = false; arSmoothReady = false; arFoundOnce = false;
+    arActive = true; arVisible = false; arPlaced = false; arSmoothReady = false; arFoundOnce = false;
     arDetect = null; arSpin = 0; arScale = 1; arLastDetect = 0; arLastSeen = 0; arFocalVideo = 0;
+    arGyro.active = false;
+    arAnchor.set(0, -AR_DROP, -0.6);
+    window.addEventListener('deviceorientation', onDeviceOrientation);
     document.body.classList.add('is-ar');
     document.body.classList.remove('ar-found');
     if (arBtn) arBtn.setAttribute('aria-pressed', 'true');
-    if (arGuide) arGuide.hidden = false;
+    if (arGuide) { arGuide.hidden = false; arRenderGuide(); }
     if (world) { world.visible = false; world.matrixAutoUpdate = false; }
     if (ground) ground.visible = false;
     if (cityGroup) cityGroup.visible = false;
@@ -1281,7 +1414,9 @@
 
   function stopAR() {
     if (!arActive) return;
-    arActive = false; arVisible = false; arSmoothReady = false;
+    arActive = false; arVisible = false; arPlaced = false; arSmoothReady = false;
+    arGyro.active = false;
+    window.removeEventListener('deviceorientation', onDeviceOrientation);
     if (stream) stream.getTracks().forEach((t) => t.stop());
     stream = null;
     try { video.pause(); } catch (err) {}
@@ -1338,7 +1473,11 @@
   });
   $('#resetBtn')?.addEventListener('click', () => {
     if (mode === 'photo') { window.AcropolePhoto?.resetView(); hideCard(); return; }
-    if (arActive) { arSpin = 0; arScale = 1; hideCard(); focusId = null; return; }
+    if (arActive) {
+      arSpin = 0; arScale = 1; hideCard(); focusId = null;
+      if (arMode === 'free') arPlaceAt(window.innerWidth / 2, window.innerHeight * 0.62);
+      return;
+    }
     overview();
   });
 
@@ -1371,11 +1510,13 @@
     if (noWebGL || mode !== '3d' || !sceneBuilt) return;
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
     if (arActive) {
-      if (video.readyState >= 2 && video.videoWidth && now - arLastDetect > 90) {
-        arLastDetect = now;
-        arRunDetection();
+      if (arMode === 'marker') {
+        if (video.readyState >= 2 && video.videoWidth && now - arLastDetect > 90) {
+          arLastDetect = now;
+          arRunDetection();
+        }
+        if (arVisible && now - arLastSeen > 900) { arSetFound(false); arSmoothReady = false; }
       }
-      if (arVisible && now - arLastSeen > 900) { arSetFound(false); arSmoothReady = false; }
       arApplyCamera();
       arUpdateWorld(dt);
     } else {

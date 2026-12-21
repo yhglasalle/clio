@@ -151,6 +151,7 @@
     const open = projectOpen(project.id);
     const href = projectUrl(project);
     const subject = subjectLabel(project);
+    const subLinks = open && Array.isArray(project.qrLinks) ? project.qrLinks.filter((item) => item && item.url) : [];
     const cover = `<span class="exp-cover${open ? '' : ' is-closed'}">
       <img src="../${esc(project.cover)}" alt="Aperçu de ${esc(project.title)}" loading="lazy">
       <span class="exp-level">${esc(project.level)} · ${esc(subject)}</span>
@@ -164,6 +165,10 @@
         <p class="exp-sub">${esc(project.subtitle)}</p>
         <p class="exp-desc">${esc(project.description)}</p>
         <div class="exp-tags">${(project.tags || []).map((tag) => `<span>${esc(tag)}</span>`).join('')}</div>
+        ${subLinks.length ? `<div class="exp-sub-links">
+          <span class="exp-sub-label">Accès direct :</span>
+          ${subLinks.map((item) => `<a class="btn btn-ghost btn-sm" href="${esc(projectUrl({ ...project, url: item.url }))}">${esc(item.shortLabel || item.label)}</a>`).join('')}
+        </div>` : ''}
         <div class="exp-foot">
           ${open
             ? `<a class="btn btn-primary" href="${esc(href)}">Ouvrir l’expérience <span aria-hidden="true">→</span></a>`

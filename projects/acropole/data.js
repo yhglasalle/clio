@@ -132,4 +132,48 @@ window.AcropoleData = {
       }
     }
   ]
+,
+  eras: {
+    classique: { img: 'docs/epoque-classique.jpg', alt: 'Restitution de l’Acropole au Ve siècle av. J.-C. (Leo von Klenze, 1846)' },
+    romaine: { img: 'docs/epoque-classique.jpg', alt: 'L’Acropole à l’époque romaine', note: 'L’Odéon d’Hérode Atticus est construit au pied du rocher en 161 apr. J.-C. Les monuments sont entretenus.' },
+    '1687-avant': { img: 'docs/epoque-propylees.jpg', alt: 'Les Propylées et le Parthénon', note: 'Avant le siège de 1687 : le Parthénon sert de mosquée et de poudrière.' },
+    '1687-apres': { img: 'docs/epoque-propylees.jpg', alt: 'Les ruines après 1687', note: 'Le 26 septembre 1687, une bombe vénitienne fait exploser la poudrière du Parthénon.' },
+    aujourdhui: { img: 'docs/epoque-aujourdhui.jpg', alt: 'L’Acropole aujourd’hui' }
+  },
+  scenes: {
+    classique: {
+      img: 'docs/epoque-classique.jpg',
+      alt: 'Restitution de l’Acropole au Ve siècle av. J.-C. par Leo von Klenze',
+      points: [
+        { id: 'parthenon', x: 62.5, y: 33, label: 'Le Parthénon' },
+        { id: 'propylees', x: 43.5, y: 40, label: 'Les Propylées' },
+        { id: 'athena', x: 40.7, y: 30, label: 'Athéna Promachos' },
+        { id: 'nike', x: 33.5, y: 41, label: 'Athéna Nikè' },
+        { id: 'erechtheion', x: 52, y: 39.5, label: 'L’Érechthéion' },
+        { id: 'democratie', x: 50, y: 86, label: 'La procession' },
+        { id: 'odeon', x: 88, y: 80, label: 'L’Odéon' }
+      ]
+    },
+    aujourdhui: {
+      img: 'docs/epoque-aujourdhui.jpg',
+      alt: 'L’Acropole aujourd’hui, vue depuis Athènes',
+      points: [
+        { id: 'parthenon', x: 46, y: 6, label: 'Le Parthénon' },
+        { id: 'propylees', x: 46, y: 26, label: 'Les Propylées' },
+        { id: 'erechtheion', x: 62, y: 30, label: 'L’Érechthéion' },
+        { id: 'nike', x: 66, y: 35, label: 'Athéna Nikè' },
+        { id: 'democratie', x: 40, y: 62, label: 'Le rocher' }
+      ]
+    },
+    propylees: {
+      img: 'docs/epoque-propylees.jpg',
+      alt: 'Les Propylées et le Parthénon',
+      points: [
+        { id: 'propylees', x: 38, y: 50, label: 'Les Propylées' },
+        { id: 'parthenon', x: 50, y: 12, label: 'Le Parthénon' },
+        { id: 'nike', x: 68, y: 70, label: 'Athéna Nikè' },
+        { id: 'athena', x: 60, y: 73, label: 'Athéna Promachos' }
+      ]
+    }
+  }
 };

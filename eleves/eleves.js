@@ -76,7 +76,7 @@
       const hash = location.hash || '';
       const hashQuery = hash.indexOf('?') >= 0 ? new URLSearchParams(hash.slice(hash.indexOf('?') + 1)).get('classe') : null;
       const code = new URLSearchParams(location.search).get('classe') || hashQuery;
-      if (code && /^[A-Za-z0-9-]{4,16}$/.test(code)) {
+      if (code) {
         const u = new URL(url);
         u.searchParams.set('classe', code);
         return u.href;

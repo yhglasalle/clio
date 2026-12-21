@@ -31,8 +31,7 @@
     { id: '5e-a', level: '5e', label: '5e A' },
     { id: '5e-b', level: '5e', label: '5e B' },
     { id: '3e-a', level: '3e', label: '3e A' },
-    { id: '3e-b', level: '3e', label: '3e B' },
-    { id: '3e-d', level: '3e', label: '3e D' }
+    { id: '3e-b', level: '3e', label: '3e B' }
   ];
   const subjectFilters = { histoire: 'all', geo: 'all' };
   const PROJECT_URL_VERSION = '20261206b';
@@ -269,17 +268,13 @@
   let lastTextsJson = '';
   let textsTimer = null;
   const TEXTS_KEY = 'clio_text_overrides';
-  function cleanTextOverrides(raw) {
-    const out = {};
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
-    Object.entries(raw).slice(0, 400).forEach(([k, v]) => {
-      if (/^[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_.-]{1,80}$/.test(k) && typeof v === 'string') out[k] = v.slice(0, 4000);
-    });
-    return out;
-  }
   function loadTextOverrides() {
     try {
-      textOverrides = cleanTextOverrides(JSON.parse(localStorage.getItem(TEXTS_KEY) || '{}'));
+      const raw = JSON.parse(localStorage.getItem(TEXTS_KEY) || '{}');
+      if (raw && typeof raw === 'object') {
+        textOverrides = {};
+        Object.entries(raw).forEach(([k, v]) => { if (!k.startsWith('__')) textOverrides[k] = v; });
+      }
     } catch (e) { textOverrides = {}; }
   }
   function saveTextOverrides() {
@@ -978,7 +973,7 @@
     const login = $('#prof-login');
     const dash = $('#prof-dashboard');
     if (!login || !dash) return;
-    const authed = !!(window.ClioAuth && ClioAuth.teacherAuthed());
+    const authed = sessionStorage.getItem('kleo_teacher') === '1';
     login.hidden = authed;
     dash.hidden = !authed;
     if (!authed) return;
@@ -1094,10 +1089,10 @@
         <p class="student-level-count">${esc(cls.level)} · ${visible} expérience${visible > 1 ? 's' : ''} visible${visible > 1 ? 's' : ''}${list.length ? ` sur ${list.length}` : ''}</p>
         <p class="student-link">${esc(url)}</p>
         <div class="student-level-actions">
-          <button type="button" class="btn btn-ghost btn-sm" data-student-copy="${esc(cls.id)}"${studentBusy ? ' disabled' : ''}>Copier</button>
-          <button type="button" class="btn btn-ghost btn-sm" data-student-qr="${esc(cls.id)}"${studentBusy ? ' disabled' : ''}>QR</button>
-          <button type="button" class="btn btn-ghost btn-sm" data-student-open="${esc(cls.id)}"${studentBusy ? ' disabled' : ''}>Ouvrir</button>
-          <button type="button" class="btn ${open ? 'btn-ghost' : 'btn-primary'} btn-sm" data-student-level-toggle="${esc(cls.id)}"${studentBusy ? ' disabled' : ''}>${open ? 'Fermer le lien' : 'Ouvrir le lien'}</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-student-copy="${esc(level.id)}"${studentBusy ? ' disabled' : ''}>Copier</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-student-qr="${esc(level.id)}"${studentBusy ? ' disabled' : ''}>QR</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-student-open="${esc(level.id)}"${studentBusy ? ' disabled' : ''}>Ouvrir</button>
+          <button type="button" class="btn ${open ? 'btn-ghost' : 'btn-primary'} btn-sm" data-student-level-toggle="${esc(level.id)}"${studentBusy ? ' disabled' : ''}>${open ? 'Fermer le lien' : 'Ouvrir le lien'}</button>
         </div>
       </article>`;
     }).join('');
@@ -1500,14 +1495,21 @@
   /* ------------------------------------------------------------
      Navigation
      ------------------------------------------------------------ */
-  const SCREENS = ['library', 'import', 'generate', 'editor', 'prof', 'correction', 'messages', 'creation', 'experience', 'settings', 'outils', 'journal', 'carte'];
+  const SCREENS = ['library', 'import', 'generate', 'editor', 'prof', 'correction', 'settings', 'outils', 'journal', 'carte'];
   function parseHash() { return location.hash.replace(/^#\/?/, '') || 'library'; }
 
-  function teacherAuthed() { return !!(window.ClioAuth && ClioAuth.teacherAuthed()); }
+  function teacherAuthed() { return sessionStorage.getItem('kleo_teacher') === '1'; }
 
   const TEACHER_LOCK_KEY = 'clio_teacher_lock';
-  function teacherLockRemaining() {
-    return window.ClioAuth ? ClioAuth.lockRemaining(TEACHER_LOCK_KEY) : 0;
+  function teacherLock() {
+    try { const v = JSON.parse(localStorage.getItem(TEACHER_LOCK_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
+  }
+  function teacherFail() {
+    const lock = teacherLock();
+    lock.n = (lock.n || 0) + 1;
+    if (lock.n >= 5) { lock.until = Date.now() + 60000; lock.n = 0; }
+    try { localStorage.setItem(TEACHER_LOCK_KEY, JSON.stringify(lock)); } catch (e) {}
+    return lock;
   }
   function updateTeacherOnly() {
     const authed = teacherAuthed();
@@ -1517,25 +1519,24 @@
 
   function showScreen(name, arg) {
     if (LIBRARY_ONLY && (name === 'import' || name === 'generate' || name === 'editor')) name = 'library';
-    if (name === 'correction' || name === 'messages' || name === 'creation') {
-      if (!teacherAuthed()) { afterLogin = { screen: name, arg: arg || '' }; name = 'prof'; }
-      else if (name === 'correction') state.correctionArg = arg || '';
+    if (name === 'correction') {
+      if (!teacherAuthed()) { afterLogin = { screen: 'correction', arg: arg || '' }; name = 'prof'; }
+      else { name = 'prof'; state.correctionArg = arg || ''; }
     }
     state.screen = name;
     if (name !== 'generate') clearGeneration();
     document.body.classList.toggle('is-editing', name === 'editor');
     document.body.classList.toggle('is-prof', name === 'prof');
-    document.body.classList.toggle('is-correction', name === 'correction');
+    document.body.classList.toggle('is-correction', false);
     SCREENS.forEach((s) => $('#screen-' + s)?.classList.toggle('is-active', s === name));
     $$('.rail-link').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === name));
     if (name === 'editor') { renderEditor(true); closeInspector(); }
     if (name === 'library') renderLibrary();
     if (name === 'import') { fillImportForm(); renderFiles(); }
-    if (name === 'prof') renderProf();
-    if (name === 'correction' && window.KleoCorrection) KleoCorrection.show(state.correctionArg || arg || '');
-    if (name === 'messages' && window.KleoMessages) KleoMessages.show();
-    if (name === 'creation' && window.KleoStudio) KleoStudio.show();
-    if (name === 'experience' && window.KleoStudio) KleoStudio.showStudent(arg || '');
+    if (name === 'prof') {
+      renderProf();
+      if (window.KleoCorrection) KleoCorrection.show(state.correctionArg || arg || '');
+    }
     if (name === 'settings') renderSettings();
     if (window.KleoTools) {
       if (name === 'outils') KleoTools.mount('outils', arg);
@@ -1625,7 +1626,7 @@
   /* ------------------------------------------------------------
      Événements
      ------------------------------------------------------------ */
-  document.addEventListener('click', async (e) => {
+  document.addEventListener('click', (e) => {
     const t = e.target;
 
     if (t.closest('#qr-screen-close') || t.id === 'qr-screen') { closeQrScreen(); return; }
@@ -1955,20 +1956,17 @@
     if (t.closest('#prof-login-btn')) {
       const input = $('#prof-code');
       const msg = $('#prof-code-msg');
-      const remaining = teacherLockRemaining();
-      if (remaining > 0) {
+      const lock = teacherLock();
+      if (lock.until && Date.now() < lock.until) {
         if (msg) {
           msg.hidden = false;
-          msg.textContent = ClioAuth.lockMessage(remaining);
+          msg.textContent = 'Trop d’essais. Réessaie dans ' + Math.ceil((lock.until - Date.now()) / 1000) + ' s.';
         }
         return;
       }
-      const btn = t.closest('#prof-login-btn');
-      if (btn) btn.disabled = true;
-      const ok = input && window.KleoLive ? await KleoLive.checkTeacherCode(input.value) : false;
-      if (btn) btn.disabled = false;
-      if (ok) {
-        if (window.ClioAuth) { ClioAuth.lockReset(TEACHER_LOCK_KEY); ClioAuth.grantTeacher(); ClioAuth.storeTeacherCode(input.value.trim()); updateTeacherOnly(); }
+      if (input && window.KleoLive && KleoLive.checkTeacherCode(input.value)) {
+        try { localStorage.removeItem(TEACHER_LOCK_KEY); } catch (e) {}
+        sessionStorage.setItem('kleo_teacher', '1');
         if (msg) msg.hidden = true;
         updateTeacherOnly();
         renderProjects();
@@ -1976,7 +1974,7 @@
         if (afterLogin) {
           const next = afterLogin;
           afterLogin = null;
-          if (next.screen === 'correction' || next.screen === 'messages' || next.screen === 'creation') go(next.screen + (next.arg ? '/' + next.arg : ''));
+          if (next.screen === 'correction') go('correction' + (next.arg ? '/' + next.arg : ''));
           else if (next.edit) openProjectEdit(next.edit);
           else if (next.texts) {
             editTexts = true;
@@ -1986,10 +1984,10 @@
           }
         }
       } else {
-        const delay = window.ClioAuth ? ClioAuth.lockFail(TEACHER_LOCK_KEY) : 0;
+        const next = teacherFail();
         if (msg) {
           msg.hidden = false;
-          msg.textContent = delay ? 'Code incorrect. ' + ClioAuth.lockMessage(delay) : 'Code incorrect.';
+          msg.textContent = next.until ? 'Trop d’essais. Réessaie dans ' + Math.ceil((next.until - Date.now()) / 1000) + ' s.' : 'Code incorrect.';
         }
         if (input) input.value = '';
         input?.select();
@@ -2053,7 +2051,7 @@
       return;
     }
     if (t.closest('#prof-logout')) {
-      if (window.ClioAuth) ClioAuth.revokeTeacher();
+      sessionStorage.removeItem('kleo_teacher');
       updateTeacherOnly();
       renderProf();
       toast('Déconnecté du panneau.');
@@ -2662,7 +2660,9 @@
       if (json !== lastTextsJson) {
         lastTextsJson = json;
         if (!editTexts && !editTextsFor) {
-          textOverrides = { ...textOverrides, ...cleanTextOverrides(g.texts || {}) };
+          const incoming = { ...(g.texts || {}) };
+          delete incoming.__at;
+          textOverrides = { ...textOverrides, ...incoming };
           saveTextOverrides();
         }
       }
@@ -2672,27 +2672,6 @@
 
   loadTextOverrides();
   updateTeacherOnly();
-  /* Page d'accueil reservee a lou et son pere : code professeur une
-     seule fois a l'ouverture. Les eleves passent par leur lien de
-     classe (?classe=...) ou le lien de l'experience, sans cette fenetre. */
-  (function startCode() {
-    const box = document.getElementById('start-code');
-    const studentLink = /[?&]classe=/.test(location.search) || /^#\/ouvrir\//.test(location.hash);
-    if (!box || teacherAuthed() || studentLink) return;
-    box.hidden = false;
-    const input = document.getElementById('start-code-input');
-    const err = document.getElementById('start-code-err');
-    setTimeout(() => input && input.focus(), 300);
-    async function submit() {
-      const ok = input && window.KleoLive ? await KleoLive.checkTeacherCode(input.value) : false;
-      if (ok) {
-        if (window.ClioAuth) { ClioAuth.lockReset(TEACHER_LOCK_KEY); ClioAuth.grantTeacher(); ClioAuth.storeTeacherCode(input.value.trim()); }
-        updateTeacherOnly(); renderProjects(); box.hidden = true;
-      } else if (err) err.hidden = false;
-    }
-    document.getElementById('start-code-btn')?.addEventListener('click', submit);
-    input?.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
-  })();
   loadSettings();
   applySettings();
   bindSettings();

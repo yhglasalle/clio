@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
 <title>Clio · Suivi en direct</title>
 <link rel="icon" href="../icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -48,7 +47,6 @@
   .prog { height:7px; background:#EFE7D7; border-radius:99px; overflow:hidden; }
   .prog span { display:block; height:100%; background:var(--blue); }
   .meta { font-size:12px; color:var(--mute); display:flex; flex-wrap:wrap; gap:4px 10px; }
-  .alertline { background:#fdf3e0; border:1px solid #e8cf9a; color:#7a5a12; border-radius:8px; padding:7px 9px; font-size:12.5px; margin-top:8px; }
   .err { font-size:12px; color:var(--red); background:#fef2f2; border-radius:8px; padding:6px 8px; }
   .thumb { position:relative; height:200px; border-radius:10px; overflow:hidden; background:#e2e8f0; border:1px solid var(--line); cursor:pointer; }
   .thumb iframe { position:absolute; top:0; left:0; border:0; transform-origin:0 0; pointer-events:none; background:#fff; }
@@ -102,11 +100,8 @@
   <div class="bar" id="filters"></div>
   <div class="bar">
     <button class="btn" id="wallBtn">Mosaïque des écrans</button>
-    <button class="btn ghost" id="pauseBtn" title="Coupe l'envoi des écrans depuis les tablettes pour alléger le Wi-Fi">⏸ Pause des écrans</button>
     <button class="btn ghost" id="refreshBtn">↻ Actualiser</button>
-    <button class="btn ghost" id="newKeyBtn" title="Si aucun élève n'apparaît alors qu'ils sont sur une activité">Nouvelle clé</button>
     <button class="btn ghost" id="boardBtn">👀 Yeux au tableau</button>
-    <button class="btn ghost" id="notifBtn" title="Notifications sur ton téléphone quand les élèves se connectent ou en cas de problème">🔔 Notifications</button>
     <label class="chip" style="cursor:pointer"><input type="checkbox" id="showOff"> Afficher les élèves partis</label>
     <div class="spacer"></div>
     <div class="legend"><span><i style="background:var(--green)"></i>Actif</span><span><i style="background:var(--orange)"></i>Inactif +2 min</span><span><i style="background:var(--grey)"></i>Onglet caché</span><span><i style="background:var(--red)"></i>Déconnecté</span></div>
@@ -120,7 +115,6 @@
 </div>
 
 <script src="../vendor/mqtt.min.js"></script>
-<script src="../clio-auth.js"></script>
 <script>
 (function () {
   'use strict';
@@ -128,40 +122,30 @@
   const BROKER_NAMES = ['EMQX', 'HiveMQ', 'Mosquitto'];
   const ROOT = 'kleo/live/7d3f9a1c/suivi/v1';
   const T_KEY = ROOT + '/key', T_HB = ROOT + '/hb', T_WATCH = ROOT + '/watch', T_SCREEN = ROOT + '/screen/', T_BOARD = ROOT + '/board';
+  const TEACHER_HASH = '49a796ba';
   const OFFLINE_MS = 30000, IDLE_S = 120, FORGET_MS = 3 * 3600 * 1000;
 
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const b64 = (buf) => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  function codeHash(v) { let h = 0x811c9dc5; const str = String(v).trim(); for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16); }
 
-  const S = { code: '', clients: [], gotKey: [], keyRec: null, priv: null, keys: new Map(), students: Object.create(null), filter: 'all', wall: false, watching: null, screens: Object.create(null), ready: false };
+  const S = { code: '', clients: [], gotKey: [], keyRec: null, priv: null, keys: new Map(), students: {}, filter: 'all', wall: false, watching: null, screens: {}, ready: false };
 
   /* ---------- clé ---------- */
   async function wrapKey(salt) {
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(S.code), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
-  let lastKeyTry = 0, pendingRec = null, pendingTimer = 0;
   async function useRecord(rec) {
-    /* Anti-rafale : chaque enregistrement déclenche un PBKDF2 coûteux.
-       L'enregistrement le plus récent est gardé et réessayé, jamais perdu. */
-    if (Date.now() - lastKeyTry < 3000) {
-      if (!pendingRec || String(rec.at) > String(pendingRec.at)) pendingRec = rec;
-      clearTimeout(pendingTimer);
-      pendingTimer = setTimeout(() => { const r = pendingRec; pendingRec = null; if (r) useRecord(r); }, 3200);
-      return false;
-    }
-    lastKeyTry = Date.now();
     try {
       const wk = await wrapKey(unb64(rec.salt));
       const pkcs8 = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(rec.iv) }, wk, unb64(rec.wpk));
       S.priv = await crypto.subtle.importKey('pkcs8', pkcs8, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
-      S.keyRec = rec; S.keys.clear(); S.keyError = false;
-      S.clients.forEach((c) => publishKey(c));
-      render();
+      S.keyRec = rec; S.keys.clear();
       return true;
-    } catch (e) { S.keyError = true; render(); return false; }
+    } catch (e) { return false; }
   }
   async function createRecord() {
     const kp = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
@@ -180,32 +164,20 @@
   }
 
   /* ---------- déchiffrement ---------- */
-  let lastStalePub = 0;
   async function open(msg) {
-    if (!S.priv || msg.ka !== S.keyRec.at) {
-      /* Un élève chiffre encore pour une ancienne clé : on republie la
-         clé actuelle pour qu'il bascule dessus tout seul. */
-      if (S.keyRec && Date.now() - lastStalePub > 10000) {
-        lastStalePub = Date.now();
-        S.clients.forEach((c) => publishKey(c));
-      }
-      return null;
-    }
+    if (!S.priv || msg.ka !== S.keyRec.at) return null;
     let key = S.keys.get(msg.k);
     if (!key) {
       try {
         const raw = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, S.priv, unb64(msg.k));
         key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-        if (S.keys.size > 200) S.keys.clear();
         S.keys.set(msg.k, key);
       } catch (e) { return null; }
     }
     try {
       let data = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(msg.iv) }, key, unb64(msg.d)));
       if (msg.z) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-      if (data.length > 2000000) return null;
-      const parsed = JSON.parse(new TextDecoder().decode(data));
-      return ClioAuth.isPlain(parsed) ? parsed : null;
+      return JSON.parse(new TextDecoder().decode(data));
     } catch (e) { return null; }
   }
 
@@ -222,95 +194,43 @@
       });
       c.on('close', renderServers); c.on('offline', renderServers); c.on('error', () => {});
       c.on('message', async (topic, payload) => {
-        /* Payload borné avant analyse : un message démesuré est ignoré. */
-        const msg = ClioAuth.parseBounded(payload, 1250000);
-        if (!msg) return;
+        let msg; try { msg = JSON.parse(payload.toString()); } catch (e) { return; }
         if (topic === T_KEY) {
           S.gotKey[i] = true;
-          if (typeof msg.at !== 'string' || msg.at.length > 40
-            || typeof msg.spki !== 'string' || msg.spki.length > 2000
-            || typeof msg.wpk !== 'string' || msg.wpk.length > 8000
-            || typeof msg.salt !== 'string' || msg.salt.length > 200
-            || typeof msg.iv !== 'string' || msg.iv.length > 200) return;
+          if (!msg || !msg.at) return;
           if (S.keyRec && msg.at === S.keyRec.at) return;
           if (S.keyRec && String(msg.at) < String(S.keyRec.at)) { publishKey(c); return; }
           await useRecord(msg);
           return;
         }
-        if (typeof msg.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(msg.id)
-          || msg.id === '__proto__' || msg.id === 'constructor' || msg.id === 'prototype'
-          || typeof msg.k !== 'string' || msg.k.length > 2000
-          || typeof msg.iv !== 'string' || msg.iv.length > 200
-          || typeof msg.d !== 'string' || msg.d.length > 1200000) return;
+        if (!msg || !msg.id) return;
         const data = await open(msg);
         if (!data) return;
         if (topic === T_HB) onHeartbeat(msg.id, data);
         else if (topic.startsWith(T_SCREEN)) onScreen(msg.id, data);
       });
     });
-    /* Pas de clé publiée nulle part : on en crée une, mais seulement
-       après une longue attente. Créer trop tôt (serveurs lents) fabrique
-       une deuxième clé concurrente et les élèves deviennent invisibles
-       pour l'autre page professeur. */
-    const tryCreate = async (left) => {
-      if (S.keyRec || S.gotKey.some(Boolean)) return;
-      if (S.clients.some((c) => c.connected)) { await createRecord(); return; }
-      if (left > 0) setTimeout(() => tryCreate(left - 1), 6000);
-    };
-    setTimeout(() => tryCreate(4), 14000);
-    /* Republier la clé régulièrement : un élève arrivé entre-temps, ou
-       un serveur qui a perdu le message retenu, la reçoit à coup sûr. */
-    setInterval(() => { if (S.keyRec) S.clients.forEach((c) => publishKey(c)); }, 20000);
+    // Pas de clé publiée nulle part : on en crée une.
+    setTimeout(async () => {
+      if (!S.keyRec && S.clients.some((c) => c.connected)) await createRecord();
+      else if (!S.keyRec) setTimeout(async () => { if (!S.keyRec && S.clients.some((c) => c.connected)) await createRecord(); }, 6000);
+    }, 5000);
   }
   function renderServers() {
     $('#srv').innerHTML = 'Serveurs' + S.clients.map((c, i) => '<i class="' + (c && c.connected ? 'on' : '') + '" title="' + BROKER_NAMES[i] + '"></i>').join('');
   }
 
   /* ---------- données élèves ---------- */
-  /* Données élèves nettoyées champ par champ : types et longueurs bornés,
-     tout champ inattendu est abandonné avant l'affichage. */
-  const ALERT_LABELS = {
-    capture: 'touche de capture d’écran', sortie: 'a quitté l’activité un moment',
-    copie: 'a copié du texte', collage: 'a collé un long texte',
-    impression: 'impression demandée', inspecteur: 'a tenté d’ouvrir l’inspecteur du navigateur'
-  };
-  function alertLine(s) {
-    if (!s.al || !s.al.length) return '';
-    const last = s.al[s.al.length - 1];
-    return '<div class="alertline" title="Signal discret, visible seulement ici">👁 À vérifier discrètement : '
-      + esc(ALERT_LABELS[last.k]) + ' · il y a ' + ago(Date.now() - last.at)
-      + (s.al.length > 1 ? ' (' + s.al.length + ' signaux)' : '') + '</div>';
-  }
-  function cleanHeartbeat(d) {
-    return {
-      n: ClioAuth.str(d.n, 60), cl: ClioAuth.str(d.cl, 30), p: ClioAuth.str(d.p, 64), ti: ClioAuth.str(d.ti, 90),
-      s: ClioAuth.str(d.s, 120), f: ClioAuth.num(d.f, 0, 10000, 0), t: ClioAuth.num(d.t, 0, 10000, 0),
-      idle: ClioAuth.num(d.idle, 0, 86400, 0), vis: d.vis === 'hidden' ? 'hidden' : 'visible',
-      since: ClioAuth.num(d.since, 0, Date.now() + 86400000, Date.now()),
-      dev: ClioAuth.str(d.dev, 30),
-      err: Array.isArray(d.err) ? d.err.slice(-3).map((e) => ClioAuth.str(e, 160)) : [],
-      al: Array.isArray(d.al) ? d.al.slice(-5).filter((a) => a && ALERT_LABELS[a.k]).map((a) => ({ k: a.k, at: ClioAuth.num(a.at, 0, Date.now() + 86400000, 0) })) : [],
-      at: ClioAuth.num(d.at, 0, Date.now() + 86400000, 0)
-    };
-  }
   function onHeartbeat(id, d) {
-    const clean = cleanHeartbeat(d);
     const cur = S.students[id];
-    if (cur && clean.at < cur.at) return;
-    if (Object.keys(S.students).length > 500 && !cur) return;
-    S.students[id] = Object.assign(clean, { id, seen: Date.now() });
+    if (cur && d.at < cur.at) return;
+    S.students[id] = Object.assign({}, d, { id, seen: Date.now() });
     schedule();
   }
   function onScreen(id, d) {
-    if (typeof d.h !== 'string' || d.h.length > 1500000) return;
-    const clean = {
-      h: d.h, sc: ClioAuth.num(d.sc, 0, 1000000, 0), sx: ClioAuth.num(d.sx, 0, 1000000, 0),
-      w: ClioAuth.num(d.w, 200, 4000, 1024), hgt: ClioAuth.num(d.hgt, 200, 4000, 768),
-      at: ClioAuth.num(d.at, 0, Date.now() + 86400000, 0)
-    };
     const cur = S.screens[id];
-    if (cur && clean.at <= cur.at) return;
-    S.screens[id] = Object.assign(clean, { got: Date.now() });
+    if (cur && d.at <= cur.at) return;
+    S.screens[id] = Object.assign({}, d, { got: Date.now() });
     if (S.watching === id) drawModal();
     if (S.wall) drawThumb(id);
   }
@@ -334,13 +254,8 @@
     S.clients.forEach((c) => { if (c && c.connected) try { c.publish(T_BOARD, p, { qos: 0 }); } catch (e) {} });
   }
   setInterval(() => { if (S.board) sendBoard(); }, 8000);
-  window.addEventListener('message', (ev) => { if (ev.origin !== location.origin) return; const d = ev.data; if (d && d.type === 'clio-board') setBoard(d.on, ClioAuth.str(d.msg, 140)); });
-  function sendPause() {
-    const p = JSON.stringify({ pause: !!S.paused, now: Date.now() });
-    S.clients.forEach((c) => { if (c && c.connected) try { c.publish(T_WATCH, p, { qos: 0 }); } catch (e) {} });
-  }
+  window.addEventListener('message', (ev) => { const d = ev.data; if (d && d.type === 'clio-board') setBoard(d.on, d.msg); });
   function sendWatch(force) {
-    if (S.paused) { sendPause(); return; }
     let ids = null;
     if (S.wall) ids = 'all'; else if (S.watching) ids = [S.watching];
     if (!ids) return;
@@ -349,132 +264,36 @@
   }
   setInterval(() => sendWatch(false), 8000);
 
-  /* ---------- notifications professeur (ntfy, gratuit) ----------
-     Envoyees depuis cette page de surveillance, ouverte pendant
-     l'activite. Regroupees : premier eleve, paliers 5/10/15/20,
-     chute brutale de connexions. Aucun nom d'eleve dans les messages. */
-  const NOTIF = { topic: '', on: false, peak: 0, milestones: new Set(), lastAlert: 0, wasZero: true, startedAt: 0, lastSummary: 0, copiesSeen: null, copiesTotal: 0 };
-  try {
-    NOTIF.topic = localStorage.getItem('clio.suivi.ntfy') || '';
-    if (!/^[a-z0-9-]{12,40}$/.test(NOTIF.topic)) {
-      NOTIF.topic = 'clio-' + Array.from(crypto.getRandomValues(new Uint8Array(9))).map((b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
-      localStorage.setItem('clio.suivi.ntfy', NOTIF.topic);
-    }
-    NOTIF.on = localStorage.getItem('clio.suivi.notif') === '1';
-  } catch (e) {}
-  function notify(title, body, tags) {
-    if (!NOTIF.on || !NOTIF.topic) return;
-    try {
-      fetch('https://ntfy.sh/' + NOTIF.topic, {
-        method: 'POST', body,
-        headers: { Title: title, Tags: tags || 'bell', Priority: 'default' }
-      }).catch(() => {});
-    } catch (e) {}
-  }
-  function checkNotifs(onlineCount) {
-    if (!NOTIF.on) { NOTIF.peak = Math.max(NOTIF.peak, onlineCount); return; }
-    if (onlineCount > 0 && NOTIF.wasZero) {
-      notify('Clio : les élèves arrivent', 'Premier groupe connecté sur une activité.', 'wave');
-      NOTIF.wasZero = false; NOTIF.startedAt = Date.now(); NOTIF.lastSummary = Date.now();
-    }
-    if (onlineCount > 0 && Date.now() - NOTIF.lastSummary > 600000) {
-      NOTIF.lastSummary = Date.now();
-      notify('Clio : résumé d’activité', onlineCount + ' tablette(s) connectée(s), pic à ' + Math.max(NOTIF.peak, onlineCount) + ', ' + NOTIF.copiesTotal + ' copie(s) reçue(s) au total.', 'memo');
-    }
-    [5, 10, 15, 20].forEach((m) => {
-      if (onlineCount >= m && !NOTIF.milestones.has(m)) {
-        NOTIF.milestones.add(m);
-        notify('Clio : ' + onlineCount + ' tablettes connectées', 'Palier de ' + m + ' atteint.', 'chart_with_upwards_trend');
-      }
-    });
-    if (NOTIF.peak >= 5 && onlineCount <= NOTIF.peak / 2 && Date.now() - NOTIF.lastAlert > 180000) {
-      NOTIF.lastAlert = Date.now();
-      notify('Clio : problème possible', 'Les connexions sont passées de ' + NOTIF.peak + ' à ' + onlineCount + '. Wi-Fi ou tablettes à vérifier. Bouton Pause des écrans si le réseau rame.', 'warning');
-      NOTIF.peak = onlineCount;
-      NOTIF.milestones = new Set([...NOTIF.milestones].filter((m) => m <= onlineCount));
-    }
-    if (onlineCount === 0 && !NOTIF.wasZero) {
-      if (NOTIF.peak >= 3) notify('Clio : activité terminée', 'Plus aucune tablette connectée. Pic : ' + NOTIF.peak + ' tablette(s), ' + NOTIF.copiesTotal + ' copie(s) reçue(s) au total.', 'checkered_flag');
-      NOTIF.wasZero = true; NOTIF.peak = 0; NOTIF.milestones.clear();
-    }
-    NOTIF.peak = Math.max(NOTIF.peak, onlineCount);
-  }
-  /* Copie reçue : comptage dans la base, aucun nom dans la notification. */
-  async function checkCopies() {
-    try {
-      const DB = 'https://sync-3626f-default-rtdb.europe-west1.firebasedatabase.app/enquete-regimes-totalitaires';
-      const index = await (await fetch(DB + '/index.json', { cache: 'no-store' })).json() || {};
-      let total = 0;
-      for (const code of Object.keys(index).slice(0, 100)) {
-        const copies = await (await fetch(DB + '/sessions/' + encodeURIComponent(code) + '/copies.json', { cache: 'no-store' })).json();
-        total += copies ? Object.keys(copies).length : 0;
-      }
-      if (NOTIF.copiesSeen !== null && total > NOTIF.copiesSeen) {
-        const n = total - NOTIF.copiesSeen;
-        notify('Clio : copie reçue', n + ' nouvelle(s) copie(s) reçue(s). Total : ' + total + '.', 'inbox_tray');
-      }
-      NOTIF.copiesSeen = total; NOTIF.copiesTotal = total;
-    } catch (e) {}
-  }
-  setInterval(checkCopies, 60000); checkCopies();
-  function syncNotifBtn() {
-    const b = $('#notifBtn'); if (!b) return;
-    b.textContent = NOTIF.on ? '🔔 Notifications activées' : '🔔 Notifications';
-    b.classList.toggle('on', NOTIF.on);
-  }
-
   /* ---------- rendu ---------- */
   let raf = 0;
   function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
-  let lastRenderSig = '';
   function render() {
     const now = Date.now();
-    /* Signature de ce qui s'affiche : si rien n'a change, on ne
-       reconstruit pas la liste (les ecrans ne sautent plus). */
-    const sig = Object.values(S.students).map((s) => [s.id, s.n, s.ti, s.s, s.f, status(s)[0], s.al && s.al.length ? s.al[s.al.length - 1].at : 0].join('|')).sort().join(';')
-      + '#' + S.wall + '#' + S.filter + '#' + $('#showOff').checked + '#' + !!S.priv + '#' + !!S.paused;
-    if (sig === lastRenderSig && $('#list').innerHTML) {
-      const online0 = Object.values(S.students).filter((s) => status(s)[0] !== 'off');
-      $('#nOn').textContent = online0.length;
-      checkNotifs(online0.length);
-      return;
-    }
-    lastRenderSig = sig;
     Object.keys(S.students).forEach((id) => { if (now - S.students[id].seen > FORGET_MS) delete S.students[id]; });
     const showOff = $('#showOff').checked;
     const all = Object.values(S.students);
     const online = all.filter((s) => status(s)[0] !== 'off');
     $('#nOn').textContent = online.length;
-    checkNotifs(online.length);
     $('#nActive').textContent = online.filter((s) => status(s)[0] === 'on').length;
     $('#nIdle').textContent = online.filter((s) => ['idle', 'hid'].includes(status(s)[0])).length;
     if (window.parent !== window) {
-      const ac = Object.create(null); online.forEach((s) => { const k = s.ti || s.p || 'Activité'; ac[k] = (ac[k] || 0) + 1; });
-      try { window.parent.postMessage({ type: 'clio-suivi', board: !!S.board, ready: !!S.ready, on: online.length, active: online.filter((s) => status(s)[0] === 'on').length, acts: ac, names: online.slice(0, 40).map((s) => ({ n: s.n || '?', k: status(s)[0], ti: s.ti || '' })) }, location.origin); } catch (e) {}
+      const ac = {}; online.forEach((s) => { const k = s.ti || s.p || 'Activité'; ac[k] = (ac[k] || 0) + 1; });
+      try { window.parent.postMessage({ type: 'clio-suivi', board: !!S.board, ready: !!S.ready, on: online.length, active: online.filter((s) => status(s)[0] === 'on').length, acts: ac, names: online.slice(0, 40).map((s) => ({ n: s.n || '?', k: status(s)[0], ti: s.ti || '' })) }, '*'); } catch (e) {}
     }
 
-    const acts = Object.create(null);
+    const acts = {};
     online.forEach((s) => { acts[s.p] = acts[s.p] || { ti: s.ti, n: 0 }; acts[s.p].n += 1; });
     const fBar = ['<button class="chip ' + (S.filter === 'all' ? 'on' : '') + '" data-f="all">Toutes les activités · ' + online.length + '</button>']
       .concat(Object.keys(acts).map((p) => '<button class="chip ' + (S.filter === p ? 'on' : '') + '" data-f="' + esc(p) + '">' + esc(acts[p].ti) + ' · ' + acts[p].n + '</button>'));
     $('#filters').innerHTML = fBar.join('');
 
     let list = all.filter((s) => (showOff || status(s)[0] !== 'off') && (S.filter === 'all' || s.p === S.filter));
-    if (S.paused) {
-      $('#list').innerHTML = '<div class="empty">⏸ Visualisation en direct en pause.<br><span style="font-size:14px">Les tablettes n’envoient plus leurs écrans, le Wi-Fi est allégé. Les élèves continuent leur activité normalement. Appuie sur « Reprendre les écrans » pour relancer.</span></div>';
-      return;
-    }
     if (!list.length) {
-      const keyMsg = !S.priv
-        ? (S.keyError
-          ? 'La clé reçue ne se déchiffre pas avec ce code professeur.<br><span style="font-size:14px">Appuie sur « Nouvelle clé » : les élèves basculeront dessus automatiquement.</span>'
-          : 'En attente de la clé de déchiffrement…<br><span style="font-size:14px">Si ça dure, appuie sur « Nouvelle clé ».</span>')
-        : 'Aucun élève connecté pour l’instant.<br><span style="font-size:14px">Les élèves apparaissent ici dès qu’ils ouvrent une activité de Clio.</span>';
-      $('#list').innerHTML = '<div class="empty">' + (S.ready ? keyMsg : 'Connexion aux serveurs…') + '</div>';
+      $('#list').innerHTML = '<div class="empty">' + (S.ready ? 'Aucun élève connecté pour l’instant.<br><span style="font-size:14px">Les élèves apparaissent ici dès qu’ils ouvrent une activité de Clio.</span>' : 'Connexion aux serveurs…') + '</div>';
       return;
     }
     list.sort((a, b) => (a.ti || '').localeCompare(b.ti || '') || (a.n || '~').localeCompare(b.n || '~', 'fr'));
-    const groups = Object.create(null);
+    const groups = {};
     list.forEach((s) => { (groups[s.ti || s.p] = groups[s.ti || s.p] || []).push(s); });
     const keepThumbs = {};
     document.querySelectorAll('.thumb[data-id]').forEach((t) => { keepThumbs[t.dataset.id] = t; });
@@ -486,22 +305,21 @@
   }
   function card(s) {
     const [k, color, label] = status(s);
-    const pct = s.t ? Math.max(0, Math.min(100, Math.round(100 * s.f / s.t))) : 0;
+    const pct = s.t ? Math.round(100 * s.f / s.t) : 0;
     if (S.wall) {
       return '<div class="tile ' + (k === 'off' ? 'off' : '') + '" data-view="' + esc(s.id) + '">'
         + '<div class="thumb" data-id="' + esc(s.id) + '"><span class="live-badge" data-badge="' + esc(s.id) + '">EN DIRECT</span><div class="wait">Connexion à l’écran…</div></div>'
-        + '<div class="tbar"><span class="dot" style="background:' + color + '" title="' + label + '"></span><span class="name">' + esc(s.n || 'Sans prénom') + (s.cl ? ' · ' + esc(s.cl) : '') + (s.al && s.al.length ? ' 👁' : '') + '</span><span class="pct">' + pct + ' %</span></div>'
+        + '<div class="tbar"><span class="dot" style="background:' + color + '" title="' + label + '"></span><span class="name">' + esc(s.n || 'Sans prénom') + '</span><span class="pct">' + pct + ' %</span></div>'
         + '<div class="prog"><span style="width:' + pct + '%"></span></div>'
         + '</div>';
     }
     return '<div class="card ' + (k === 'off' ? 'off' : '') + '">'
-      + '<div class="top"><span class="dot" style="background:' + color + '" title="' + label + '"></span><span class="name">' + esc(s.n || 'Prénom pas encore saisi') + (s.cl ? ' · ' + esc(s.cl) : '') + '</span>'
+      + '<div class="top"><span class="dot" style="background:' + color + '" title="' + label + '"></span><span class="name">' + esc(s.n || 'Prénom pas encore saisi') + '</span>'
       + '<button class="btn small" data-view="' + esc(s.id) + '">Écran</button></div>'
       + (S.wall ? '<div class="thumb" data-id="' + esc(s.id) + '" data-view="' + esc(s.id) + '"><div class="wait">Chargement de l’écran…</div></div>' : '')
       + '<div class="sec" title="' + esc(s.s) + '">' + esc(s.s) + '</div>'
       + '<div class="prog"><span style="width:' + pct + '%"></span></div>'
       + '<div class="meta"><span>' + s.f + '/' + s.t + ' champs remplis</span><span>' + label + (k === 'idle' ? ' depuis ' + ago(s.idle * 1000) : '') + '</span><span>connecté depuis ' + ago(Date.now() - s.since) + '</span><span>' + esc(s.dev) + '</span></div>'
-      + alertLine(s)
       + (s.err && s.err.length ? '<div class="err">Erreur sur sa page : ' + esc(s.err[s.err.length - 1]) + '</div>' : '')
       + '</div>';
   }
@@ -572,38 +390,6 @@
     render(); sendWatch(true);
   };
   $('#boardBtn').onclick = () => setBoard(!S.board);
-  $('#notifBtn').onclick = () => {
-    if (!NOTIF.on) {
-      NOTIF.on = true;
-      try { localStorage.setItem('clio.suivi.notif', '1'); } catch (e) {}
-      syncNotifBtn();
-      notify('Clio : notifications activées', 'Tu recevras les arrivées d’élèves et les alertes problème.', 'bell');
-      window.prompt('Notifications activées. Sur ton téléphone : installe l’application gratuite « ntfy », puis abonne-toi à ce sujet (ou ouvre le lien) :', 'https://ntfy.sh/' + NOTIF.topic);
-    } else if (window.confirm('Couper les notifications Clio ?')) {
-      NOTIF.on = false;
-      try { localStorage.setItem('clio.suivi.notif', '0'); } catch (e) {}
-      syncNotifBtn();
-    } else {
-      window.prompt('Sujet ntfy des notifications Clio :', 'https://ntfy.sh/' + NOTIF.topic);
-    }
-  };
-  syncNotifBtn();
-  $('#pauseBtn').onclick = () => {
-    S.paused = !S.paused;
-    const b = $('#pauseBtn');
-    b.textContent = S.paused ? '▶ Reprendre les écrans' : '⏸ Pause des écrans';
-    b.classList.toggle('on', S.paused);
-    /* Repete : toutes les tablettes, meme celles qui reconnectent,
-       recoivent l'ordre de pause ou de reprise. */
-    sendPause(); setTimeout(sendPause, 1200); setTimeout(sendPause, 3000);
-    if (!S.paused) setTimeout(() => sendWatch(true), 400);
-    render();
-  };
-  $('#newKeyBtn').onclick = async () => {
-    if (!window.confirm('Créer une nouvelle clé de suivi ? Les élèves basculeront dessus automatiquement en quelques secondes.')) return;
-    await createRecord();
-    render();
-  };
   $('#refreshBtn').onclick = () => {
     const b = $('#refreshBtn'); b.textContent = '↻ Actualisation…'; b.disabled = true;
     Object.keys(S.students).forEach((id) => { if (Date.now() - S.students[id].seen > OFFLINE_MS) delete S.students[id]; });
@@ -627,45 +413,20 @@
   if (/[?&]embed=1/.test(location.search)) { const a = document.querySelector('header a'); if (a) a.remove(); document.querySelector('header h1').textContent = 'Élèves en direct'; }
 
   /* ---------- déverrouillage ---------- */
-  /* Le code sert aussi à déchiffrer les écrans : il reste en sessionStorage
-     (onglet seulement), avec expiration, jamais en localStorage. */
-  function storeCode(code) {
-    try {
-      ClioAuth.grantTeacher();
-      sessionStorage.setItem('clio.suivi.code', JSON.stringify({ c: code, exp: Date.now() + ClioAuth.SESSION_HOURS * 3600000 }));
-    } catch (e) {}
-  }
   function unlock(code) {
     S.code = code; $('#lock').remove();
-    storeCode(code);
+    try { sessionStorage.setItem('kleo_teacher', '1'); sessionStorage.setItem('clio.suivi.code', code); } catch (e) {}
     connect(); renderServers();
     setTimeout(() => { S.ready = true; render(); }, 2500);
     render();
   }
-  $('#lockForm').addEventListener('submit', async (e) => {
+  $('#lockForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const remaining = ClioAuth.lockRemaining('clio_suivi_lock');
-    if (remaining > 0) { $('#lockMsg').textContent = ClioAuth.lockMessage(remaining); return; }
     const v = $('#code').value.trim();
-    if (!(await ClioAuth.checkTeacherCode(v))) {
-      const delay = ClioAuth.lockFail('clio_suivi_lock');
-      $('#lockMsg').textContent = 'Code incorrect.' + (delay ? ' ' + ClioAuth.lockMessage(delay) : '');
-      $('#code').value = ''; $('#code').select();
-      return;
-    }
-    ClioAuth.lockReset('clio_suivi_lock');
+    if (codeHash(v) !== TEACHER_HASH) { $('#lockMsg').textContent = 'Code incorrect.'; return; }
     unlock(v);
   });
-  (async () => {
-    try {
-      const raw = sessionStorage.getItem('clio.suivi.code');
-      if (!raw) return;
-      let c = null;
-      try { const parsed = JSON.parse(raw); if (parsed && parsed.exp > Date.now()) c = parsed.c; } catch (e) { c = raw; }
-      if (c && await ClioAuth.checkTeacherCode(c)) unlock(c);
-      else sessionStorage.removeItem('clio.suivi.code');
-    } catch (e) {}
-  })();
+  try { const c = sessionStorage.getItem('clio.suivi.code'); if (c && codeHash(c) === TEACHER_HASH) unlock(c); } catch (e) {}
   if (!window.crypto || !crypto.subtle) $('#lockMsg').textContent = 'Ce navigateur ne permet pas le suivi chiffré.';
 })();
 </script>

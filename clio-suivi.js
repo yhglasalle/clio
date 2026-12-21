@@ -23,7 +23,7 @@
   const TITLE = ds.title || document.title || PROJECT;
   const NAME_SEL = ds.name || '';
   const ASK = ds.ask === '1';
-  const BASE = 'https://yhglasalle.github.io/clio/';
+  const BASE = 'https://louskyfly.github.io/kleo/';
   const BROKERS = [
     'wss://broker.emqx.io:8084/mqtt',
     'wss://broker.hivemq.com:8884/mqtt',
@@ -40,8 +40,8 @@
   try {
     if (window.top !== window.self) return;
     if (/[?&](clioedit|edit|prof)=1/.test(location.search)) return;
-    if (window.ClioAuth && ClioAuth.teacherAuthed()) return;
-    if (window.ClioAuth && ClioAuth.proofValid('clio.edit.unlocked.' + PROJECT, ClioAuth.TEACHER_SHA256)) return;
+    if (sessionStorage.getItem('kleo_teacher') === '1') return;
+    if (sessionStorage.getItem('clio.edit.unlocked.' + PROJECT)) return;
   } catch (e) {}
   if (!window.crypto || !crypto.subtle) return;
 
@@ -56,7 +56,7 @@
   const st = {
     clients: [], pubKey: null, keyAt: null, aes: null, encKey: null,
     name: sget(NAME_KEY) || '', since: Date.now(), lastInput: Date.now(),
-    errors: [], alerts: [], alertAt: {}, hiddenAt: 0, watchUntil: 0, lastShot: '', lastShotAt: 0, busy: false, hbTimer: 0, changeTimer: 0
+    errors: [], watchUntil: 0, lastShot: '', lastShotAt: 0, busy: false, hbTimer: 0, changeTimer: 0
   };
 
   /* ---------------- outils ---------------- */
@@ -91,15 +91,9 @@
     (one ? cs.slice(0, 1) : cs).forEach((c) => { try { c.publish(topic, payload, { qos: 0 }); } catch (e) {} });
   }
 
-  let lastKeyChange = 0;
   async function onKey(data) {
-    if (!data || typeof data.spki !== 'string' || data.spki.length > 2000
-      || typeof data.at !== 'string' || data.at.length > 40) return;
-    const atMs = Date.parse(data.at);
-    if (!Number.isFinite(atMs) || atMs > Date.now() + 300000) return;
+    if (!data || !data.spki || !data.at) return;
     if (st.keyAt && String(data.at) <= String(st.keyAt)) return;
-    if (st.keyAt && Date.now() - lastKeyChange < 10000) return;
-    lastKeyChange = Date.now();
     try {
       const pk = await crypto.subtle.importKey('spki', unb64(data.spki), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
       const aes = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
@@ -115,8 +109,7 @@
   function onBoard(d) {
     if (!d) return;
     if (!d.on) { boardUntil = 0; hideBoard(); return; }
-    const until = Number(d.until), now = Number(d.now);
-    boardUntil = Date.now() + (Number.isFinite(until) ? Math.min(40000, Math.max(0, until - (Number.isFinite(now) ? now : Date.now()))) : 25000);
+    boardUntil = Date.now() + Math.min(40000, Math.max(0, Number(d.until) - Number(d.now || Date.now())));
     showBoard(String(d.msg || '').slice(0, 140));
   }
   function showBoard(msg) {
@@ -144,32 +137,22 @@
       st.clients.push(c);
       c.on('connect', () => { c.subscribe([T_KEY, T_WATCH, T_BOARD], { qos: 0 }); heartbeat(); });
       c.on('message', (topic, payload) => {
-        if (payload.length > 16384) return;
         let data; try { data = JSON.parse(payload.toString()); } catch (e) { return; }
-        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
         if (topic === T_KEY) onKey(data);
         else if (topic === T_BOARD) onBoard(data);
         else if (topic === T_WATCH) {
-          /* Pause demandee par le professeur pour alleger le Wi-Fi :
-             on arrete completement d'envoyer les ecrans. Le battement
-             leger continue, l'activite n'est pas touchee. */
-          if (data.pause === true) { st.watchUntil = 0; st.paused = true; return; }
-          if (data.pause === false) st.paused = false;
-          if (st.paused) return;
-          if (!Number.isFinite(Number(data.until))) return;
-          const ids = data.ids === 'all' ? 'all'
-            : (Array.isArray(data.ids) ? data.ids.filter((x) => typeof x === 'string').slice(0, 200) : []);
+          if (!data || !data.until) return;
+          const ids = data.ids || [];
           if (ids === 'all' || ids.indexOf(ID) >= 0) {
             const was = st.watchUntil > Date.now();
-            const wNow = Number(data.now);
-            st.watchUntil = Math.max(st.watchUntil, Date.now() + Math.min(40000, Math.max(0, Number(data.until) - (Number.isFinite(wNow) ? wNow : Date.now()))));
+            st.watchUntil = Math.max(st.watchUntil, Date.now() + Math.min(40000, Math.max(0, Number(data.until) - Number(data.now || Date.now()))));
             if (!was || data.force) { st.lastShot = ''; screenshot(); }
           }
         }
       });
       c.on('error', () => {});
     });
-    st.hbTimer = setInterval(heartbeat, 5000);
+    st.hbTimer = setInterval(heartbeat, 8000);
     setInterval(() => { if (st.watchUntil > Date.now() && (st.lastInput > (st.lastTry || 0) || Date.now() - (st.lastTry || 0) > 5000)) screenshot(); }, 1000);
   }
 
@@ -212,49 +195,21 @@
     if (!st.aes || !live().length) return;
     const fl = fields();
     const payload = await seal({
-      n: readName(), cl: (sget('clio.suivi.classe.' + PROJECT) || ''), p: PROJECT, ti: TITLE, s: section(), f: fl.f, t: fl.t,
+      n: readName(), p: PROJECT, ti: TITLE, s: section(), f: fl.f, t: fl.t,
       idle: Math.round((Date.now() - st.lastInput) / 1000), vis: document.visibilityState,
       since: st.since, sc: Math.round(scrollY), url: location.pathname + location.hash,
-      dev: device(), err: st.errors.slice(-3), al: st.alerts.slice(-5), at: Date.now()
+      dev: device(), err: st.errors.slice(-3), at: Date.now()
     });
     if (payload) publish(T_HB, payload);
   }
   function changed() {
     st.lastInput = Date.now();
     clearTimeout(st.changeTimer);
-    st.changeTimer = setTimeout(() => { heartbeat(); if (st.watchUntil > Date.now()) screenshot(); }, 900);
+    st.changeTimer = setTimeout(() => { heartbeat(); if (st.watchUntil > Date.now()) screenshot(); }, 350);
   }
   ['input', 'change', 'click', 'keydown', 'touchstart', 'scroll'].forEach((ev) => addEventListener(ev, changed, { passive: true, capture: true }));
-  /* Actions a signaler discretement au professeur (surveillance).
-     Limite honnete : une capture d'ecran iPad (boutons physiques) ne
-     laisse aucune trace dans un navigateur ; on detecte les touches
-     de capture, les sorties de l'activite, copies/collages, impression. */
-  function alertProf(kind) {
-    const now = Date.now();
-    if (now - (st.alertAt[kind] || 0) < 30000) return;
-    st.alertAt[kind] = now;
-    st.alerts = st.alerts.slice(-9); st.alerts.push({ k: kind, at: now });
-    heartbeat();
-  }
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { st.hiddenAt = Date.now(); heartbeat(); }
-    else {
-      if (st.hiddenAt && Date.now() - st.hiddenAt > 4000) alertProf('sortie');
-      st.hiddenAt = 0; heartbeat();
-    }
-  });
-  addEventListener('keydown', (e) => {
-    const k = String(e.key || '');
-    if (k === 'PrintScreen' || ((e.metaKey || e.ctrlKey) && e.shiftKey && ['s', 'S', '3', '4', '5'].includes(k))) alertProf('capture');
-    else if (k === 'F12' || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'I', 'j', 'J', 'c', 'C'].includes(k))) alertProf('inspecteur');
-  }, true);
-  addEventListener('copy', () => { const s = String(getSelection() || ''); if (s.length >= 20) alertProf('copie'); }, true);
-  addEventListener('cut', () => alertProf('copie'), true);
-  addEventListener('paste', (e) => {
-    try { const t = e.clipboardData && e.clipboardData.getData('text'); if (t && t.length >= 80) alertProf('collage'); } catch (_) {}
-  }, true);
-  addEventListener('beforeprint', () => alertProf('impression'));
-  addEventListener('error', (e) => { st.errors = st.errors.slice(-9); st.errors.push(String(e.message || 'Erreur').slice(0, 140) + (e.lineno ? ' (l.' + e.lineno + ')' : '')); heartbeat(); });
+  document.addEventListener('visibilitychange', () => heartbeat());
+  addEventListener('error', (e) => { st.errors.push(String(e.message || 'Erreur').slice(0, 140) + (e.lineno ? ' (l.' + e.lineno + ')' : '')); heartbeat(); });
   addEventListener('unhandledrejection', (e) => { st.errors.push(('Promesse : ' + String(e.reason && e.reason.message || e.reason)).slice(0, 140)); });
 
   /* ---------------- apercu de l'ecran ---------------- */
@@ -280,18 +235,10 @@
       img.className = cv.className;
       d.replaceWith(img);
     });
-    clone.querySelectorAll('script, noscript, iframe, video, audio, object, embed, meta[http-equiv="refresh" i], link[rel="manifest"], link[rel="preload"], link[rel="modulepreload"]').forEach((n) => n.remove());
+    clone.querySelectorAll('script, noscript, iframe, video, audio, object, embed, link[rel="manifest"], link[rel="preload"], link[rel="modulepreload"]').forEach((n) => n.remove());
     clone.querySelectorAll('*').forEach((n) => {
-      Array.from(n.attributes).forEach((a) => {
-        if (/^on/i.test(a.name)) n.removeAttribute(a.name);
-        else if (/^(href|src|action|formaction|xlink:href)$/i.test(a.name)
-          && /^\s*(javascript|vbscript|data\s*:\s*text\/html)/i.test(a.value)) n.removeAttribute(a.name);
-      });
+      Array.from(n.attributes).forEach((a) => { if (/^on/i.test(a.name)) n.removeAttribute(a.name); });
     });
-    clone.querySelectorAll('[data-clio-suivi]').forEach((n) => n.remove());
-    const freeze = document.createElement('style');
-    freeze.textContent = '*{animation:none!important;transition:none!important;scroll-behavior:auto!important}';
-    (clone.querySelector('head') || clone).appendChild(freeze);
     const head = clone.querySelector('head') || clone;
     const base = document.createElement('base'); base.href = location.href;
     head.insertBefore(base, head.firstChild);
@@ -299,17 +246,11 @@
   }
   async function screenshot() {
     if (st.busy || !st.aes || !live().length) return;
-    /* Au plus un envoi toutes les 6 s : avec 20 tablettes en classe,
-       le Wi-Fi reste leger et l'image cote professeur reste stable. */
-    if (st.paused) return;
-    if (Date.now() - (st.lastShotAt || 0) < 6000 && st.lastShot) return;
     st.busy = true; st.lastTry = Date.now();
     try {
-      let html = snapshotHtml(0.4);
-      /* Empreinte de tout l'ecran : si rien n'a change, on n'envoie rien. */
-      let hash = 0;
-      for (let i = 0; i < html.length; i += 7) hash = ((hash << 5) - hash + html.charCodeAt(i)) | 0;
-      const sig = html.length + ':' + hash + ':' + Math.round(scrollY) + ':' + innerWidth;
+      let html = snapshotHtml(0.55);
+      const key = html.length + ':' + Math.round(scrollY) + ':' + innerWidth;
+      const sig = key + ':' + html.slice(-2000);
       if (sig === st.lastShot && Date.now() - st.lastShotAt < 15000) return;
       let payload = await seal({ h: html, sc: Math.round(scrollY), sx: Math.round(scrollX), w: innerWidth, hgt: innerHeight, at: Date.now() }, true);
       if (payload && payload.length > 900000) {

@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
-<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F7F2E7">
 <title>HG-EMC SANCHEZ</title>
@@ -71,20 +70,6 @@
   <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14h1M14 20h3M20 17v4M17 20h1"/></symbol>
 </svg>
 
-<div id="start-code" class="gate-screen" hidden>
-  <div class="gate-box">
-    <div class="gate-brand"><img class="gate-brand-icon" src="icon.svg" alt=""><span class="gate-brand-word">HG-EMC SANCHEZ</span></div>
-    <p class="gate-kicker">Professeur</p>
-    <h1>Code professeur</h1>
-    <p>Page réservée au professeur. Entre ton code une seule fois à l’ouverture : ensuite, Correction, Messages, surveillance et édition sans retaper. Les élèves passent par leur lien de classe ou le lien de l’expérience.</p>
-    <label class="field"><span>Code professeur</span><input class="einput" id="start-code-input" type="password" autocomplete="off" placeholder="Code professeur"></label>
-    <p class="form-warn" id="start-code-err" hidden>Code incorrect.</p>
-    <div class="gate-actions">
-      <button type="button" class="btn btn-primary" id="start-code-btn">Entrer</button>
-    </div>
-  </div>
-</div>
-
 <div id="gate-screen" class="gate-screen">
   <div class="gate-box">
     <div class="gate-brand"><img class="gate-brand-icon" src="icon.svg" alt=""><span class="gate-brand-word">HG-EMC SANCHEZ</span></div>
@@ -112,9 +97,6 @@
       <a class="rail-link" href="#/outils" data-rail data-nav="outils"><svg class="ico"><use href="#i-wand"/></svg><span>Outils</span></a>
       <a class="rail-link" href="#/classes" data-rail data-soon="Classes"><svg class="ico"><use href="#i-users"/></svg><span>Classes</span></a>
       <a class="rail-link" href="#/prof" data-rail data-nav="prof"><svg class="ico"><use href="#i-lock"/></svg><span>Panneau d'accès</span></a>
-      <a class="rail-link" href="#/correction" data-rail data-nav="correction"><svg class="ico"><use href="#i-doc"/></svg><span>Correction</span></a>
-      <a class="rail-link" href="#/creation" data-rail data-nav="creation" data-teacher-only hidden><svg class="ico"><use href="#i-spark"/></svg><span>Création</span></a>
-      <a class="rail-link" href="#/messages" data-rail data-nav="messages" data-teacher-only hidden><svg class="ico"><use href="#i-news"/></svg><span>Messages</span></a>
       <a class="rail-link" href="surveillance/"><svg class="ico"><use href="#i-eye"/></svg><span>Surveillance</span></a>
     </nav>
 
@@ -479,12 +461,20 @@
                 <button class="btn btn-ghost btn-sm" id="prof-class-qr-big"><svg class="ico"><use href="#i-expand"/></svg>QR en grand</button>
               </div>
             </section>
-            <section class="panel prof-card" id="prof-correction-card">
+            <section class="panel prof-card prof-card-full" id="prof-correction-card">
               <div class="prof-card-head">
                 <div><span class="badge badge-terre">Copies des élèves</span><h2>Correction</h2></div>
+                <div class="prof-card-actions">
+                  <button class="btn btn-ghost btn-sm" id="corr-refresh"><svg class="ico"><use href="#i-play"/></svg>Actualiser</button>
+                  <button class="btn btn-ghost btn-sm is-danger" id="corr-delete-all"><svg class="ico"><use href="#i-close"/></svg>Supprimer toutes les copies</button>
+                </div>
               </div>
-              <p class="meta">La correction se fait dans son propre onglet, en plein écran : copies par activité et par code de session, barème sur 40, note sur 20 automatique.</p>
-              <button class="btn btn-primary" data-go="correction">Ouvrir la correction</button>
+              <p class="meta">Toutes les copies reçues, par activité et par code de session. Les notes sont enregistrées en ligne. Vous pouvez aussi supprimer une copie.</p>
+              <div class="corr-wrap">
+                <aside class="corr-side panel" id="corr-list" aria-label="Copies reçues"></aside>
+                <div class="corr-main" id="corr-view" aria-live="polite"></div>
+              </div>
+              <div class="corr-zoom" id="corr-zoom" hidden><button class="qr-screen-close" aria-label="Fermer">×</button><div class="corr-zoom-body"></div></div>
             </section>
           </div>
 
@@ -514,79 +504,6 @@
           </div>
         </div>
       </div>
-    </section>
-
-    <!-- ============================ CORRECTION (onglet séparé) ============================ -->
-    <section class="screen" id="screen-correction" aria-labelledby="correction-title">
-      <header class="focusbar prof-bar">
-        <button class="icon-btn" data-go="prof" aria-label="Retour au panneau d’accès"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
-        <div class="focusbar-title">
-          <p class="crumb">HG-EMC SANCHEZ / Copies des élèves</p>
-          <h1 id="correction-title">Correction</h1>
-        </div>
-        <div class="prof-card-actions" style="margin-left:auto">
-          <button class="btn btn-ghost btn-sm" id="corr-list-toggle" hidden>☰ Liste des copies</button>
-          <button class="btn btn-ghost btn-sm" id="corr-refresh"><svg class="ico"><use href="#i-play"/></svg>Actualiser</button>
-          <button class="btn btn-ghost btn-sm" id="corr-delete-all">Masquer toutes les copies</button>
-        </div>
-        <span class="badge badge-terre">Professeur</span>
-      </header>
-      <div class="corr-wrap">
-        <aside class="corr-side panel" id="corr-list" aria-label="Copies reçues"></aside>
-        <div class="corr-main" id="corr-view" aria-live="polite"></div>
-      </div>
-      <div class="corr-zoom" id="corr-zoom" hidden><button class="qr-screen-close" aria-label="Fermer">×</button><div class="corr-zoom-body"></div></div>
-    </section>
-
-    <!-- ============================ MESSAGES PRIVES ============================ -->
-    <section class="screen" id="screen-messages" aria-labelledby="messages-title">
-      <header class="focusbar prof-bar">
-        <button class="icon-btn" data-go="prof" aria-label="Retour au panneau d’accès"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
-        <div class="focusbar-title">
-          <p class="crumb">HG-EMC SANCHEZ / Discussion privée</p>
-          <h1 id="messages-title">Messages privés</h1>
-        </div>
-        <span class="badge badge-terre">Professeur</span>
-      </header>
-      <div class="prof-wrap msg-wrap">
-        <section class="panel msg-card">
-          <p class="meta">Entre toi et ton père uniquement. Les messages sont chiffrés avec le code professeur déjà saisi : aucun code en plus à taper.</p>
-          <div id="msg-lock">
-            <div class="msg-roles" role="group" aria-label="Qui es-tu ?">
-              <button type="button" class="btn btn-ghost is-on" data-msg-role="lou">Je suis lou</button>
-              <button type="button" class="btn btn-ghost" data-msg-role="prof">Je suis le professeur</button>
-            </div>
-            <button type="button" class="btn btn-primary msg-wide" id="msg-open">Ouvrir les messages (aucun code en plus)</button>
-            <p class="meta" id="msg-err"></p>
-          </div>
-          <div id="msg-chat" hidden>
-            <div id="msg-list" class="msg-list" aria-live="polite"></div>
-            <label class="field"><span class="sr-only">Ton message</span>
-              <textarea class="einput" id="msg-txt" rows="3" maxlength="2000" placeholder="Écris ton message…"></textarea>
-            </label>
-            <button type="button" class="btn btn-primary msg-wide" id="msg-send">Envoyer</button>
-            <p class="meta" id="msg-state">Connexion…</p>
-          </div>
-        </section>
-      </div>
-    </section>
-
-    <!-- ============================ STUDIO CREATION ============================ -->
-    <section class="screen" id="screen-creation" aria-labelledby="creation-title">
-      <header class="focusbar prof-bar">
-        <button class="icon-btn" data-go="library" aria-label="Retour à la bibliothèque"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
-        <div class="focusbar-title">
-          <p class="crumb">HG-EMC SANCHEZ / Studio</p>
-          <h1 id="creation-title">Création d’expériences</h1>
-        </div>
-        <span class="badge badge-terre">Professeur</span>
-      </header>
-      <div id="studio-root"></div>
-    </section>
-
-    <section class="screen" id="screen-experience" aria-labelledby="experience-title">
-      <h1 id="experience-title" class="sr-only">Expérience</h1>
-      <div id="experience-root"></div>
     </section>
 
     <!-- ============================ OUTILS ============================ -->
@@ -724,16 +641,14 @@
 
 <script src="vendor/qrcode.min.js?v=20261221b"></script>
 <script src="vendor/mqtt.min.js?v=20261221b"></script>
-<script src="clio-auth.js?v=20261221b"></script>
 <script src="live.js?v=20261221b"></script>
 <script src="data.js?v=20261221b"></script>
 <script src="slides.js?v=20261221b"></script>
 <script src="editor.js?v=20261221b"></script>
 <script src="correction.js?v=20261221b"></script>
-<script src="messages.js?v=20261221b"></script>
-<script src="studio.js?v=20261221b"></script>
 <script src="world.js?v=20261221b"></script>
 <script src="app.js?v=20261221b"></script>
-<script src="tools.js?v=20261221boulette"></script>
+<script src="tools.js?v=20261221b"></script>
+<script src="clio-nouveau-lien.js"></script>
 </body>
 </html>

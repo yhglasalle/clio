@@ -230,8 +230,8 @@
     questions: 30,
     acts: 5,
     description: "Le professeur Désiré a disparu. Les élèves remontent sa piste du Caire à Gizeh, lisent les documents, résolvent les énigmes et répondent sur leur copie. Un projet d'enquête interactif pour entrer dans l'Antiquité égyptienne.",
-    url: 'https://yhglasalle.github.io/mystere-en-egypte/',
-    teacherUrl: 'https://yhglasalle.github.io/mystere-en-egypte/prof.html',
+    url: 'https://louskyfly.github.io/mystere-en-egypte/',
+    teacherUrl: 'https://louskyfly.github.io/mystere-en-egypte/prof.html',
     cover: 'projects/mystere-en-egypte.png',
     tags: ['Enquête', 'Antiquité', 'Égypte', 'Documents'],
     credit: 'D’après l’enquête de Julien Ferrand (2018) · adaptation 2026',
@@ -255,9 +255,9 @@
     questions: 19,
     acts: 6,
     description: "Un voyage en Grèce tourne à l'enquête : M. Bérard, le proviseur, a disparu. Les élèves suivent sa piste de Patras à Delphes, Athènes et au cap Sounion, lisent les documents, résolvent les énigmes et valident leurs réponses dans l'application. Un carnet imprimable permet de corriger la copie.",
-    url: 'https://yhglasalle.github.io/enquete-cites-grecques/',
-    teacherUrl: 'https://yhglasalle.github.io/enquete-cites-grecques/prof.html',
-    answerKeyUrl: 'https://yhglasalle.github.io/enquete-cites-grecques/prof.html',
+    url: 'https://louskyfly.github.io/enquete-cites-grecques/',
+    teacherUrl: 'https://louskyfly.github.io/enquete-cites-grecques/prof.html',
+    answerKeyUrl: 'https://louskyfly.github.io/enquete-cites-grecques/prof.html',
     cover: 'projects/cites-grecques.png',
     tags: ['Jeu de piste', 'Grèce antique', 'Cité', 'Mythologie', 'Photos', 'Cartes'],
     credit: 'D’après l’enquête de Yannick Sanchez (2019, rév. 2026) · photos Wikimedia Commons · cartes OSM',
@@ -282,13 +282,14 @@
     questions: 12,
     acts: 1,
     description: "Quatre dossiers documentaires, une boîte à outils des mécanismes, un tri comparatif, une carte mentale sourcée et une conclusion. Les binômes envoient leur copie au professeur depuis l'application, qui la corrige avec barème et points.",
-    url: 'https://yhglasalle.github.io/enquete-regimes-totalitaires/',
-    teacherUrl: 'https://yhglasalle.github.io/enquete-regimes-totalitaires/',
+    url: 'https://louskyfly.github.io/enquete-regimes-totalitaires/',
+    teacherUrl: 'https://louskyfly.github.io/enquete-regimes-totalitaires/',
+    editUrl: 'https://louskyfly.github.io/enquete-regimes-totalitaires/?edit=1',
     session: true,
     copies: {
       kind: 'regimes',
       root: 'enquete-regimes-totalitaires',
-      base: 'https://yhglasalle.github.io/enquete-regimes-totalitaires/',
+      base: 'https://louskyfly.github.io/enquete-regimes-totalitaires/',
       textsTopic: 'enquete-regimes/texts/v1'
     },
     cover: 'projects/enquete-regimes.jpg',
@@ -298,7 +299,7 @@
       { title: 'Briefing', detail: 'Mission et consignes' },
       { title: 'Enquête', detail: 'Quatre dossiers, douze questions' },
       { title: 'Mécanismes', detail: 'Six affirmations à attribuer' },
-      { title: 'Comparer', detail: 'Dix-huit éléments à trier' },
+      { title: 'Comparer', detail: 'Douze éléments à trier' },
       { title: 'Carte', detail: 'Carte mentale sourcée' },
       { title: 'Envoi', detail: 'Copie transmise au professeur' }
     ]
@@ -322,6 +323,27 @@
       { title: 'I · Busan', detail: 'Un littoral portuaire densément aménagé' },
       { title: 'II · L’île Maurice', detail: 'Un littoral touristique entre attraits et tensions' },
       { title: 'III · Le monde', detail: 'Les littoraux dans le monde' }
+    ]
+  }, {
+    id: 'proj_asterix',
+    inAppEditor: true,
+    title: 'Parc Astérix : deux activités et un débat',
+    subtitle: 'Directeur du parc, enquête sur le territoire et débat',
+    subject: 'geo',
+    level: '3e',
+    duration: 90,
+    questions: 9,
+    acts: 3,
+    description: "Un espace productif de services étudié à partir du Parc Astérix. En 30 minutes, une moitié de classe dirige le parc (documents, choix d’investissement, événement surprise) pendant que l’autre enquête sur le territoire (carte interactive, chiffres, acteurs). Suivent 30 minutes de correction et 30 minutes de débat avec six rôles et un vote de la classe.",
+    url: 'projects/parc-asterix/',
+    teacherUrl: 'projects/parc-asterix/prof.html',
+    cover: 'projects/parc-asterix.svg',
+    tags: ['Étude de cas', 'Espace productif', 'Tourisme', 'Carte interactive', 'Débat', 'Parc Astérix'],
+    credit: 'D’après l’étude de cas du manuel (2016) · données Parc Astérix 2023-2025 · activité 2026',
+    phases: [
+      { title: 'Activité A · Directeur du parc', detail: 'Documents, investissement, événement surprise, bilan' },
+      { title: 'Activité B · Enquête sur le territoire', detail: 'Carte interactive, chiffres, classement, acteurs' },
+      { title: 'Débat · Agrandir le parc ?', detail: 'Six rôles, 5 min de préparation, vote de la classe' }
     ]
   }, {
     id: 'proj_monument',
@@ -529,32 +551,6 @@
   }
   const canStore = hasStorage();
 
-  /* Séance relue ou importée : structure nettoyée et bornée, pour qu'un
-     fichier ou lien piégé ne casse pas l'affichage ni le stockage. */
-  function cleanDeep(v, depth) {
-    if (typeof v === 'string') return v.slice(0, 20000);
-    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
-    if (typeof v === 'boolean' || v === null) return v;
-    if (depth > 8 || typeof v !== 'object') return null;
-    if (Array.isArray(v)) return v.slice(0, 200).map((x) => cleanDeep(x, depth + 1));
-    const out = {};
-    Object.entries(v).slice(0, 100).forEach(([k, val]) => {
-      if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
-      out[k.slice(0, 100)] = cleanDeep(val, depth + 1);
-    });
-    return out;
-  }
-  function cleanSession(session) {
-    if (!session || typeof session !== 'object' || Array.isArray(session)) return null;
-    if (!Array.isArray(session.pages) || session.pages.length > 100) return null;
-    if (!session.pages.every((pg) => pg && typeof pg === 'object' && !Array.isArray(pg))) return null;
-    const clean = cleanDeep(session, 0);
-    if (!clean || !Array.isArray(clean.pages)) return null;
-    if (typeof clean.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(clean.id)) clean.id = uid('s');
-    if (typeof clean.title !== 'string') clean.title = 'Séance';
-    return clean;
-  }
-
   function loadSessions() {
     if (memory) return clone(memory);
     if (!canStore) { memory = [seedSession()]; return clone(memory); }
@@ -565,11 +561,9 @@
         localStorage.setItem(KEY, JSON.stringify(seed));
         return seed;
       }
-      if (raw.length > 2000000) return [seedSession()];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed) || !parsed.length) return [seedSession()];
-      const clean = parsed.slice(0, 100).map(cleanSession).filter(Boolean);
-      return clean.length ? clean : [seedSession()];
+      return parsed;
     } catch (e) {
       return [seedSession()];
     }
@@ -595,14 +589,12 @@
 
   function decodeSession(str) {
     try {
-      if (typeof str !== 'string' || str.length > 1500000) return null;
       const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
       const bin = atob(b64);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      if (bytes.length > 1000000) return null;
-      const session = cleanSession(JSON.parse(new TextDecoder().decode(bytes)));
-      if (!session) return null;
+      const session = JSON.parse(new TextDecoder().decode(bytes));
+      if (!session || !Array.isArray(session.pages)) return null;
       session.id = uid('s');
       session.updatedAt = now();
       return session;

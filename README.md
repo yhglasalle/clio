@@ -16,7 +16,7 @@ npx serve .
 | `#/editor` | Éditeur de la séance courante |
 | `#/viewer/0…n` | Mode séance |
 | `#/partage/<données>` | Import d'une séance partagée, puis lecture |
-| `#/prof` | Panneau d'accès professeur (code professeur) |
+| `#/prof` | Panneau d'accès professeur (code 2026) |
 | `#/join/<code>` | Séance publiée par QR |
 
 ## Séances et projets
@@ -62,10 +62,10 @@ Les schémas de formulaire sont dans `data.js` (`SCHEMAS`), le rendu dans `slide
 - `live.js` gère la porte d'accès, la publication de séance et les QR.
 - Broker : `wss://broker.emqx.io:8081/mqtt` (public, messages retenus).
 - Sujet du verrou : `kleo/live/7d3f9a1c/gate` ; séances : `kleo/live/7d3f9a1c/session/<code>`.
-- Code professeur : jamais écrit en clair ; seule son empreinte SHA-256 est dans `clio-auth.js` (vérification + blocage progressif + session expirante).
+- Code professeur : `2026` (`TEACHER_CODE` dans `live.js`).
 - Publier une séance depuis `#/prof` crée un code à 5 caractères et un QR vers `#/join/<code>`.
 - Le verrou est global : fermé, tous les élèves voient « Séance fermée ».
-- Ce n'est pas une sécurité forte : les sujets sont dans le client et le broker est public, donc un élève déterminé peut publier de faux messages ; les garde-fous (validation, listes blanches) limitent les dégâts. Ne pas y publier de données personnelles.
+- Ce n'est pas une sécurité forte : le code et les sujets sont dans le client, et le broker est public. Ne pas y publier de données personnelles.
 - `vendor/mqtt.min.js` (MQTT.js, MIT) et `vendor/qrcode.min.js` (qrcodejs, MIT).
 
 ## Tests manuels utiles

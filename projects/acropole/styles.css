@@ -284,3 +284,77 @@ body.is-ar #scene { background: transparent; }
   .chips { top: auto; bottom: 64px; left: 10px; right: 10px; max-width: none; }
   .card { bottom: 118px; max-height: 42vh; }
 }
+
+
+/* ---------- mode photo (images réelles) ---------- */
+body.mode-photo #scene, body.mode-photo #labels, body.mode-photo #overlays, body.mode-photo .chips { display: none !important; }
+body.mode-3d #photoStage { display: none !important; }
+#photoStage {
+  position: fixed; inset: 0; z-index: 5;
+  overflow: hidden; touch-action: none; cursor: grab;
+  background: #0b1417;
+}
+#photoStage:active { cursor: grabbing; }
+#photoViewport {
+  position: absolute; inset: 0; transform-origin: 50% 50%;
+  transition: transform .12s ease-out; will-change: transform;
+}
+#photoImg { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; pointer-events: none; }
+#photoHotspots { position: absolute; inset: 0; pointer-events: none; }
+.photo-hot {
+  position: absolute; transform: translate(-50%, -50%);
+  display: flex; align-items: center; gap: 7px;
+  border: 0; background: none; color: #fff; font: inherit; font-size: 12px; font-weight: 600;
+  padding: 0; cursor: pointer; pointer-events: auto; white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0,0,0,.8);
+}
+.photo-hot .pin {
+  width: 13px; height: 13px; border-radius: 50%;
+  background: #e2b45c; border: 2px solid #fff;
+  box-shadow: 0 0 0 6px rgba(226,180,92,.25), 0 4px 12px rgba(0,0,0,.55);
+  transition: transform .2s;
+}
+.photo-hot:hover .pin { transform: scale(1.3); }
+.photo-hot .name {
+  padding: 5px 10px; border-radius: 999px;
+  background: rgba(9,18,18,.74); border: 1px solid rgba(226,180,92,.35);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+
+/* comparaison avant / après */
+#compare {
+  position: absolute; inset: 0; z-index: 4; overflow: hidden; touch-action: pan-y;
+}
+#compare[hidden] { display: none; }
+#compareBefore, #compareAfterImg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; user-select: none; }
+#compareAfter { position: absolute; top: 0; left: 0; height: 100%; width: 50%; overflow: hidden; }
+#compareLine {
+  position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px;
+  background: rgba(255,255,255,.92); box-shadow: 0 0 18px rgba(0,0,0,.6); pointer-events: none;
+}
+#compareRange {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; z-index: 6;
+}
+.cmp-label {
+  position: absolute; top: 62px; z-index: 5; pointer-events: none;
+  padding: 6px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  background: rgba(9,18,18,.78); color: #fff; border: 1px solid rgba(226,180,92,.35);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  transition: opacity .2s;
+}
+.cmp-left { left: 16px; }
+.cmp-right { right: 16px; }
+.era-compare {
+  flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--line); background: transparent; color: var(--ink);
+  font-size: 15px; cursor: pointer;
+}
+.era-compare[aria-pressed="true"] { background: var(--gold); color: #1b1205; border-color: var(--gold); }
+
+/* en mode photo, le bouton d'époque et la note restent lisibles sur la photo */
+body.mode-photo .era-note { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.9); }
+body.mode-photo .btn { background: rgba(9,18,18,.66); }
+body.mode-photo .card { bottom: 86px; }
+@media (max-width: 760px) {
+  body.mode-photo .card { bottom: 118px; }
+}

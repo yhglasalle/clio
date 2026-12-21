@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fiches rôles à imprimer — Débat Parc Astérix | Clio</title>
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="parc.css?v=20261221a">
+  <style>
+    .roles-page { max-width: 1100px; margin: 0 auto; padding: 26px 22px 40px; }
+    .roles-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .roles-head h1 { font-family: var(--font-display); font-size: clamp(28px, 4vw, 40px); font-weight: 600; letter-spacing: -.02em; }
+    .roles-head p { color: var(--muted); font-size: 13.5px; margin-top: 5px; max-width: 70ch; }
+    .roles-print-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .print-role { border-top: 7px solid var(--tone); display: flex; flex-direction: column; gap: 10px; break-inside: avoid; }
+    .print-role .pr-head { display: flex; align-items: center; gap: 11px; }
+    .print-role .pr-mono { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: var(--tone); color: #fff; font-family: var(--font-display); font-size: 24px; font-weight: 600; }
+    .print-role h2 { font-family: var(--font-display); font-size: 25px; font-weight: 600; line-height: 1.05; }
+    .print-role .pr-stance { display: inline-flex; margin-top: 3px; padding: 3px 8px; border-radius: 999px; background: var(--paper); font-size: 10.5px; font-weight: 800; color: var(--ink-2); }
+    .print-role .pr-doc { font-size: 14.5px; line-height: 1.62; color: var(--ink-2); }
+    .print-role .pr-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .print-role .pr-fig { background: var(--paper); border-radius: 11px; padding: 8px 9px; }
+    .print-role .pr-fig strong { display: block; font-family: var(--font-display); font-size: 21px; line-height: 1; color: var(--tone); }
+    .print-role .pr-fig span { display: block; font-size: 9.5px; line-height: 1.3; color: var(--muted); font-weight: 600; margin-top: 3px; }
+    .print-role .pr-source { font-size: 10px; color: var(--muted); line-height: 1.4; margin-top: auto; padding-top: 6px; border-top: 1px dashed var(--line-strong); }
+    .print-role .pr-lines { margin-top: 2px; display: flex; flex-direction: column; gap: 7px; }
+    .print-role .pr-line { display: flex; gap: 7px; font-size: 11.5px; color: var(--muted); }
+    .print-role .pr-line i { flex: 0 0 auto; width: 12px; height: 12px; border: 1.5px solid var(--line-strong); border-radius: 3px; display: inline-block; margin-top: 1px; }
+    @media (max-width: 760px) { .roles-print-grid { grid-template-columns: 1fr; } }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      .roles-page { padding: 0; max-width: none; }
+      .roles-head .btn { display: none !important; }
+      .roles-head { margin-bottom: 12px; }
+      .roles-print-grid { gap: 10px; }
+      .print-role { padding: 13px 14px; border-radius: 14px; }
+      .print-role .pr-doc { font-size: 10.5pt; line-height: 1.45; }
+      .print-role h2 { font-size: 19pt; }
+      .print-role .pr-fig strong { font-size: 16pt; }
+      .print-role .pr-lines { display: none; }
+      .print-role .pr-source { font-size: 8pt; }
+    }
+  </style>
+</head>
+<body>
+  <main class="roles-page">
+    <header class="roles-head">
+      <div>
+        <p class="kicker" style="color:var(--terracotta-dark)">Débat · Parc Astérix</p>
+        <h1>Faut-il continuer à agrandir le parc ?</h1>
+        <p>Six fiches rôles à découper ou à distribuer. Chaque rôle reçoit un document court et trois chiffres à utiliser pendant le débat. Les fiches sont imprimables en PDF.</p>
+      </div>
+      <button type="button" class="btn btn-primary no-print" onclick="window.print()">Imprimer / PDF</button>
+    </header>
+    <div class="roles-print-grid" id="roles-print-grid"></div>
+    <p class="muted" style="font-size:11px;margin-top:16px">Sources : manuel d’histoire-géographie, éd. 2016, étude de cas p. 238-239 ; Parc Astérix, données 2023-2025 ; Compagnie des Alpes / Parc Astérix, plan d’investissement 2025-2030. Activité éditée en décembre 2026 · Clio.</p>
+  </main>
+  <script src="commun.js?v=20261221a"></script>
+  <script src="data.js?v=20261221a"></script>
+  <script>
+    (function () {
+      'use strict';
+      var esc = window.ParcUtils.esc;
+      var roles = window.ParcData.roles;
+      document.getElementById('roles-print-grid').innerHTML = roles.map(function (r) {
+        return '<article class="card print-role tone-' + r.tone + '">' +
+          '<div class="pr-head"><span class="pr-mono" aria-hidden="true">' + esc(r.initials) + '</span><div><h2>' + esc(r.name) + '</h2><span class="pr-stance">' + esc(r.stance) + '</span></div></div>' +
+          '<p class="pr-doc">' + esc(r.doc) + '</p>' +
+          '<div class="pr-figs">' + r.figures.map(function (f) { return '<div class="pr-fig"><strong>' + esc(f.value) + '</strong><span>' + esc(f.label) + '</span></div>'; }).join('') + '</div>' +
+          '<div class="pr-lines"><div class="pr-line"><i></i><span>Mon argument principal : …</span></div><div class="pr-line"><i></i><span>Le chiffre que je vais citer : …</span></div><div class="pr-line"><i></i><span>Ma question à un autre rôle : …</span></div></div>' +
+          '<p class="pr-source"><strong>Source :</strong> ' + esc(r.source) + '</p>' +
+          '</article>';
+      }).join('');
+    })();
+  </script>
+</body>
+</html>

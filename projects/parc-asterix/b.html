@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Activité B — Enquête sur le territoire | Clio</title>
+  <meta name="description" content="Activité B : carte interactive, chiffres et acteurs pour comprendre pourquoi le Parc Astérix s'est développé à Plailly, dans l'Oise.">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="parc.css?v=20261221a">
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="index.html" aria-label="Parc Astérix, accueil des activités">
+        <span class="brand-mark" aria-hidden="true">B</span>
+        <span class="brand-copy"><strong>Parc Astérix</strong><small>Clio · Géographie 3e</small></span>
+      </a>
+      <span class="topbar-spacer"></span>
+      <nav class="topbar-links" aria-label="Navigation des activités">
+        <a class="top-link" href="index.html">Accueil</a>
+        <a class="top-link" href="a.html">Activité A</a>
+        <a class="top-link is-current" href="b.html" aria-current="page">Activité B</a>
+        <a class="top-link" href="debat.html">Débat</a>
+        <span class="top-pill">30 min</span>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenu" class="wrap">
+    <section class="hero hero-compact" id="mission" aria-labelledby="titre-b">
+      <div class="hero-inner">
+        <div>
+          <p class="kicker">Activité B · Enquête sur le territoire</p>
+          <h1 id="titre-b">Pourquoi le parc, <em>ici</em> ?</h1>
+          <p class="lede">Pourquoi le Parc Astérix, installé dans la campagne de l’Oise, à Plailly, attire-t-il près de <strong>3 millions de visiteurs</strong> ? Mène l’enquête sur la carte, les chiffres et les acteurs.</p>
+          <div class="hero-meta">
+            <span class="hero-pill">30 minutes maximum</span>
+            <span class="hero-pill">Carte interactive</span>
+            <span class="hero-pill">Chiffres 2016 → 2025</span>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <svg viewBox="0 0 360 300" role="presentation">
+            <circle cx="180" cy="150" r="125" fill="rgba(255,248,232,.08)" stroke="rgba(255,248,232,.2)" stroke-width="1.5"/>
+            <path d="M70 80 L180 48 L292 82 L280 202 L176 250 L62 206 Z" fill="rgba(255,248,232,.11)" stroke="#F3C76B" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M68 150 C120 130 160 175 220 152 C250 140 268 126 288 130" fill="none" stroke="#8FBFD2" stroke-width="7" stroke-linecap="round"/>
+            <path d="M150 70 C160 120 150 170 178 236" fill="none" stroke="rgba(255,248,232,.5)" stroke-width="4" stroke-dasharray="3 8" stroke-linecap="round"/>
+            <path d="M180 108 c-18 0 -31 14 -31 31 c0 24 31 51 31 51 s31 -27 31 -51 c0 -17 -13 -31 -31 -31z" fill="#CF6028"/>
+            <circle cx="180" cy="139" r="11" fill="#FFF8E8"/>
+            <circle cx="182" cy="141" r="5" fill="#173F35"/>
+            <g fill="#F3C76B"><circle cx="94" cy="96" r="5"/><circle cx="264" cy="190" r="6"/><circle cx="118" cy="200" r="4"/></g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <nav class="phase-rail" aria-label="Étapes de l'activité B">
+      <a class="rail-step is-current" href="#mission" data-rail="mission"><b>1</b><span>Mission<small>2 min</small></span></a>
+      <a class="rail-step" href="#carte" data-rail="carte"><b>2</b><span>Carte interactive<small>10 min</small></span></a>
+      <a class="rail-step" href="#chiffres" data-rail="chiffres"><b>3</b><span>Enquête chiffres<small>10 min</small></span></a>
+      <a class="rail-step" href="#acteurs" data-rail="acteurs"><b>4</b><span>Acteurs<small>4 min</small></span></a>
+      <a class="rail-step" href="#conclusion" data-rail="conclusion"><b>5</b><span>Conclusion<small>4 min</small></span></a>
+    </nav>
+
+    <section class="section" id="carte" aria-labelledby="titre-carte">
+      <div class="section-head">
+        <div>
+          <div class="step-title"><span class="step-num">2</span><h2 id="titre-carte">La carte : pourquoi ici ?</h2><span class="time-chip">10 min</span></div>
+          <p class="sub">Place les 5 repères sur la carte simplifiée, puis affiche les flux de visiteurs. La correction est automatique, avec une tolérance autour de chaque lieu.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-map">Réinitialiser la carte</button>
+      </div>
+
+      <div class="map-layout">
+        <div class="card map-card">
+          <div class="map-toolbar">
+            <div>
+              <h3 style="font-family:var(--font-display);font-size:21px;font-weight:600">Île-de-France et sud de l’Oise</h3>
+              <p class="muted" style="font-size:12px;margin-top:2px">Carte schématique simplifiée, sans échelle. Choisis une étiquette, puis clique sur la carte.</p>
+            </div>
+            <span class="map-score" id="map-score">0 / 5 placés</span>
+          </div>
+          <div class="map-frame">
+            <svg id="map" class="map-svg" viewBox="0 0 1000 760" role="application" aria-label="Carte simplifiée de l'Île-de-France et du sud de l'Oise">
+              <defs>
+                <pattern id="map-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+                  <circle cx="2" cy="2" r="1.1" fill="rgba(29,42,34,.08)"/>
+                </pattern>
+                <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1F7A68"/></marker>
+                <marker id="arrow-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#C58B20"/></marker>
+                <marker id="arrow-plum" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8A4D6E"/></marker>
+              </defs>
+              <rect x="0" y="0" width="1000" height="760" class="map-idf"/>
+              <path class="map-oise" d="M0 0 H1000 V350 C920 336 840 344 730 332 C600 318 520 344 390 350 C250 356 140 330 0 318 Z"/>
+              <rect x="0" y="0" width="1000" height="760" fill="url(#map-dots)" pointer-events="none"/>
+
+              <!-- Fleuve et rivière -->
+              <path class="map-water" d="M620 760 C610 690 560 660 500 640 C440 622 390 620 346 605 C300 590 250 570 235 530 C222 494 245 470 210 430 C180 395 130 385 90 330 C70 300 55 260 45 215" pointer-events="none"/>
+              <path class="map-water-thin" d="M1000 520 C900 530 840 560 780 585 C700 620 640 600 560 590 C520 585 490 610 500 640" pointer-events="none"/>
+              <text x="205" y="562" class="map-water-label" transform="rotate(-22 205 562)">Seine</text>
+              <text x="812" y="556" class="map-water-label" transform="rotate(-18 812 556)">Marne</text>
+
+              <!-- Limite de région -->
+              <path class="map-border" d="M0 318 C140 330 250 356 390 350 C520 344 600 318 730 332 C840 344 920 336 1000 350" pointer-events="none"/>
+
+              <!-- Réseau routier anonyme -->
+              <path id="a1-geom" class="map-road" d="M330 560 C350 520 390 470 430 425 C455 398 472 380 482 350 C495 315 512 275 525 225 C538 175 550 120 565 30"/>
+              <path class="map-road is-secondary" d="M360 590 C430 575 520 565 620 575 C690 582 750 590 820 600 C880 608 940 615 1000 625"/>
+              <path class="map-road is-secondary" d="M355 585 C450 560 520 535 590 500 C660 465 730 420 800 360 C860 310 920 260 1000 200"/>
+              <path class="map-road is-secondary" d="M220 500 C190 440 150 380 120 310 C100 260 80 200 60 130"/>
+              <path class="map-road is-secondary" d="M0 220 C120 230 240 240 380 235 C500 230 620 220 760 205 C860 195 940 185 1000 180"/>
+              <path class="map-road is-secondary" d="M455 405 C480 390 500 392 519 406 C545 425 555 470 575 510 C585 535 600 555 625 572"/>
+
+              <!-- Noms de régions et de départements -->
+              <text x="128" y="88" class="map-region">OISE</text>
+              <text x="128" y="112" class="map-region-sub">Hauts-de-France</text>
+              <text x="640" y="716" text-anchor="middle" class="map-region">ÎLE-DE-FRANCE</text>
+              <text x="640" y="736" text-anchor="middle" class="map-region-sub">région parisienne</text>
+              <text x="160" y="476" text-anchor="middle" class="map-dept">Val-d’Oise</text>
+              <text x="452" y="500" text-anchor="middle" class="map-dept">Seine-Saint-Denis</text>
+              <text x="798" y="500" text-anchor="middle" class="map-dept">Seine-et-Marne</text>
+              <text x="150" y="648" text-anchor="middle" class="map-dept">Yvelines</text>
+
+              <!-- Rose des vents -->
+              <g transform="translate(932 64)" pointer-events="none">
+                <circle r="24" fill="rgba(255,253,247,.72)" stroke="rgba(29,42,34,.22)" stroke-width="1.5"/>
+                <path d="M0 -16 L6 4 L0 0 L-6 4 Z" fill="#CF6028"/>
+                <path d="M0 16 L5 2 L0 6 L-5 2 Z" fill="#1D2A22" opacity=".55"/>
+                <text x="0" y="-29" text-anchor="middle" style="font-size:11px;font-weight:800;fill:#3D4A40">N</text>
+              </g>
+
+              <g id="map-flows" pointer-events="none"></g>
+              <g id="map-placed" pointer-events="none"></g>
+              <rect id="map-hit" class="map-hit" x="0" y="0" width="1000" height="760"></rect>
+            </svg>
+          </div>
+          <div id="map-feedback" class="map-feedback" aria-live="polite">Choisis une étiquette dans la liste, puis clique sur la carte.</div>
+        </div>
+
+        <aside class="map-side">
+          <div class="card">
+            <h3 style="font-family:var(--font-display);font-size:21px;font-weight:600">Étiquettes à placer</h3>
+            <p class="muted" style="font-size:12.5px;margin:3px 0 11px">Sélectionne une étiquette, puis clique sur la carte.</p>
+            <div class="palette" id="palette"></div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-family:var(--font-display);font-size:21px;font-weight:600">Flux de visiteurs</h3>
+            <p class="muted" style="font-size:12.5px;margin:3px 0 10px" id="flows-help">Place d’abord les 5 repères pour débloquer les flux.</p>
+            <div class="flows" id="flows"></div>
+            <p class="muted" style="font-size:10.5px;line-height:1.45;margin-top:9px">Flux schématiques : ils représentent des hypothèses d’organisation de l’espace, pas des parts réelles de visiteurs.</p>
+          </div>
+
+          <div class="card map-legend">
+            <h4>Repères de la carte</h4>
+            <div class="legend-row"><span class="legend-swatch is-blue"></span> Fleuve et rivière</div>
+            <div class="legend-row"><span class="legend-swatch" style="border-top-color:#B9A788"></span> Réseau routier (non nommé)</div>
+            <div class="legend-row"><span class="legend-dot" style="background:#A99168"></span> Limite Oise / Île-de-France</div>
+            <p class="muted" style="font-size:10.5px;line-height:1.45;margin-top:8px">Fond de carte schématique dessiné pour l’activité. Les positions des lieux sont simplifiées.</p>
+          </div>
+        </aside>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <div class="row between" style="margin-bottom:12px">
+          <div><h3 style="font-family:var(--font-display);font-size:24px;font-weight:600">Trois questions sur la localisation</h3><p class="muted" style="font-size:13px;margin-top:3px">Utilise la carte et les documents pour répondre.</p></div>
+          <span class="tag is-gold">Correction automatique</span>
+        </div>
+        <div class="qcm-list" id="map-qcm-list"></div>
+        <div class="row" style="margin-top:15px">
+          <button type="button" class="btn btn-dark" id="btn-check-map-qcm">Vérifier mes réponses</button>
+          <span class="muted" style="font-size:12.5px">Tu peux modifier tes réponses et revérifier.</span>
+        </div>
+        <div id="map-quiz-result" hidden></div>
+      </div>
+    </section>
+
+    <section class="section" id="chiffres" aria-labelledby="titre-chiffres">
+      <div class="section-head">
+        <div>
+          <div class="step-title"><span class="step-num">3</span><h2 id="titre-chiffres">Enquête de chiffres</h2><span class="time-chip">10 min</span></div>
+          <p class="sub">Lis les graphiques, calcule quelques évolutions, puis classe les causes de la croissance.</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <article class="card chart-card">
+          <h3>Visiteurs</h3>
+          <p class="chart-sub">En millions de visiteurs</p>
+          <div class="chart-wrap" id="chart-visitors"></div>
+          <p class="chart-foot"><strong>Sources :</strong> manuel 2016 ; Parc Astérix, fréquentation 2024 et bilan 2025.</p>
+        </article>
+        <article class="card chart-card">
+          <h3>Emplois</h3>
+          <p class="chart-sub">Permanents et saisonniers</p>
+          <div class="chart-wrap" id="chart-jobs"></div>
+          <div class="chart-legend">
+            <span><i style="background:#E8C98F"></i>Permanents 2016</span><span><i style="background:#CF6028"></i>Permanents 2025</span>
+            <span><i style="background:#B9D4DF"></i>Saisonniers 2016</span><span><i style="background:#2C6D8C"></i>Saisonniers 2025</span>
+          </div>
+          <p class="chart-foot"><strong>Sources :</strong> manuel 2016 (200 permanents, 1 000 saisonniers) ; Parc Astérix, bilan 2025 (430 permanents, 2 500 saisonniers).</p>
+        </article>
+        <article class="card chart-card">
+          <h3>Jours d’ouverture</h3>
+          <p class="chart-sub">En jours par an</p>
+          <div class="chart-wrap" id="chart-days"></div>
+          <div class="chart-legend"><span><i style="background:#1F5A4A"></i>2025</span><span><i style="background:#E2A63A"></i>Objectif</span></div>
+          <p class="chart-foot"><strong>Sources :</strong> Parc Astérix, bilan 2025 et plan d’investissement 2025-2030. La valeur 2016 n’est pas fournie.</p>
+        </article>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <div class="row between" style="margin-bottom:12px">
+          <div><h3 style="font-family:var(--font-display);font-size:24px;font-weight:600">À toi de calculer</h3><p class="muted" style="font-size:13px;margin-top:3px">Écris tes réponses, puis vérifie-les.</p></div>
+          <span class="tag is-gold">Correction automatique</span>
+        </div>
+        <div class="calc-grid">
+          <div class="calc-item" data-calc="visitors">
+            <label for="calc-visitors">De combien de visiteurs le parc a-t-il progressé entre 2016 et 2025 ?</label>
+            <span class="calc-hint">2,95 − 1,7 = …</span>
+            <div class="calc-row"><input class="calc-input" id="calc-visitors" inputmode="decimal" autocomplete="off" placeholder="…"><span class="calc-unit">million(s)</span></div>
+            <div class="calc-feedback" hidden></div>
+          </div>
+          <div class="calc-item" data-calc="perm">
+            <label for="calc-perm">Combien de salariés permanents en plus entre 2016 et 2025 ?</label>
+            <span class="calc-hint">430 − 200 = …</span>
+            <div class="calc-row"><input class="calc-input" id="calc-perm" inputmode="numeric" autocomplete="off" placeholder="…"><span class="calc-unit">permanents</span></div>
+            <div class="calc-feedback" hidden></div>
+          </div>
+          <div class="calc-item" data-calc="days">
+            <label for="calc-days">Combien de jours d’ouverture faut-il gagner pour atteindre l’objectif ?</label>
+            <span class="calc-hint">270 − 208 = …</span>
+            <div class="calc-row"><input class="calc-input" id="calc-days" inputmode="numeric" autocomplete="off" placeholder="…"><span class="calc-unit">jours</span></div>
+            <div class="calc-feedback" hidden></div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button type="button" class="btn btn-dark" id="btn-check-calc">Vérifier mes calculs</button>
+          <span class="muted" style="font-size:12.5px">Tu peux corriger et revérifier.</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px" id="classement">
+        <div class="row between" style="margin-bottom:8px">
+          <div><h3 style="font-family:var(--font-display);font-size:24px;font-weight:600">Classer les causes de la croissance</h3><p class="muted" style="font-size:13px;margin-top:3px">Clique les causes dans l’ordre, de la plus importante (1) à la moins importante (5). Explique ensuite ton 1<sup>er</sup> choix.</p></div>
+          <span class="tag is-gold">Tri corrigé automatiquement</span>
+        </div>
+        <div class="rank-layout">
+          <div>
+            <p class="rank-sub">Causes à classer</p>
+            <div class="rank-pool" id="rank-pool"></div>
+          </div>
+          <div>
+            <p class="rank-sub">Ton classement</p>
+            <div class="rank-order" id="rank-order"></div>
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <p style="font-size:13.5px;font-weight:800">Pourquoi ce 1<sup>er</sup> choix ?</p>
+          <div class="justif-list" id="justif-list"></div>
+        </div>
+        <div class="row" style="margin-top:13px">
+          <button type="button" class="btn btn-dark" id="btn-check-rank">Valider mon classement</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-rank">Recommencer</button>
+        </div>
+        <div id="rank-feedback" class="rank-feedback" hidden></div>
+      </div>
+    </section>
+
+    <section class="section" id="acteurs" aria-labelledby="titre-acteurs">
+      <div class="section-head">
+        <div>
+          <div class="step-title"><span class="step-num">4</span><h2 id="titre-acteurs">Qui fait vivre le territoire ?</h2><span class="time-chip">4 min</span></div>
+          <p class="sub">Associe chaque acteur à son rôle. Clique un acteur, puis le rôle qui lui correspond.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="match-layout">
+          <div class="match-col">
+            <p class="match-col-title">Acteurs</p>
+            <div id="actors"></div>
+          </div>
+          <div class="match-col">
+            <p class="match-col-title">Rôles</p>
+            <div id="roles"></div>
+          </div>
+        </div>
+        <div class="match-status">
+          <span class="match-count" id="match-count">0 / 6 associations</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-match">Recommencer</button>
+        </div>
+        <div class="match-feedback" id="match-feedback" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="section" id="conclusion" aria-labelledby="titre-conclusion">
+      <div class="section-head">
+        <div>
+          <div class="step-title"><span class="step-num">5</span><h2 id="titre-conclusion">Ta conclusion</h2><span class="time-chip">4 min</span></div>
+          <p class="sub">Réponds à la question clé en réutilisant au moins 3 chiffres de l’enquête.</p>
+        </div>
+      </div>
+      <div class="card writing-card">
+        <p class="writing-prompt">« Comment expliquer l’essor de ce parc d’attractions touristique ? »</p>
+        <p class="writing-help">Montre que le parc bénéficie d’une bonne localisation, qu’il investit et innove, et que cette croissance a des effets sur le territoire.</p>
+        <textarea class="writing-area" id="conclusion-text" aria-label="Réponse à la question clé" placeholder="Le Parc Astérix s’est développé à Plailly car…"></textarea>
+        <div class="figure-counter" id="figure-counter" aria-live="polite"></div>
+        <div class="writing-foot">
+          <div class="row">
+            <button type="button" class="btn btn-primary" id="btn-save-conclusion">Enregistrer ma conclusion</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-print-b">Imprimer / PDF</button>
+          </div>
+          <span class="save-state" id="save-state-b">Enregistrement automatique sur cet appareil</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div><strong>Parc Astérix · Activité B — Enquête sur le territoire</strong><br>Clio · Géographie · Les espaces productifs de services · Données 2016-2025, activité éditée en décembre 2026.</div>
+      <div class="footer-links"><a href="index.html">Accueil</a><a href="a.html">Activité A</a><a href="debat.html">Débat</a><a href="prof.html">Espace professeur</a></div>
+    </div>
+  </footer>
+
+  <script src="commun.js?v=20261221a"></script>
+  <script src="b.js?v=20261221a"></script>
+</body>
+</html>

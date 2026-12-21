@@ -41,8 +41,6 @@ window.KleoCorrection = (() => {
     localGrades: {},   // copyKey -> grades en cours d'édition (prioritaires sur la base)
     pendingImport: '',
     view: 'copies',    // 'copies' | 'bareme'
-    showHidden: false, // copies masquees (anciennes) visibles ?
-    listPinned: false, // volet liste rouvert pendant une correction
     bareme: {},        // projectId -> brouillon du barème
     baremeSaving: ''
   };
@@ -57,42 +55,6 @@ window.KleoCorrection = (() => {
     const h = hiddenMap();
     keys.forEach((k) => { h[k] = Date.now(); });
     try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(h)); } catch (e) {}
-  }
-  function unhideKeys(keys) {
-    const h = hiddenMap();
-    keys.forEach((k) => { delete h[k]; });
-    try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(h)); } catch (e) {}
-  }
-  /* Copies recues avant cette date : masquees par defaut (demande du
-     16 decembre 2026, elles ne sont pas supprimees). Le bouton
-     « Afficher les copies masquees » les fait reapparaitre. */
-  const HIDE_BEFORE = Date.parse('2026-12-16T15:31:00+01:00');
-  function copyHidden(pid, code, id, payload) {
-    if (st.showHidden) return false;
-    if (isHidden(copyKey(pid, code, id))) return true;
-    const at = Date.parse(payload?.at || payload?.submittedAt || '');
-    return Number.isFinite(at) && at < HIDE_BEFORE;
-  }
-  function hiddenCount() {
-    let n = 0;
-    withCopies().forEach((p) => Object.entries(st.sessions[p.id] || {}).forEach(([code, s]) => {
-      Object.entries(s.copies || {}).forEach(([id, payload]) => {
-        const at = Date.parse(payload?.at || payload?.submittedAt || '');
-        if (isHidden(copyKey(p.id, code, id)) || (Number.isFinite(at) && at < HIDE_BEFORE)) n += 1;
-      });
-    }));
-    return n;
-  }
-  /* Volet de gauche : il glisse hors ecran quand une copie est ouverte. */
-  function syncFocus() {
-    const screen = $('#screen-correction');
-    const focus = !!(st.copyId && !st.listPinned && st.view === 'copies');
-    if (screen) screen.classList.toggle('is-corr-focus', focus);
-    const btn = $('#corr-list-toggle');
-    if (btn) {
-      btn.hidden = !st.copyId;
-      btn.textContent = focus ? '☰ Liste des copies' : 'Masquer la liste';
-    }
   }
 
   async function deleteAllCopies() {
@@ -139,21 +101,20 @@ window.KleoCorrection = (() => {
   }
 
   /* ---------------- Base ---------------- */
-  const encPath = (path) => String(path).split('/').map(encodeURIComponent).join('/');
   async function getJson(path) {
-    const r = await fetch(DB + '/' + encPath(path) + '.json', { cache: 'no-store' });
+    const r = await fetch(DB + '/' + path + '.json', { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
   async function putJson(path, value) {
-    const r = await fetch(DB + '/' + encPath(path) + '.json', {
+    const r = await fetch(DB + '/' + path + '.json', {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value)
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
   async function delJson(path) {
-    const r = await fetch(DB + '/' + encPath(path) + '.json', { method: 'DELETE' });
+    const r = await fetch(DB + '/' + path + '.json', { method: 'DELETE' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
@@ -182,7 +143,7 @@ window.KleoCorrection = (() => {
     const root = project.copies.root;
     let index = {};
     try { index = (await getJson(root + '/index')) || {}; } catch (e) { index = {}; }
-    const codes = new Set(Object.keys(index).filter((c) => /^[A-Za-z0-9-]{4,16}$/.test(c)).slice(0, 100));
+    const codes = new Set(Object.keys(index));
     (sessionHistory()[project.id] || []).forEach((c) => codes.add(c));
     try {
       const last = JSON.parse(localStorage.getItem('clio_enquete_sessions') || '{}')[project.id];
@@ -198,54 +159,6 @@ window.KleoCorrection = (() => {
     return out;
   }
 
-  /* ---- Sauvegarde locale des copies : le travail des élèves ne doit
-     jamais disparaître. A chaque chargement reussi, une copie de
-     secours est gardee sur cet appareil ; si la base renvoie moins de
-     copies un jour (panne, effacement), celles de la sauvegarde sont
-     remises dans la liste. La sauvegarde ne retrecit jamais. ---- */
-  const BACKUP_KEY = 'clio_copies_backup_v1';
-  function countCopies(sessions) {
-    let n = 0;
-    Object.values(sessions || {}).forEach((byCode) => Object.values(byCode || {}).forEach((s) => { n += Object.keys((s && s.copies) || {}).length; }));
-    return n;
-  }
-  function readLocalBackup() {
-    try { const v = JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null'); return v && v.sessions ? v : null; } catch (e) { return null; }
-  }
-  function mergeLocalBackup() {
-    const bak = readLocalBackup();
-    if (!bak) return;
-    Object.entries(bak.sessions).forEach(([pid, byCode]) => {
-      st.sessions[pid] = st.sessions[pid] || {};
-      Object.entries(byCode || {}).forEach(([code, s]) => {
-        const cur = st.sessions[pid][code] || (st.sessions[pid][code] = { meta: s.meta || {}, copies: {}, grades: {} });
-        cur.copies = cur.copies || {}; cur.grades = cur.grades || {};
-        Object.entries(s.copies || {}).forEach(([id, payload]) => { if (!cur.copies[id]) cur.copies[id] = payload; });
-        Object.entries(s.grades || {}).forEach(([id, g]) => { if (!cur.grades[id]) cur.grades[id] = g; });
-      });
-    });
-  }
-  function saveLocalBackup() {
-    const n = countCopies(st.sessions);
-    if (!n) return;
-    const old = readLocalBackup();
-    if (old && countCopies(old.sessions) > n) return;
-    try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ at: Date.now(), sessions: st.sessions })); } catch (e) {}
-  }
-  function downloadBackup() {
-    const bak = readLocalBackup();
-    const data = bak && countCopies(bak.sessions) >= countCopies(st.sessions)
-      ? bak : { at: Date.now(), sessions: st.sessions };
-    const blob = new Blob([JSON.stringify({ sauvegarde_le: new Date(data.at).toISOString(), copies: countCopies(data.sessions), sessions: data.sessions }, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'sauvegarde-copies-clio-' + new Date().toISOString().slice(0, 10) + '.json';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    toast('Sauvegarde des copies téléchargée (' + countCopies(data.sessions) + ' copies).');
-  }
-
   async function refresh(silent) {
     if (st.loading) return;
     st.loading = true;
@@ -254,8 +167,6 @@ window.KleoCorrection = (() => {
     try {
       const results = await Promise.all(withCopies().map(async (p) => [p.id, await loadProjectSessions(p)]));
       results.forEach(([id, sessions]) => { st.sessions[id] = sessions; });
-      mergeLocalBackup();
-      saveLocalBackup();
       st.error = '';
     } catch (e) {
       st.error = 'Base injoignable. Vérifie la connexion.';
@@ -307,26 +218,15 @@ async function loadKit(project) {
   ]);
   const overrides = await fetchTextOverrides(cfg.textsTopic);
   try {
-    const extra = JSON.parse(String(overrides.__sort_extra || '[]').slice(0, 65536)) || [];
-    (Array.isArray(extra) ? extra.slice(0, 50) : []).forEach((item) => {
-      if (item && typeof item.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(item.id)
-        && typeof item.text === 'string' && item.text.length <= 1000
-        && ['commun', 'urss', 'allemagne', 'nuance'].includes(item.answer)
-        && !content.SORT_ITEMS.some((x) => x.id === item.id)) {
-        content.SORT_ITEMS.push({
-          id: item.id, text: item.text, answer: item.answer,
-          feedback: typeof item.feedback === 'string' ? item.feedback.slice(0, 2000) : '',
-          points: Math.max(0, Math.min(10, Number(item.points) || 0))
-        });
-      }
+    const extra = JSON.parse(overrides.__sort_extra || '[]') || [];
+    extra.forEach((item) => {
+      if (item && item.id && !content.SORT_ITEMS.some((x) => x.id === item.id)) content.SORT_ITEMS.push(item);
     });
   } catch (e) {}
   const kit = makeRegimesKit(content, map);
   try {
     const saved = await getJson(cfg.root + '/bareme');
-    /* v2 = bareme sur 40. Un ancien bareme enregistre (sur 16/20) est
-       ignore pour ne pas ecraser la nouvelle repartition. */
-    if (saved && saved.v === 2) kit.applyBareme(saved);
+    if (saved) kit.applyBareme(saved);
   } catch (e) {}
   st.kits[project.id] = kit;
   if (Object.keys(overrides).length) {
@@ -353,8 +253,10 @@ function fetchTextOverrides(topic) {
       c.on('connect', () => c.subscribe(topic, { qos: 1 }));
       c.on('message', (t, payload) => {
         if (t !== topic) return;
-        const data = window.ClioAuth ? ClioAuth.parseBounded(payload, 524288) : null;
-        if (data && (!best || String(data.__at || '') > String(best.__at || ''))) best = data;
+        try {
+          const data = JSON.parse(payload.toString()) || {};
+          if (!best || String(data.__at || '') > String(best.__at || '')) best = data;
+        } catch (e) {}
       });
       c.on('error', () => {});
     });
@@ -376,8 +278,10 @@ function fetchTextOverrides(topic) {
       c.on('connect', () => c.subscribe(topic, { qos: 1 }));
       c.on('message', (t, payload) => {
         if (t !== topic || done) return;
-        const data = window.ClioAuth ? ClioAuth.parseBounded(payload, 524288) : null;
-        if (data && (!best || String(data.__at || '') > String(best.__at || ''))) { best = data; cb(data); }
+        try {
+          const data = JSON.parse(payload.toString()) || {};
+          if (!best || String(data.__at || '') > String(best.__at || '')) { best = data; cb(data); }
+        } catch (e) {}
       });
       c.on('error', () => {});
     });
@@ -407,115 +311,40 @@ function fetchTextOverrides(topic) {
       if (root === 'sort') { const i = SORT_ITEMS.find((x) => x.id === parts[1]); return i ? { obj: i, rest: parts.slice(2) } : null; }
       return null;
     }
-    /* Seuls les textes que l'éditeur du professeur peut toucher sont
-       modifiables par le canal partagé : jamais les réponses attendues,
-       les points, les identifiants ni les URL. */
-    const EDITABLE = [
-      /^briefing\.(mission|rules|warning|method)$/,
-      /^briefing\.(intro|steps|objectives)\.\d{1,3}$/,
-      /^dossier\.[A-Za-z0-9_-]+\.title$/,
-      /^dossier\.[A-Za-z0-9_-]+\.texts\.\d{1,3}\.(title|paragraphs\.\d{1,3})$/,
-      /^question\.[A-Za-z0-9_-]+\.(prompt|correction)$/,
-      /^mechanism\.[A-Za-z0-9_-]+\.(label|feedback)$/,
-      /^sort\.[A-Za-z0-9_-]+\.(text|feedback)$/,
-      /^evaluation\.(map|conclusion)\.correction$/
-    ];
     function applyOverrides(overrides) {
-      Object.entries(overrides || {}).slice(0, 400).forEach(([key, value]) => {
-        if (typeof value !== 'string' || !value.trim() || value.length > 4000) return;
-        if (!EDITABLE.some((re) => re.test(key))) return;
+      Object.entries(overrides || {}).forEach(([key, value]) => {
+        if (typeof value !== 'string' || !value.trim()) return;
         const t = target(key);
         if (!t || !t.rest.length) return;
         let node = t.obj;
-        for (let i = 0; i < t.rest.length - 1; i++) {
-          if (t.rest[i] === '__proto__' || t.rest[i] === 'constructor' || t.rest[i] === 'prototype') return;
-          node = node[t.rest[i]];
-          if (node == null || typeof node !== 'object') return;
-        }
-        const last = t.rest[t.rest.length - 1];
-        if (typeof node[last] !== 'string') return;
-        node[last] = value;
+        for (let i = 0; i < t.rest.length - 1; i++) { node = node[t.rest[i]]; if (node == null) return; }
+        node[t.rest[t.rest.length - 1]] = value;
       });
     }
 
-    const S = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
-    const N = (v, min, max) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : 0; };
-    function cleanNodes(raw) {
-      if (!Array.isArray(raw)) return [];
-      return raw.slice(0, 200).filter((n) => n && typeof n === 'object').map((n, i) => ({
-        id: S(String(n.id || 'n-' + i), 64) || 'n-' + i,
-        category: S(n.category, 32) || 'commun',
-        x: N(n.x, -10000, 10000), y: N(n.y, -10000, 10000),
-        w: n.w === undefined ? undefined : N(n.w, 0, 2000),
-        h: n.h === undefined ? undefined : N(n.h, 0, 2000),
-        shape: S(n.shape, 32) || 'rounded',
-        title: S(n.title, 300) || 'Idée', note: S(n.note, 2000),
-        source: S(n.source, 500), sourceUrl: S(n.sourceUrl, 500)
-      }));
-    }
-    function cleanLinks(raw) {
-      if (!Array.isArray(raw)) return [];
-      return raw.slice(0, 400).filter((l) => l && typeof l === 'object' && l.from && l.to)
-        .map((l, i) => ({ id: 'l-' + i, from: S(String(l.from), 64), to: S(String(l.to), 64), label: S(l.label, 200) }));
-    }
     function expand(p) {
-      if (!p || typeof p !== 'object' || Array.isArray(p)) throw new Error('format');
-      if (p.version === 1) {
-        /* Copie v1 relue champ par champ : rien n'est repris tel quel. */
-        const dossiers = {};
-        DOSSIERS.forEach((d) => {
-          const answers = {};
-          const raw = p.dossiers && typeof p.dossiers === 'object' ? p.dossiers[d.id]?.answers : null;
-          d.questions.forEach((q) => { answers[q.id] = S(raw && raw[q.id], 8000); });
-          dossiers[d.id] = { answers };
-        });
-        const mechanisms = {};
-        MECHANISMS.forEach((m) => {
-          const c = p.mechanisms && typeof p.mechanisms === 'object' ? p.mechanisms[m.id]?.choice : '';
-          mechanisms[m.id] = { choice: ['urss', 'allemagne', 'both'].includes(c) ? c : '' };
-        });
-        const sort = {};
-        SORT_ITEMS.forEach((i) => {
-          const c = p.sort && typeof p.sort === 'object' ? p.sort[i.id] : '';
-          if (['commun', 'urss', 'allemagne', 'nuance'].includes(c)) sort[i.id] = c;
-        });
-        const members = Array.isArray(p.group?.members) ? p.group.members.slice(0, 4) : [];
-        return {
-          version: 1, id: S(String(p.id || ''), 80), submittedAt: S(p.submittedAt, 40),
-          group: {
-            className: S(p.group?.className, 60),
-            members: members.map((m) => ({ firstName: S(m && m.firstName, 60), lastName: S(m && m.lastName, 60) }))
-          },
-          dossiers, mechanisms, sort,
-          map: { nodes: cleanNodes(p.map?.nodes), links: cleanLinks(p.map?.links) },
-          conclusion: S(p.conclusion, 8000)
-        };
-      }
-      if (p.v !== 2) throw new Error('format');
+      if (p && p.version === 1) return p;
+      if (!p || p.v !== 2) throw new Error('format');
       const dossiers = {};
       DOSSIERS.forEach((d) => {
         const answers = {};
-        d.questions.forEach((q) => { answers[q.id] = S(Array.isArray(p.a) ? p.a[QIDS.indexOf(q.id)] : '', 8000); });
+        d.questions.forEach((q) => { answers[q.id] = (p.a || [])[QIDS.indexOf(q.id)] || ''; });
         dossiers[d.id] = { answers };
       });
       const mechanisms = {};
-      MIDS.forEach((id, i) => { mechanisms[id] = { choice: MECH[S(p.m, 64)[i]] || '' }; });
+      MIDS.forEach((id, i) => { mechanisms[id] = { choice: MECH[(p.m || '')[i]] || '' }; });
       const sort = {};
-      SIDS.forEach((id, i) => { const c = COL[S(p.s, 64)[i]]; if (c) sort[id] = c; });
-      const nodes = cleanNodes((Array.isArray(p.n) ? p.n.slice(0, 200) : []).map((r) => (Array.isArray(r) ? {
-        id: r[0], category: r[1], x: r[2], y: r[3], w: r[4] || undefined, h: r[5] || undefined,
-        shape: r[6], title: r[7], note: r[8], source: r[9], sourceUrl: r[10]
-      } : null)));
-      const links = cleanLinks((Array.isArray(p.l) ? p.l.slice(0, 400) : []).map((r) => (Array.isArray(r) ? { from: r[0], to: r[1], label: r[2] } : null)));
-      const g = Array.isArray(p.g) ? p.g : [];
-      const rawMembers = Array.isArray(g[1]) ? g[1].slice(0, 4) : [];
+      SIDS.forEach((id, i) => { const c = COL[(p.s || '')[i]]; if (c) sort[id] = c; });
+      const nodes = (p.n || []).map((r, i) => ({
+        id: r[0] || 'n-' + i, category: r[1] || 'commun', x: Number(r[2]) || 0, y: Number(r[3]) || 0,
+        w: Number(r[4]) || undefined, h: Number(r[5]) || undefined, shape: r[6] || 'rounded',
+        title: r[7] || 'Idée', note: r[8] || '', source: r[9] || '', sourceUrl: r[10] || ''
+      }));
+      const links = (p.l || []).filter((r) => r && r[0] && r[1]).map((r, i) => ({ id: 'l-' + i, from: r[0], to: r[1], label: r[2] || '' }));
       return {
-        version: 1, id: S(String(p.id || ''), 80), submittedAt: S(p.at, 40),
-        group: {
-          className: S(g[0], 60),
-          members: rawMembers.map((m) => ({ firstName: S(Array.isArray(m) ? m[0] : '', 60), lastName: S(Array.isArray(m) ? m[1] : '', 60) }))
-        },
-        dossiers, mechanisms, sort, map: { nodes, links }, conclusion: S(p.c, 8000)
+        version: 1, id: p.id, submittedAt: p.at,
+        group: { className: (p.g || [])[0] || '', members: ((p.g || [])[1] || []).map(([f, l]) => ({ firstName: f || '', lastName: l || '' })) },
+        dossiers, mechanisms, sort, map: { nodes, links }, conclusion: p.c || ''
       };
     }
 
@@ -538,10 +367,10 @@ function fetchTextOverrides(topic) {
     /** Barème complet : clé -> { max, correct } (correct = null si jugement du professeur). */
     function items(sub) {
       const list = [];
-      DOSSIERS.forEach((d) => d.questions.forEach((q) => list.push({ key: 'q:' + q.id, max: Number(q.points) || 0, section: 'questions', correct: null, written: true, answer: sub ? String(sub.dossiers?.[d.id]?.answers?.[q.id] || '') : '', expected: q.correction || '' })));
+      DOSSIERS.forEach((d) => d.questions.forEach((q) => list.push({ key: 'q:' + q.id, max: Number(q.points) || 0, section: 'questions', correct: null })));
       MECHANISMS.forEach((m) => list.push({ key: 'm:' + m.id, max: Number(m.points) || 0, section: 'mechanisms', correct: sub ? sub.mechanisms?.[m.id]?.choice === m.answer : null }));
       SORT_ITEMS.forEach((i) => list.push({ key: 's:' + i.id, max: Number(i.points) || 0, section: 'sort', correct: sub ? sub.sort?.[i.id] === i.answer : null }));
-      list.push({ key: 'conclusion', max: Number(EVALUATION.conclusion.points) || 0, section: 'conclusion', correct: null, written: true, answer: sub ? String(sub.conclusion || '') : '', expected: EVALUATION.conclusion.correction || '' });
+      list.push({ key: 'conclusion', max: Number(EVALUATION.conclusion.points) || 0, section: 'conclusion', correct: null });
       return list;
     }
     const totalMax = () => items(null).reduce((s, i) => s + i.max, 0);
@@ -563,7 +392,7 @@ function fetchTextOverrides(topic) {
     }
     function applyBareme(b) {
       if (!b) return;
-      const num = (v, d) => (v === undefined || v === null || !Number.isFinite(Number(v)) ? d : Math.min(100, Math.max(0, Number(v))));
+      const num = (v, d) => (v === undefined || v === null || Number.isNaN(Number(v)) ? d : Math.max(0, Number(v)));
       DOSSIERS.forEach((d) => d.questions.forEach((q) => { q.points = num(b.q?.[q.id], DEFAULTS.q[q.id]); }));
       MECHANISMS.forEach((m) => { m.points = num(b.m?.[m.id], DEFAULTS.m[m.id]); });
       SORT_ITEMS.forEach((i) => { i.points = num(b.s?.[i.id], DEFAULTS.s[i.id]); });
@@ -600,33 +429,7 @@ function fetchTextOverrides(topic) {
   }
 
   /* Correction automatique : boîte à outils et tri (réponses fermées). Proposée tant que le professeur n'a pas validé avec OK. */
-  const AUTO_SECTIONS = ['questions', 'mechanisms', 'sort', 'conclusion'];
-  const STOP = new Set('avec dans pour plus sont cette ces des les une est qui que aux par sur pas ont comme aussi leur leurs alors donc mais tout tous deux entre apres avant pendant contre chez nous vous elle elles ne se sa son ses au du de la le un en et'.split(' '));
-  const normWords = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w));
-  function writtenProposal(item) {
-    const answer = String(item.answer || '').trim();
-    if (!answer) return { value: 0, why: 'Réponse vide : 0 proposé.' };
-    const expected = [...new Set(normWords(item.expected))];
-    const got = new Set(normWords(answer));
-    const hits = expected.filter((w) => got.has(w) || [...got].some((g) => g.length > 4 && w.length > 4 && (g.startsWith(w.slice(0, 5)) || w.startsWith(g.slice(0, 5)))));
-    const coverage = expected.length ? hits.length / expected.length : 0;
-    const words = answer.split(/\s+/).filter(Boolean).length;
-    let ratio = Math.min(1, coverage * 1.7);
-    if (words < 5) ratio = Math.min(ratio, 0.25);
-    else if (words < 12) ratio = Math.min(ratio, 0.6);
-    ratio = Math.min(1, ratio * (200 - autoSettings().hardness) / 100);
-    const value = Math.round(item.max * ratio * 4) / 4;
-    return { value, why: 'Proposition à valider : ' + hits.length + ' idée(s) du corrigé retrouvée(s)' + (hits.length ? ' (' + hits.slice(0, 5).join(', ') + ')' : '') + ', réponse de ' + words + ' mot(s).' };
-  }
-  const autoSettings = () => {
-    try { return { on: localStorage.getItem('clio.corr.auto') !== '0', hardness: Math.min(150, Math.max(50, Number(localStorage.getItem('clio.corr.durete')) || 100)) }; }
-    catch (e) { return { on: true, hardness: 100 }; }
-  };
-  function proposalOf(item) {
-    if (!item) return { value: 0, why: '' };
-    if (item.written) return writtenProposal(item);
-    return { value: item.correct ? item.max : 0, why: item.correct ? 'Réponse juste.' : 'Réponse fausse ou vide.' };
-  }
+  const AUTO_SECTIONS = ['mechanisms', 'sort'];
   function copySub(pid, code, id) {
     const c = copiesOf(pid, code).find((x) => x.id === id);
     return c && c.sub;
@@ -635,8 +438,7 @@ function fetchTextOverrides(topic) {
     const kit = st.kits[pid];
     const sub = copySub(pid, code, id);
     if (!kit || !sub) return [];
-    return kit.items(sub).filter((i) => AUTO_SECTIONS.includes(i.section) && (!section || i.section === section)
-      && (autoSettings().on || !i.written));
+    return kit.items(sub).filter((i) => AUTO_SECTIONS.includes(i.section) && i.correct !== null && (!section || i.section === section));
   }
   function pendingSections(pid, code, id) {
     const saved = gradesFor(pid, code, id);
@@ -648,7 +450,7 @@ function fetchTextOverrides(topic) {
   function proposalsFor(pid, code, id, sections) {
     const out = {};
     (sections || pendingSections(pid, code, id)).forEach((sec) => {
-      autoItems(pid, code, id, sec).forEach((i) => { out[i.key] = proposalOf(i).value; });
+      autoItems(pid, code, id, sec).forEach((i) => { out[i.key] = i.correct ? i.max : 0; });
     });
     return out;
   }
@@ -720,56 +522,17 @@ function fetchTextOverrides(topic) {
   function copiesOf(pid, code) {
     const kit = st.kits[pid];
     const raw = st.sessions[pid]?.[code]?.copies || {};
-    return Object.entries(raw).filter(([id, payload]) => !copyHidden(pid, code, id, payload)).map(([id, payload]) => {
+    return Object.entries(raw).filter(([id]) => !isHidden(copyKey(pid, code, id))).map(([id, payload]) => {
       let sub = null;
       try { sub = kit ? kit.expand(payload) : null; } catch (e) { sub = null; }
       const at = payload?.at || payload?.submittedAt;
-      const names = sub ? memberNames(sub) : '';
-      const cls = sub ? sub.group.className : '';
+      const names = sub ? memberNames(sub) : ((payload?.g?.[1] || []).map((m) => m.join(' ').trim()).filter(Boolean).join(' & '));
+      const cls = sub ? sub.group.className : (payload?.g?.[0] || '');
       return { id, payload, sub, at, names: names || 'Binôme', cls };
     }).sort((a, b) => String(a.names).localeCompare(String(b.names), 'fr'));
   }
 
-  /* Detection des copies quasi identiques (reponses recopiees d'un
-     groupe a l'autre, toutes sessions confondues). Signal discret
-     pour le professeur, aucun blocage automatique. */
-  let dupCache = { key: '', flags: {} };
-  function dupFlags(pid) {
-    const kit = st.kits[pid];
-    if (!kit) return {};
-    const all = [];
-    Object.keys(st.sessions[pid] || {}).forEach((code) => {
-      copiesOf(pid, code).forEach((c) => { if (c.sub) all.push({ code, ...c }); });
-    });
-    const key = pid + '|' + all.length + '|' + all.map((c) => c.id + ':' + c.at).join(',');
-    if (dupCache.key === key) return dupCache.flags;
-    const words = (c) => {
-      const texts = [c.sub.conclusion || ''];
-      Object.values(c.sub.dossiers || {}).forEach((d) => Object.values(d.answers || {}).forEach((a) => texts.push(a || '')));
-      return new Set(texts.join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .split(/[^a-z0-9]+/).filter((w) => w.length > 2));
-    };
-    const sets = all.map(words);
-    const flags = {};
-    for (let i = 0; i < all.length; i++) {
-      for (let j = i + 1; j < all.length; j++) {
-        if (sets[i].size < 40 || sets[j].size < 40) continue;
-        let inter = 0;
-        sets[i].forEach((w) => { if (sets[j].has(w)) inter++; });
-        const sim = inter / (sets[i].size + sets[j].size - inter);
-        if (sim >= 0.8) {
-          const pct = Math.round(sim * 100);
-          flags[all[i].code + '|' + all[i].id] = { with: all[j].names, cls: all[j].cls, pct };
-          flags[all[j].code + '|' + all[j].id] = { with: all[i].names, cls: all[i].cls, pct };
-        }
-      }
-    }
-    dupCache = { key, flags };
-    return flags;
-  }
-
   function renderList() {
-    syncFocus();
     const mount = $('#corr-list');
     if (!mount) return;
     const blocks = projects().map((p) => {
@@ -784,7 +547,7 @@ function fetchTextOverrides(topic) {
       try { current = JSON.parse(localStorage.getItem('clio_enquete_sessions') || '{}')[p.id] || null; } catch (e) {}
       const recent = Date.now() - 12 * 3600000;
       /* Les codes sans copie ne restent visibles que s'ils sont récents ou en cours. */
-      const sessions = sortedSessions(p.id).filter((s) => copiesOf(p.id, s.code).length
+      const sessions = sortedSessions(p.id).filter((s) => Object.keys(s.copies || {}).length
         || s.code === current || s.code === st.code || (Number(s.meta?.createdAt) || 0) > recent);
       const kit = st.kits[p.id];
       const max = kit ? kit.totalMax() : 20;
@@ -801,11 +564,10 @@ function fetchTextOverrides(topic) {
         const list = copies.length
           ? copies.map((c) => {
             const done = isGraded(p.id, s.code, c.id);
-            const dup = dupFlags(p.id)[s.code + '|' + c.id];
             const total = totalOf(gradesFor(p.id, s.code, c.id));
             return `<button type="button" class="corr-copy${st.copyId === c.id ? ' is-on' : ''}" data-corr-copy="${esc(c.id)}">
-                <span><strong>${esc(c.names)}</strong><small>${esc(c.cls || 'Classe ?')} · ${esc(fmtDate(c.at, true))}${dup ? ' · ⚠️ réponses à ' + dup.pct + ' % identiques à ' + esc(dup.with) + (dup.cls ? ' (' + esc(dup.cls) + ')' : '') : ''}</small></span>
-                <span class="corr-copy-score${done ? ' is-done' : ''}">${done ? pts(total) + '/' + pts(max) + ' · ' + pts(total / 2) + '/20' : 'À corriger'}</span>
+                <span><strong>${esc(c.names)}</strong><small>${esc(c.cls || 'Classe ?')} · ${esc(fmtDate(c.at, true))}</small></span>
+                <span class="corr-copy-score${done ? ' is-done' : ''}">${done ? pts(total) + '/' + pts(max) : 'À corriger'}</span>
               </button>`;
           }).join('')
           : '<p class="meta corr-none">Aucune copie reçue pour ce code.</p>';
@@ -815,20 +577,11 @@ function fetchTextOverrides(topic) {
         return head + `<div class="corr-copies">${list}${tools}</div>`;
       }).join('');
       return `<section class="corr-act">
-        <div class="corr-act-head"><h3>${esc(p.title)}</h3><button type="button" class="btn btn-ghost btn-sm${st.view === 'bareme' && st.pid === p.id ? ' is-on' : ''}" data-corr-bareme="${esc(p.id)}">Barème</button> <button type="button" class="btn btn-ghost btn-sm${st.view === 'notes' && st.pid === p.id ? ' is-on' : ''}" data-corr-notes="${esc(p.id)}">Notes proposées</button></div>
+        <div class="corr-act-head"><h3>${esc(p.title)}</h3><button type="button" class="btn btn-ghost btn-sm${st.view === 'bareme' && st.pid === p.id ? ' is-on' : ''}" data-corr-bareme="${esc(p.id)}">Barème</button></div>
         ${sessions.length ? rows : `<p class="meta">${st.loaded ? 'Aucun code de session. Crée-le dans le Panneau.' : 'Chargement…'}</p>`}
       </section>`;
     }).join('');
-    const nHidden = hiddenCount();
-    const auto = autoSettings();
-    const autoCtl = `<section class="corr-act corr-auto-ctl"><div class="corr-act-head"><h3>Correction automatique</h3><button type="button" class="btn btn-ghost btn-sm" data-auto-toggle>${auto.on ? 'Désactiver' : 'Activer'}</button></div>
-      <label class="meta">Dureté : <strong>${auto.hardness < 85 ? 'douce' : auto.hardness > 115 ? 'sévère' : 'normale'} (${auto.hardness} %)</strong></label>
-      <input type="range" min="50" max="150" step="10" value="${auto.hardness}" data-auto-hardness ${auto.on ? '' : 'disabled'} style="width:100%">
-      <p class="meta tiny">Douce = plus de points proposés, sévère = moins. Les réponses fermées (mécanismes, tri) ne changent pas. Réglage gardé sur cet appareil.</p></section>`;
-    mount.innerHTML = `${st.error ? `<p class="form-warn">${esc(st.error)}</p>` : ''}${autoCtl}${blocks}
-      ${nHidden ? `<button type="button" class="btn btn-ghost btn-sm" id="corr-toggle-hidden">${st.showHidden ? 'Masquer les anciennes copies' : 'Afficher les copies masquées (' + nHidden + ')'}</button>` : ''}
-      <p class="meta tiny">🛡️ Copies protégées : sauvegarde automatique sur cet appareil à chaque ouverture${readLocalBackup() ? ' · dernière le ' + esc(fmtDate(readLocalBackup().at, true)) + ' (' + countCopies(readLocalBackup().sessions) + ' copies)' : ''}. Si la base tombe, les copies restent affichées depuis la sauvegarde.</p>
-      <button type="button" class="btn btn-ghost btn-sm" id="corr-backup">Télécharger la sauvegarde des copies</button>
+    mount.innerHTML = `${st.error ? `<p class="form-warn">${esc(st.error)}</p>` : ''}${blocks}
       <details class="corr-import">
         <summary>Importer une copie (secours)</summary>
         <p class="meta tiny">Lien ou code de correction envoyé par un binôme, ou fichier .json. La copie est rangée dans la session ouverte.</p>
@@ -856,7 +609,6 @@ function fetchTextOverrides(topic) {
     const mount = $('#corr-view');
     if (!mount) return;
     if (st.view === 'bareme') { renderBareme(); return; }
-    if (st.view === 'notes') { renderNotes(); return; }
     const project = projectById(st.pid);
     if (!project || !st.code) {
       mount.innerHTML = `<div class="panel corr-empty"><h2>Choisis une copie</h2>
@@ -887,7 +639,7 @@ function fetchTextOverrides(topic) {
     const pending = pendingSections(project.id, st.code, copy.id);
     mount.innerHTML = kit.render({ copy, sub: copy.sub, grades, kit, code: st.code, pending });
     mount.insertAdjacentHTML('beforeend', `<div class="corr-common-actions">
-      <button type="button" class="btn btn-ghost btn-sm" id="corr-hide" data-project="${esc(project.id)}" data-code="${esc(st.code)}" data-copy="${esc(copy.id)}">Masquer la copie</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="corr-delete" data-project="${esc(project.id)}" data-code="${esc(st.code)}" data-copy="${esc(copy.id)}" style="color:#b44"><svg class="ico"><use href="#i-close"/></svg>Supprimer la copie</button>
     </div>`);
     updateTotals();
     if (keepScroll) window.scrollTo({ top: y });
@@ -911,7 +663,7 @@ function fetchTextOverrides(topic) {
             <header class="corr-q-head"><span class="corr-q-num">${esc(d.number)}.${i + 1}</span><p>${esc(q.prompt)}</p>${gradeCtl('q:' + q.id, Number(q.points) || 0, grades)}</header>
             <div class="corr-q-body">
               <div class="corr-answer${a ? '' : ' is-blank'}"><span>Réponse du binôme</span><p>${a ? nl2br(a) : 'Non répondu.'}</p></div>
-              <div class="corr-key"><span>Corrigé</span><p>${esc(q.correction || '—')}</p><small class="corr-why">${esc(proposalOf(kit.items(sub).find((i) => i.key === 'q:' + q.id)).why)}</small></div>
+              <div class="corr-key"><span>Corrigé</span><p>${esc(q.correction || '—')}</p></div>
             </div>
           </article>`;
         }).join('')}
@@ -974,11 +726,11 @@ function fetchTextOverrides(topic) {
           <h2>${esc(copy.names)}</h2>
           <p class="meta">${esc(sub.group.className || 'Classe non renseignée')} · envoyée le ${esc(fmtDate(copy.at, true))}</p>
         </div>
-        <div class="corr-total"><div class="corr-total-score"><strong data-total>0</strong><span>/ ${pts(max)} pts</span></div><div class="corr-note20">Note : <strong data-note20>0</strong> / 20</div><p class="corr-total-names">${esc(copy.names)}</p><small class="corr-save" data-save-state></small></div>
+        <div class="corr-total"><div class="corr-total-score"><strong data-total>0</strong><span>/ ${pts(max)}</span></div><p class="corr-total-names">${esc(copy.names)}</p><small class="corr-save" data-save-state></small></div>
       </header>
 
       <section class="panel corr-sec">
-        ${secHead("Questions d'enquête", 'questions', 'Tout au max', '<p class="meta">Notes proposées automatiquement, à vérifier puis valider avec OK.</p>')}
+        ${secHead("Questions d'enquête", 'questions', 'Tout au max')}
         ${questions}
       </section>
 
@@ -1008,79 +760,15 @@ function fetchTextOverrides(topic) {
         <header class="corr-sec-head"><div><h3>Conclusion</h3><p class="meta">${conclusion ? sentences + ' phrase' + (sentences > 1 ? 's' : '') : 'Non rédigée'}</p></div>
           <div class="corr-sec-right">${gradeCtl('conclusion', Number(EVALUATION.conclusion.points) || 0, grades)}</div></header>
         <div class="corr-answer${conclusion ? '' : ' is-blank'}"><span>Réponse du binôme</span><p>${conclusion ? nl2br(conclusion) : 'Non rédigée.'}</p></div>
-        <div class="corr-key"><span>Attendu</span><p>${esc(EVALUATION.conclusion.correction)}</p><small class="corr-why">${esc(proposalOf(kit.items(sub).find((i) => i.key === 'conclusion')).why)}</small></div>
+        <div class="corr-key"><span>Attendu</span><p>${esc(EVALUATION.conclusion.correction)}</p></div>
       </section>
 
       <footer class="panel corr-foot">
-        <div class="corr-foot-total"><strong>Total <span data-total>0</span> / ${pts(max)} pts · Note <span data-note20>0</span> / 20</strong><span class="corr-total-names">${esc(copy.names)}</span></div>
+        <div class="corr-foot-total"><strong>Total <span data-total>0</span> / ${pts(max)}</strong><span class="corr-total-names">${esc(copy.names)}</span></div>
         <span class="corr-save" data-save-state></span>
         <button type="button" class="btn btn-primary btn-sm" data-corr-next>Copie suivante<svg class="ico"><use href="#i-arrow-right"/></svg></button>
       </footer>
     </article>`;
-  }
-
-  function notesRows(pid) {
-    const kit = st.kits[pid]; if (!kit) return [];
-    const dup = dupFlags(pid); const rows = [];
-    Object.keys(st.sessions[pid] || {}).forEach((code) => copiesOf(pid, code).forEach((c) => {
-      if (!c.sub) return;
-      const items = kit.items(c.sub);
-      const proposed = items.filter((i) => autoSettings().on || !i.written).reduce((sum, i) => sum + proposalOf(i).value, 0);
-      const saved = gradesFor(pid, code, c.id);
-      rows.push({ code, id: c.id, names: c.names, cls: c.cls || 'Classe ?', members: (c.sub.group?.members || []), proposed,
-        validated: Object.keys(saved).length ? totalOf(saved) : null,
-        empty: items.filter((i) => i.written && !String(i.answer || '').trim()).length,
-        dup: dup[code + '|' + c.id] || null });
-    }));
-    return rows.sort((a, b) => a.cls.localeCompare(b.cls, 'fr') || a.names.localeCompare(b.names, 'fr'));
-  }
-  function renderNotes() {
-    const mount = $('#corr-view'); const project = baremeProject(); if (!mount || !project) return;
-    if (!st.kits[project.id]) { mount.innerHTML = '<div class="panel corr-empty"><p class="meta">Chargement…</p></div>'; loadKit(project).then(() => renderView(), () => {}); return; }
-    const rows = notesRows(project.id);
-    mount.innerHTML = `<article class="corr-doc"><header class="panel corr-head"><div><p class="eyebrow">Correcteur automatique</p><h2>Notes proposées</h2><p class="meta">Proposition seulement : rien n'est enregistré tant que le professeur n'a pas validé chaque copie. Triées par classe.</p></div></header>
-    <section class="panel corr-sec"><div class="corr-table-wrap"><table class="corr-table"><thead><tr><th>Classe</th><th>Groupe</th><th>Proposée /40</th><th>Note /20</th><th>Validée</th><th>Alertes</th></tr></thead><tbody>
-    ${rows.map((r) => `<tr><td>${esc(r.cls)}</td><td>${esc(r.names)}</td><td><strong>${pts(r.proposed)}</strong></td><td>${pts(r.proposed / 2)}</td><td>${r.validated === null ? '—' : pts(r.validated) + '/40'}</td><td>${r.empty ? r.empty + ' réponse(s) vide(s) ' : ''}${r.dup ? '⚠️ ' + r.dup.pct + ' % identique à ' + esc(r.dup.with) : ''}</td></tr>`).join('') || '<tr><td colspan="6">Aucune copie.</td></tr>'}
-    </tbody></table></div><p><button type="button" class="btn btn-primary btn-sm" data-notes-copy>Copier le tableau (prêt à recopier)</button> <button type="button" class="btn btn-ghost btn-sm" data-notes-csv>Télécharger (.csv)</button> <button type="button" class="btn btn-ghost btn-sm" data-notes-ed>Export École Directe (un élève par ligne)</button></p></section>${bilanHtml(project.id)}</article>`;
-  }
-  function bilanHtml(pid) {
-    const kit = st.kits[pid]; if (!kit) return '';
-    const stats = {};
-    Object.keys(st.sessions[pid] || {}).forEach((code) => copiesOf(pid, code).forEach((c) => {
-      if (!c.sub) return;
-      kit.items(c.sub).forEach((i) => {
-        const key = i.section + '|' + i.label;
-        stats[key] = stats[key] || { label: i.label, section: i.section, sum: 0, max: i.max, n: 0, zero: 0 };
-        const v = proposalOf(i).value;
-        stats[key].sum += v; stats[key].n++; if (!v) stats[key].zero++;
-      });
-    }));
-    const list = Object.values(stats).filter((x) => x.n)
-      .map((x) => ({ ...x, pct: Math.round(100 * x.sum / (x.max * x.n)) }))
-      .sort((a, b) => a.pct - b.pct);
-    if (!list.length) return '';
-    const sectionName = { questions: 'Questions', mecanismes: 'Mécanismes', tri: 'Comparer', conclusion: 'Conclusion' };
-    return `<section class="panel corr-sec"><h3>Bilan de classe — à réexpliquer en priorité</h3>
-    <p class="meta">Réussite moyenne par question, de la plus ratée à la mieux réussie, d'après les notes proposées.</p>
-    ${list.map((x) => `<div class="corr-bilan-row"><span class="corr-bilan-label"><strong>${esc(sectionName[x.section] || x.section)}</strong> · ${esc(x.label)} <small>(${x.zero}/${x.n} à zéro)</small></span>
-      <span class="corr-bilan-bar"><i style="width:${x.pct}%"></i></span><strong>${x.pct} %</strong></div>`).join('')}
-    </section>`;
-  }
-  function ecoleDirecteText(pid) {
-    const f = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
-    const lines = [['Classe', 'Nom', 'Prénom', 'Note /20'].join(';')];
-    notesRows(pid).forEach((r) => {
-      const note = (r.validated === null ? r.proposed : r.validated) / 2;
-      (r.members.length ? r.members : [{ firstName: r.names, lastName: '' }]).forEach((m) => {
-        lines.push([r.cls, m.lastName || '', m.firstName || '', f(note)].join(';'));
-      });
-    });
-    return lines.join('\n');
-  }
-  function notesText(pid, sep) {
-    const f = (v) => String(v).replace('.', ',');
-    return [['Classe', 'Groupe', 'Note proposée /40', 'Note /20', 'Note validée /40'].join(sep),
-      ...notesRows(pid).map((r) => [r.cls, r.names, f(r.proposed), f(r.proposed / 2), r.validated === null ? '' : f(r.validated)].join(sep))].join('\n');
   }
 
   /* ---------------- Barème ---------------- */
@@ -1109,8 +797,8 @@ function fetchTextOverrides(topic) {
     mount.innerHTML = `<article class="corr-doc bar-doc">
       <header class="panel corr-head">
         <div><p class="eyebrow">Barème</p><h2>${esc(project.title)}</h2>
-          <p class="meta">Contrôle noté sur 40 : chaque question, chaque mécanisme et chaque tuile du tri valent 1 point, la conclusion 4 points. La note sur 20 est calculée automatiquement (total ÷ 2). La carte mentale n’est pas notée.</p></div>
-        <div class="corr-total"><div class="corr-total-score"><strong data-bar-grand>0</strong><span>/ 40 pts</span></div><small class="corr-save" data-bar-state></small></div>
+          <p class="meta">Choisis les points de chaque question. La carte mentale n’est pas notée. Le barème s’applique à toutes les copies, sur tous tes appareils.</p></div>
+        <div class="corr-total"><div class="corr-total-score"><strong data-bar-grand>0</strong><span>pts</span></div><small class="corr-save" data-bar-state></small></div>
       </header>
       <section class="panel corr-sec">${head("Questions d'enquête", 'q')}
         ${DOSSIERS.map((d) => `<div class="corr-dossier"><h4>Dossier ${esc(d.number)} · ${esc(d.title)}</h4><ul class="bar-list">
@@ -1126,7 +814,7 @@ function fetchTextOverrides(topic) {
         <ul class="bar-list">${row('Conclusion comparative', 'conclusion', b.conclusion)}</ul>
       </section>
       <footer class="panel corr-foot">
-        <strong>Total <span data-bar-grand>0</span> / 40 pts</strong>
+        <strong>Total <span data-bar-grand>0</span> pts</strong>
         <span class="corr-save" data-bar-state></span>
         <button type="button" class="btn btn-ghost btn-sm" data-bar-reset>Barème d’origine</button>
         <button type="button" class="btn btn-primary btn-sm" data-bar-save>Enregistrer le barème</button>
@@ -1147,12 +835,12 @@ function fetchTextOverrides(topic) {
     const grand = secs.reduce((s, k) => s + baremeSum(b, k), 0);
     document.querySelectorAll('#corr-view [data-bar-grand]').forEach((el) => {
       el.textContent = pts(grand);
-      el.classList.toggle('is-off', Math.abs(grand - 40) > 0.001);
+      el.classList.toggle('is-off', Math.abs(grand - 20) > 0.001);
     });
     const label = st.baremeSaving === 'saving' ? 'Enregistrement…' : st.baremeSaving === 'error' ? 'Non enregistré : vérifie la connexion'
       : st.baremeSaving === 'saved' ? 'Enregistré' : st.baremeSaving === 'dirty' ? 'Modifications non enregistrées' : '';
     document.querySelectorAll('#corr-view [data-bar-state]').forEach((el) => {
-      el.textContent = (Math.abs(grand - 40) > 0.001 ? 'Total différent de 40. ' : '') + label;
+      el.textContent = (Math.abs(grand - 20) > 0.001 ? 'Total différent de 20. ' : '') + label;
       el.classList.toggle('is-error', st.baremeSaving === 'error');
     });
   }
@@ -1173,7 +861,7 @@ function fetchTextOverrides(topic) {
     if (!kit || !b) return;
     st.baremeSaving = 'saving'; updateBaremeTotals();
     try {
-      await putJson(project.copies.root + '/bareme', { ...b, v: 2, at: Date.now() });
+      await putJson(project.copies.root + '/bareme', { ...b, at: Date.now() });
       kit.applyBareme(b);
       st.baremeSaving = 'saved';
       toast('Barème enregistré.');
@@ -1190,7 +878,6 @@ function fetchTextOverrides(topic) {
     const pend = pendingSections(pid, code, copyId);
     const pendKeys = new Set(Object.keys(proposalsFor(pid, code, copyId, pend)));
     document.querySelectorAll('#corr-view [data-total]').forEach((el) => { el.textContent = pts(totalOf(grades)); });
-    document.querySelectorAll('#corr-view [data-note20]').forEach((el) => { el.textContent = pts(totalOf(grades) / 2); });
     if (kit) {
       const copy = copiesOf(pid, code).find((c) => c.id === copyId);
       const list = kit.items(copy && copy.sub);
@@ -1228,14 +915,12 @@ function fetchTextOverrides(topic) {
     try { const u = new URL(value); value = u.searchParams.get('copie') || (u.hash.split('/copie/')[1] || value); } catch (e) {}
     try { value = decodeURIComponent(value); } catch (e) {}
     value = value.replace(/\s+/g, '');
-    if (value.length > 400000) throw new Error('trop gros');
     const prefix = value[0];
     const body = value.slice(1);
     let json = '';
     if (prefix === 'z') {
       const stream = new Blob([b64urlToBytes(body)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
       json = await new Response(stream).text();
-      if (json.length > 1000000) throw new Error('trop gros');
     } else if (prefix === 'j') {
       json = new TextDecoder().decode(b64urlToBytes(body));
     } else {
@@ -1250,7 +935,7 @@ function fetchTextOverrides(topic) {
     const kit = await loadKit(project);
     const sub = kit.expand(parsed);
     if (!sub || !sub.group || !sub.map) throw new Error('format');
-    if (!/^[A-Za-z0-9_-]{1,80}$/.test(sub.id || '')) sub.id = 'copie-' + Date.now();
+    if (!sub.id) sub.id = 'copie-' + Date.now();
     let code = st.pid === project.id ? st.code : null;
     if (!code) code = (sortedSessions(project.id)[0] || {}).code;
     if (!code) { toast('Crée d’abord un code de session dans le Panneau.'); return; }
@@ -1267,18 +952,12 @@ function fetchTextOverrides(topic) {
     const kit = st.kits[pid];
     if (!kit) return;
     const keys = kit.csvKeys();
-    const header = ['Classe', 'Binôme', 'Envoi', ...kit.csvHeader(), 'Total', 'Barème', 'Note /20'];
+    const header = ['Classe', 'Binôme', 'Envoi', ...kit.csvHeader(), 'Total', 'Barème'];
     const rows = copiesOf(pid, code).map((c) => {
       const g = gradesFor(pid, code, c.id);
-      return [c.cls, c.names, fmtDate(c.at, true), ...keys.map((k) => g[k] ?? ''), pts(totalOf(g)), pts(kit.totalMax()), pts(totalOf(g) / 2)];
+      return [c.cls, c.names, fmtDate(c.at, true), ...keys.map((k) => g[k] ?? ''), pts(totalOf(g)), pts(kit.totalMax())];
     });
-    /* Cellules texte neutralisées contre les formules de tableur. */
-    const cell = (v) => {
-      let text = String(v == null ? '' : v);
-      if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
-      return '"' + text.replace(/"/g, '""') + '"';
-    };
-    const csv = '\uFEFF' + [header, ...rows].map((r) => r.map(cell).join(';')).join('\r\n');
+    const csv = '\uFEFF' + [header, ...rows].map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     a.download = 'notes-' + code + '.csv';
@@ -1289,7 +968,7 @@ function fetchTextOverrides(topic) {
 
   /* ---------------- Événements ---------------- */
   function bind() {
-    const screen = $('#screen-correction');
+    const screen = $('#prof-dashboard');
     if (!screen || st.mounted) return;
     st.mounted = true;
 
@@ -1308,21 +987,9 @@ function fetchTextOverrides(topic) {
         renderList(); renderView();
         return;
       }
-      if (t.closest('#corr-list-toggle')) { st.listPinned = !st.listPinned; syncFocus(); return; }
-      if (t.closest('#corr-backup')) { downloadBackup(); return; }
-      if (t.closest('#corr-toggle-hidden')) { st.showHidden = !st.showHidden; renderList(); renderView(); return; }
-      const hideBtn = t.closest('#corr-hide');
-      if (hideBtn) {
-        hideKeys([copyKey(hideBtn.dataset.project, hideBtn.dataset.code, hideBtn.dataset.copy)]);
-        st.copyId = null; st.listPinned = false;
-        renderList(); renderView();
-        toast('Copie masquée. Elle reste récupérable avec « Afficher les copies masquées ».');
-        return;
-      }
       const cp = t.closest('[data-corr-copy]');
       if (cp) {
         st.view = 'copies';
-        st.listPinned = false;
         st.copyId = cp.dataset.corrCopy;
         renderList(); renderView();
         $('#corr-view')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1330,12 +997,6 @@ function fetchTextOverrides(topic) {
       }
       const mx = t.closest('[data-grade-max]');
       if (mx) { setGrade(mx.dataset.gradeMax, Number(mx.dataset.max), Number(mx.dataset.max)); return; }
-      if (t.closest('[data-auto-toggle]')) { try { localStorage.setItem('clio.corr.auto', autoSettings().on ? '0' : '1'); } catch (e) {} renderList(); renderView(); return; }
-      const openNotes = t.closest('[data-corr-notes]');
-      if (openNotes) { st.view = 'notes'; st.pid = openNotes.dataset.corrNotes; st.copyId = null; renderList(); renderView(); $('#corr-view')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-      if (t.closest('[data-notes-copy]')) { navigator.clipboard?.writeText(notesText(st.pid, '\t')); toast('Tableau copié.'); return; }
-      if (t.closest('[data-notes-ed]')) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + ecoleDirecteText(st.pid)], { type: 'text/csv;charset=utf-8' })); a.download = 'notes-ecole-directe.csv'; document.body.appendChild(a); a.click(); a.remove(); toast('Export École Directe téléchargé : un élève par ligne, note validée si elle existe, sinon proposée.'); return; }
-      if (t.closest('[data-notes-csv]')) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + notesText(st.pid, ';')], { type: 'text/csv;charset=utf-8' })); a.download = 'notes-proposees-clio.csv'; document.body.appendChild(a); a.click(); a.remove(); return; }
       const openBar = t.closest('[data-corr-bareme]');
       if (openBar) { st.view = 'bareme'; st.pid = openBar.dataset.corrBareme; st.copyId = null; renderList(); renderView(); $('#corr-view')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       if (t.closest('[data-bar-save]')) { saveBareme(); return; }
@@ -1378,15 +1039,25 @@ function fetchTextOverrides(topic) {
       if (t.closest('#corr-refresh')) { refresh(); return; }
       const delAll = t.closest('#corr-delete-all');
       if (delAll) {
-        if (!confirm('Masquer toutes les copies existantes ? Elles ne sont pas supprimées : tu pourras les réafficher avec « Afficher les copies masquées ».')) return;
-        const keys = [];
-        withCopies().forEach((p) => Object.entries(st.sessions[p.id] || {}).forEach(([code, s]) => {
-          Object.keys(s.copies || {}).forEach((id) => keys.push(copyKey(p.id, code, id)));
-        }));
-        hideKeys(keys);
-        st.copyId = null; st.listPinned = false;
-        renderList(); renderView();
-        toast('Toutes les copies existantes sont masquées.');
+        if (!confirm('Supprimer TOUTES les copies de TOUTES les activités ? Les notes seront aussi effacées. Cette action est définitive.')) return;
+        delAll.disabled = true;
+        deleteAllCopies().then(
+          (res) => {
+            delAll.disabled = false;
+            renderList();
+            renderView();
+            if (!res.denied) { toast('Toutes les copies ont été supprimées.'); return; }
+            if (confirm('La base de données refuse la suppression définitive (règles Firebase). Masquer toutes les copies sur cet appareil ?')) {
+              hideKeys(res.keys);
+              renderList();
+              renderView();
+              toast('Copies masquées sur cet appareil.');
+            } else {
+              toast('Suppression refusée par la base de données.');
+            }
+          },
+          () => { delAll.disabled = false; toast('Suppression impossible. Vérifie la connexion.'); }
+        );
         return;
       }
       const del = t.closest('#corr-delete');
@@ -1439,8 +1110,6 @@ function fetchTextOverrides(topic) {
         const sec = barAll.dataset.barAll;
         document.querySelectorAll('#corr-view [data-bar^="' + sec + '."]').forEach((el) => { el.value = barAll.value; setBar(el.dataset.bar, barAll.value); });
       }
-      const hard = e.target.closest('[data-auto-hardness]');
-      if (hard) { try { localStorage.setItem('clio.corr.durete', hard.value); } catch (e) {} renderList(); renderView(true); }
       const imp = e.target.closest('#corr-import-text');
       if (imp) st.pendingImport = imp.value;
     });
@@ -1449,10 +1118,7 @@ function fetchTextOverrides(topic) {
       if (input) { updateTotals(); return; }
       const file = e.target.closest('#corr-import-file');
       if (file && file.files && file.files[0]) {
-        try {
-          if (file.files[0].size > 1000000) throw new Error('trop gros');
-          await importPayload(JSON.parse(await file.files[0].text()));
-        } catch (err) { toast('Fichier illisible ou trop gros.'); }
+        try { await importPayload(JSON.parse(await file.files[0].text())); } catch (err) { toast('Fichier illisible.'); }
         file.value = '';
       }
     });
@@ -1468,17 +1134,17 @@ function fetchTextOverrides(topic) {
     if (parts[0] === 'bareme') {
       const p = (parts[1] && projectById(parts[1])) || withCopies()[0];
       if (p) { st.view = 'bareme'; st.pid = p.id; st.copyId = null; }
-      history.replaceState(null, '', '#/correction');
+      history.replaceState(null, '', '#/prof');
       refresh();
     } else if (parts[0] === 'copie' && parts[1]) {
       st.pendingImport = decodeURIComponent(parts.slice(1).join('/'));
-      history.replaceState(null, '', '#/correction');
+      history.replaceState(null, '', '#/prof');
       refresh().then(() => decodeCopyCode(st.pendingImport).then(importPayload).catch(() => toast('Lien de correction illisible.')));
     } else if (parts[0]) {
       const code = parts[0].toUpperCase();
       const p = withCopies()[0];
       if (p) { st.pid = p.id; st.code = code; st.copyId = null; }
-      history.replaceState(null, '', '#/correction');
+      history.replaceState(null, '', '#/prof');
       refresh();
     } else {
       refresh();

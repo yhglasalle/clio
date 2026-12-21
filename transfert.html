@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clio · Transfert vers le nouveau lien</title>
+<meta name="robots" content="noindex">
+<style>body{font-family:-apple-system,system-ui,sans-serif;background:#F7F2E7;color:#2b2622;display:grid;place-items:center;min-height:100vh;margin:0}main{max-width:440px;margin:16px;padding:28px;background:#fff;border-radius:20px;box-shadow:0 6px 30px rgba(0,0,0,.08);text-align:center}h1{font-size:21px;margin:0 0 8px}p{color:#6b625a;line-height:1.5}.code{font:700 40px ui-monospace,Menlo,monospace;letter-spacing:6px;margin:14px 0;color:#2b2622}a.btn{display:inline-block;margin-top:10px;background:#2b2622;color:#fff;text-decoration:none;padding:13px 20px;border-radius:14px;font-weight:600}</style>
+</head><body><main><h1>Transfert vers le nouveau Clio</h1><p id="m">Préparation des données enregistrées sur cet appareil…</p><div class="code" id="c"></div><p id="h"></p><a class="btn" id="b" style="display:none">Ouvrir le nouveau Clio avec mes données</a></main>
+<script>
+(async function () {
+  var NEW = 'https://yhglasalle.github.io';
+  var PREFIX = /^(clio|kleo|enquete|cites-grecques|mystere-egypte|grece|courant)/;
+  var to = new URLSearchParams(location.search).get('to') || '/clio/';
+  if (!/^\/[a-zA-Z0-9\/._-]*$/.test(to)) to = '/clio/';
+  var data = {};
+  try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (PREFIX.test(k)) data[k] = localStorage.getItem(k); } } catch (e) {}
+  var n = Object.keys(data).length;
+  var json = JSON.stringify({ v: 1, from: location.origin, at: Date.now(), data: data });
+  var enc = new TextEncoder();
+  function b64(bytes) { var s = ''; for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  async function gz(bytes) { if (!window.CompressionStream) return null; return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); }
+  var raw = enc.encode(json), z = null;
+  try { z = await gz(raw); } catch (e) {}
+  var payload = z ? 'gz.' + b64(z) : 'js.' + b64(raw);
+  var link = NEW + to + '#clio-import=' + payload;
+  var b = document.getElementById('b'); b.href = link; b.style.display = 'inline-block';
+  document.getElementById('m').textContent = n + ' élément(s) trouvé(s) sur cet appareil.';
+  // Code de transfert (pour Clio installé sur l'écran d'accueil) : données chiffrées, gardées 3 h.
+  try {
+    var AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = '', r = crypto.getRandomValues(new Uint8Array(6));
+    for (var j = 0; j < 6; j++) code += AL[r[j] % AL.length];
+    var h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('clio-transfert|' + code)));
+    var topic = 'clio-tr-' + Array.from(h.slice(0, 10)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+    var base = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']);
+    var key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode(topic), iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, z || raw));
+    var body = (z ? 'gz.' : 'js.') + b64(iv) + '.' + b64(ct);
+    var res = await fetch('https://ntfy.sh/' + topic, { method: 'PUT', headers: { 'Filename': 'clio.txt' }, body: body });
+    if (!res.ok) throw new Error(res.status);
+    document.getElementById('c').textContent = code;
+    document.getElementById('h').textContent = 'Si le nouveau Clio est installé sur l’écran d’accueil, ouvre-le et tape ce code (valable 3 heures). Sinon, appuie sur le bouton.';
+  } catch (e) {
+    document.getElementById('h').textContent = 'Appuie sur le bouton pour ouvrir le nouveau Clio avec tes données.';
+  }
+})();
+</script></body></html>

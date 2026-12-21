@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102B2D">
   <title>HG-EMC SANCHEZ</title>
+  <script>
+    // Les liens de classe ont déménagé : on redirige l'ancien espace
+    // élèves vers la nouvelle adresse, en gardant la classe demandée
+    // (ex. #/6e-a) et les paramètres du lien.
+    if (location.hostname === 'louskyfly.github.io') {
+      location.replace('https://yhglasalle.github.io/clio/eleves/' + location.search + location.hash);
+    }
+  </script>
   <meta name="description" content="Retrouve les expériences d’histoire-géographie mises à disposition par ton professeur, classées par niveau.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -60,8 +68,7 @@
   <div id="toast" role="status" aria-live="polite"></div>
 
   <script src="../vendor/mqtt.min.js"></script>
-  <script src="../clio-auth.js?v=20261211d"></script>
-  <script src="../live.js?v=20261211d"></script>
+  <script src="../live.js?v=20261211b"></script>
   <script src="../data.js?v=20261211b"></script>
   <script src="eleves.js?v=20261211b"></script>
 </body>

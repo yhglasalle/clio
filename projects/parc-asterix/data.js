@@ -1,8 +1,8 @@
 /* ============================================================
    Parc Astérix — données partagées (activités, débat, professeur)
-   Tous les chiffres réels proviennent du manuel (2016) et des
-   données 2023-2025 fournies. Les chiffres de simulation sont
-   signalés comme fictifs dans l'activité A.
+   Tous les chiffres proviennent du manuel (2016) et des données
+   2023-2025 fournies. Les arguments des acteurs sont reformulés à
+   partir de ces données : ce ne sont pas des citations réelles.
    ============================================================ */
 (function () {
   'use strict';

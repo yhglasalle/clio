@@ -10,24 +10,63 @@
   const KEY = 'b';
 
   /* ============================================================
-     1. CARTE
+     1. CARTE RÉELLE INTERACTIVE (Leaflet + tuiles OpenStreetMap)
      ============================================================ */
+  const A1_POINTS = [[48.8976,2.3564],[48.9008,2.3594],[48.9061,2.3586],[48.9129,2.358],[48.9195,2.3575],[48.9257,2.357],[48.9291,2.3608],[48.9303,2.3656],[48.9316,2.3705],[48.933,2.3761],[48.9337,2.3818],[48.934,2.3886],[48.9342,2.3953],[48.935,2.401],[48.937,2.4096],[48.9383,2.4151],[48.9413,2.4282],[48.9428,2.4337],[48.9449,2.4388],[48.9486,2.4459],[48.9509,2.4502],[48.9548,2.4574],[48.9574,2.4623],[48.9596,2.4662],[48.9619,2.47],[48.9655,2.4755],[48.968,2.4792],[48.9732,2.4871],[48.9769,2.4927],[48.9796,2.4969],[48.9821,2.5006],[48.9852,2.5052],[48.9886,2.5093],[48.9917,2.5126],[48.996,2.5173],[48.9991,2.5208],[49.0022,2.5239],[49.0058,2.5265],[49.0143,2.5308],[49.0183,2.5328],[49.0232,2.5353],[49.0284,2.538],[49.0326,2.54],[49.0378,2.5419],[49.0424,2.5438],[49.0465,2.5462],[49.0518,2.5481],[49.0576,2.55],[49.0619,2.552],[49.0675,2.5527],[49.0754,2.5521],[49.0814,2.5515],[49.0876,2.551],[49.095,2.5504],[49.1009,2.5505],[49.1071,2.5515],[49.1117,2.553],[49.116,2.5551],[49.1208,2.5567],[49.1265,2.5576],[49.1309,2.5599],[49.134,2.5628],[49.1369,2.5665],[49.1405,2.571],[49.1432,2.5744],[49.1477,2.5801],[49.1525,2.5862],[49.1567,2.5915],[49.1594,2.595],[49.1631,2.5981],[49.1678,2.5995],[49.1734,2.6005],[49.1773,2.6033],[49.1814,2.6053],[49.1872,2.6047],[49.1918,2.6033],[49.1971,2.6049],[49.1981,2.6056],[49.24,2.615],[49.29,2.635],[49.34,2.655],[49.4,2.68]];
+  const MAP_CENTER = [48.985, 2.56];
+  const MAP_BOUNDS = { south: 48.70, west: 1.95, north: 49.37, east: 2.98 };
+
   const TARGETS = {
-    parc: { x: 557, y: 315, label: 'Parc Astérix', tol: 52, near: 104, color: '#CF6028', pos: 'top', success: 'Bien joué ! Le Parc Astérix est à Plailly, à la limite sud de l’Oise.' },
-    paris: { x: 346, y: 605, label: 'Paris', tol: 64, near: 128, color: '#153F35', pos: 'bottom', success: 'Bien joué ! Paris est au cœur du bassin parisien.' },
-    a1: { line: true, label: 'Autoroute A1', tol: 38, near: 78, color: '#B4501F', success: 'Bien joué ! L’A1 passe à proximité du parc et relie Paris au nord de la France.' },
-    cdg: { x: 519, y: 406, label: 'Aéroport Charles-de-Gaulle', tol: 56, near: 112, color: '#2C6D8C', pos: 'right', success: 'Bien joué ! L’aéroport Charles-de-Gaulle est au nord-est de Paris, tout proche du parc.' },
-    disney: { x: 757, y: 585, label: 'Disneyland Paris', tol: 60, near: 120, color: '#7A4B6B', pos: 'bottom', success: 'Bien joué ! Disneyland Paris est à l’est de Paris, dans le même bassin touristique.' }
+    parc: {
+      lat: 49.1329, lng: 2.5719, label: 'Parc Astérix', tol: 2800, near: 5500,
+      color: '#CF6028', dir: 'top',
+      success: 'Bien joué ! Le Parc Astérix est à Plailly, dans le sud de l’Oise, juste à l’est de l’A1.',
+      clue: 'Le parc se trouve à Plailly, dans le sud de l’Oise, le long de l’A1. Zoome pour lire les noms de communes.'
+    },
+    paris: {
+      lat: 48.8566, lng: 2.3522, label: 'Paris', tol: 9000, near: 16000,
+      color: '#153F35', dir: 'bottom',
+      success: 'Bien joué ! Paris est au cœur du bassin parisien.',
+      clue: 'Cherche le nom de Paris au centre de l’agglomération, au sud du parc.'
+    },
+    a1: {
+      line: true, label: 'Autoroute A1', tol: 2200, near: 4200,
+      color: '#B4501F',
+      success: 'Bien joué ! L’A1 relie Paris au nord de la France et passe tout près du parc.',
+      clue: 'L’A1 est l’autoroute qui part de Paris vers le nord de la France ; elle passe à l’ouest du parc.'
+    },
+    cdg: {
+      lat: 49.0097, lng: 2.5479, label: 'Aéroport Charles-de-Gaulle', tol: 4500, near: 8000,
+      color: '#2C6D8C', dir: 'right',
+      success: 'Bien joué ! L’aéroport Charles-de-Gaulle est au nord-est de Paris, tout proche du parc.',
+      clue: 'Cherche l’aéroport au nord-est de Paris, du côté de Roissy-en-France.'
+    },
+    disney: {
+      lat: 48.8701, lng: 2.7741, label: 'Disneyland Paris', tol: 4500, near: 8000,
+      color: '#7A4B6B', dir: 'bottom',
+      success: 'Bien joué ! Disneyland Paris est à l’est de Paris, du côté de Chessy / Marne-la-Vallée.',
+      clue: 'Disneyland Paris se trouve à l’est de Paris, du côté de Chessy et Marne-la-Vallée.'
+    }
   };
   const MAP_ITEMS = ['parc', 'paris', 'a1', 'cdg', 'disney'];
   const ITEM_LETTERS = { parc: 'A', paris: 'B', a1: 'C', cdg: 'D', disney: 'E' };
-  const A1_POINTS = [[330, 560], [350, 520], [390, 470], [430, 425], [455, 398], [472, 380], [482, 350], [495, 315], [512, 275], [525, 225], [538, 175], [550, 120], [565, 30]];
-  const A1_PATH = 'M330 560 C350 520 390 470 430 425 C455 398 472 380 482 350 C495 315 512 275 525 225 C538 175 550 120 565 30';
 
+  const A1_FLOW = A1_POINTS.filter((p) => p[0] >= 49.133).slice().reverse().concat([[49.1329, 2.5719]]);
   const FLOWS = [
-    { id: 'proximite', label: 'Flux de proximité', sub: 'Paris et l’Île-de-France → parc', d: 'M382 584 C440 500 500 420 544 342', color: '#1F7A68', marker: 'url(#arrow-teal)' },
-    { id: 'longue', label: 'Flux longue distance', sub: 'Reste de la France et Europe → parc par l’A1', d: 'M586 36 C570 120 558 175 545 225 C532 275 515 315 502 350 C512 340 535 330 548 322', color: '#C58B20', marker: 'url(#arrow-gold)' },
-    { id: 'disney', label: 'Disneyland Paris', sub: 'Concurrence ou complémentarité ?', d: 'M574 334 C640 365 700 470 744 564', color: '#8A4D6E', marker: 'url(#arrow-plum)', both: true }
+    {
+      id: 'proximite', num: 1, label: 'Flux de proximité', sub: 'Paris et l’Île-de-France → parc',
+      color: '#1F7A68', dash: '9 9',
+      pts: [[48.862, 2.36], [48.895, 2.395], [48.93, 2.44], [48.965, 2.485], [49.005, 2.522], [49.045, 2.545], [49.085, 2.553], [49.115, 2.558], [49.128, 2.566]]
+    },
+    {
+      id: 'longue', num: 2, label: 'Flux longue distance', sub: 'Reste de la France et Europe → parc par l’A1',
+      color: '#C58B20', dash: '3 8', pts: A1_FLOW
+    },
+    {
+      id: 'disney', num: 3, label: 'Disneyland Paris', sub: 'Concurrence ou complémentarité ?',
+      color: '#8A4D6E', dash: '2 8',
+      pts: [[49.127, 2.575], [49.10, 2.59], [49.06, 2.615], [49.02, 2.655], [48.98, 2.70], [48.94, 2.735], [48.905, 2.758], [48.877, 2.770]]
+    }
   ];
 
   const MAP_QCM = [
@@ -60,70 +99,112 @@
     }
   ];
 
-  function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
-  function distToSegment(px, py, x1, y1, x2, y2) {
-    const dx = x2 - x1, dy = y2 - y1;
-    const len2 = dx * dx + dy * dy;
-    if (!len2) return Math.hypot(px - x1, py - y1);
-    let t = ((px - x1) * dx + (py - y1) * dy) / len2;
-    t = Math.max(0, Math.min(1, t));
-    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  let map = null;
+  let placedLayer = null;
+  let flowLayer = null;
+
+  function haversineMeters(a, b) {
+    const R = 6371000;
+    const toRad = (d) => d * Math.PI / 180;
+    const dLat = toRad(b.lat - a.lat);
+    const dLon = toRad(b.lng - a.lng);
+    const lat1 = toRad(a.lat), lat2 = toRad(b.lat);
+    const h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
   }
-  function distToA1(x, y) {
+
+  function distToA1Meters(latlng, pts) {
+    const mPerLat = 111320;
+    const mPerLon = 111320 * Math.cos(latlng.lat * Math.PI / 180);
+    const xy = (p) => [(p[1] - latlng.lng) * mPerLon, (p[0] - latlng.lat) * mPerLat];
     let best = Infinity;
-    for (let i = 0; i < A1_POINTS.length - 1; i += 1) {
-      const a = A1_POINTS[i], b = A1_POINTS[i + 1];
-      best = Math.min(best, distToSegment(x, y, a[0], a[1], b[0], b[1]));
+    for (let i = 0; i < pts.length - 1; i += 1) {
+      const a = xy(pts[i]), b = xy(pts[i + 1]);
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const len2 = dx * dx + dy * dy;
+      let t = len2 ? (-(a[0] * dx + a[1] * dy)) / len2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const px = a[0] + t * dx, py = a[1] + t * dy;
+      best = Math.min(best, Math.hypot(px, py));
     }
     return best;
   }
 
-  function markerSvg(t) {
-    const x = t.x, y = t.y;
-    /* Sur petit écran, la carte est réduite : on agrandit les étiquettes
-       dans le repère SVG pour qu'elles restent lisibles. */
-    const small = window.innerWidth <= 760;
-    const fs = small ? 23 : 15;
-    const h = Math.round(fs * 1.8);
-    const w = Math.round(t.label.length * fs * 0.58 + (small ? 22 : 18));
-    let rectX, rectY, textX, textAnchor;
-    if (t.pos === 'top') {
-      rectX = x - w / 2; rectY = y - (small ? 74 : 64); textX = x; textAnchor = 'middle';
-    } else if (t.pos === 'right') {
-      rectX = x + 18; rectY = y - h / 2; textX = x + 28; textAnchor = 'start';
-    } else {
-      rectX = x - w / 2; rectY = y + (small ? 22 : 20); textX = x; textAnchor = 'middle';
-    }
-    return `<g class="map-placed-pin">
-      <circle cx="${x}" cy="${y}" r="12" fill="${t.color}" stroke="#FFFDF7" stroke-width="3"/>
-      <circle cx="${x}" cy="${y}" r="4.2" fill="#FFFDF7"/>
-      <rect x="${rectX}" y="${rectY}" width="${w}" height="${h}" rx="10" fill="#FFFDF7" stroke="${t.color}" stroke-width="1.6"/>
-      <text x="${textX}" y="${rectY + Math.round(h * 0.69)}" text-anchor="${textAnchor}" class="map-marker-label" style="font-size:${fs}px">${esc(t.label)}</text>
-    </g>`;
+  function initMap() {
+    if (typeof window.L === 'undefined' || !document.getElementById('map')) return;
+    map = window.L.map('map', {
+      center: MAP_CENTER,
+      zoom: 10,
+      minZoom: 10,
+      maxZoom: 11,
+      maxBounds: [[MAP_BOUNDS.south, MAP_BOUNDS.west], [MAP_BOUNDS.north, MAP_BOUNDS.east]],
+      maxBoundsViscosity: 1.0,
+      zoomControl: false,
+      preferCanvas: true,
+      zoomAnimation: false,
+      fadeAnimation: false,
+      markerZoomAnimation: false
+    });
+    window.L.control.zoom({ position: 'topright' }).addTo(map);
+    window.L.tileLayer('tiles/{z}/{x}/{y}.png', {
+      minZoom: 10,
+      maxZoom: 11,
+      noWrap: true,
+      bounds: [[MAP_BOUNDS.south, MAP_BOUNDS.west], [MAP_BOUNDS.north, MAP_BOUNDS.east]],
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · OSM France',
+      tileSize: 256
+    }).addTo(map);
+    if (map.attributionControl) map.attributionControl.setPrefix('');
+    window.ParcMap = map;
+    map.on('click', handleMapClick);
+    setTimeout(() => { if (map) map.invalidateSize(); }, 120);
   }
 
   function drawMapLayers() {
+    if (!map || typeof window.L === 'undefined') return;
+    if (placedLayer) map.removeLayer(placedLayer);
+    if (flowLayer) map.removeLayer(flowLayer);
+    placedLayer = window.L.layerGroup().addTo(map);
+    flowLayer = window.L.layerGroup().addTo(map);
     const placed = state.map.placed || {};
-    const placedEl = $('#map-placed');
-    const flowsEl = $('#map-flows');
-    if (!placedEl || !flowsEl) return;
 
-    flowsEl.innerHTML = FLOWS.filter((f) => (state.map.flows || []).includes(f.id)).map((f) => {
-      const both = f.both ? ` marker-start="${f.marker}"` : '';
-      return `<path class="flow-path" d="${f.d}" stroke="${f.color}" marker-end="${f.marker}"${both}></path>`;
-    }).join('');
+    /* Flux schématiques */
+    FLOWS.filter((f) => (state.map.flows || []).includes(f.id)).forEach((f) => {
+      window.L.polyline(f.pts, {
+        color: f.color, weight: 5, opacity: 0.92, dashArray: f.dash, lineCap: 'round', interactive: false
+      }).addTo(flowLayer);
+      const mid = f.pts[Math.floor(f.pts.length / 2)];
+      window.L.marker(mid, {
+        interactive: false,
+        icon: window.L.divIcon({ className: 'flow-badge-wrap', html: `<span class="flow-badge" style="--c:${f.color}">${f.num}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] })
+      }).addTo(flowLayer);
+    });
 
-    let html = '';
+    /* A1 mise en évidence */
     if (placed.a1) {
-      html += `<path class="map-road-hl" d="${A1_PATH}"></path>
-        <rect x="522" y="180" width="46" height="26" rx="9" fill="#CF6028" stroke="#FFFDF7" stroke-width="1.5"/>
-        <text x="545" y="198" text-anchor="middle" style="font-size:13px;font-weight:800;fill:#fff">A1</text>`;
+      window.L.polyline(A1_POINTS, { color: '#CF6028', weight: 7, opacity: 0.94, lineCap: 'round', interactive: false }).addTo(placedLayer);
+      window.L.marker([49.178, 2.606], {
+        interactive: false,
+        icon: window.L.divIcon({ className: 'a1-badge-wrap', html: '<span class="a1-badge">A1</span>', iconSize: [42, 25], iconAnchor: [21, 12] })
+      }).addTo(placedLayer);
     }
+
+    /* Repères placés */
     MAP_ITEMS.forEach((id) => {
       if (id === 'a1' || !placed[id]) return;
-      html += markerSvg(TARGETS[id]);
+      const t = TARGETS[id];
+      const offset = t.dir === 'right' ? [16, 0] : t.dir === 'bottom' ? [0, 14] : [0, -30];
+      window.L.marker([t.lat, t.lng], {
+        interactive: false,
+        icon: window.L.divIcon({
+          className: 'parc-pin-wrap',
+          html: `<span class="parc-pin" style="--c:${t.color}"></span>`,
+          iconSize: [28, 36], iconAnchor: [14, 34]
+        })
+      }).bindTooltip(t.label, {
+        permanent: true, direction: t.dir || 'top', offset, className: 'parc-map-label', opacity: 1
+      }).addTo(placedLayer);
     });
-    placedEl.innerHTML = html;
   }
 
   function setMapFeedback(text, tone) {
@@ -158,10 +239,10 @@
       return;
     }
     help.textContent = 'Carte complète ! Affiche ou masque les flux pour t’aider à répondre.';
-    holder.innerHTML = FLOWS.map((f, i) => {
+    holder.innerHTML = FLOWS.map((f) => {
       const on = (state.map.flows || []).includes(f.id);
       return `<button type="button" class="flow-btn${on ? ' is-on' : ''}" data-flow="${f.id}" aria-pressed="${on}">
-        <span class="fb-num">${i + 1}</span>
+        <span class="fb-num">${f.num}</span>
         <span><span>${esc(f.label)}</span><small>${esc(f.sub)}</small></span>
       </button>`;
     }).join('');
@@ -175,21 +256,12 @@
     renderFlowsPanel();
   }
 
-  function mapPointFromEvent(evt) {
-    const svg = $('#map');
-    const pt = svg.createSVGPoint();
-    pt.x = evt.clientX; pt.y = evt.clientY;
-    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-    return { x: p.x, y: p.y };
-  }
-
   function handleMapClick(evt) {
     const id = state.map.active;
     if (!id) { setMapFeedback('Choisis d’abord une étiquette dans la liste, puis clique sur la carte.', 'warn'); return; }
     if (state.map.placed[id]) return;
     const t = TARGETS[id];
-    const pt = mapPointFromEvent(evt);
-    const d = t.line ? distToA1(pt.x, pt.y) : dist(pt, t);
+    const d = t.line ? distToA1Meters(evt.latlng, A1_POINTS) : haversineMeters(evt.latlng, { lat: t.lat, lng: t.lng });
     if (d <= t.tol) {
       state.map.placed[id] = true;
       state.map.active = null;
@@ -209,12 +281,16 @@
     save(KEY, state);
     renderMap();
     if (d <= t.near) {
-      setMapFeedback(t.line ? 'Tu chauffes : tu es à côté de l’autoroute. Clique sur son tracé (l’étiquette reste sélectionnée).' : 'Tu chauffes : rapproche-toi encore (l’étiquette reste sélectionnée).', 'warn');
+      setMapFeedback(t.line ? 'Tu chauffes : tu es à côté de l’autoroute. Clique sur son tracé (l’étiquette reste sélectionnée).' : 'Tu chauffes : rapproche-toi encore (l’étiquette reste sélectionnée). Zoome si besoin.', 'warn');
       toast('Presque ! Rapproche-toi.', 'warn');
     } else {
-      setMapFeedback('Pas ici. Observe la Seine, la limite de région et les grands axes, puis clique à nouveau : l’étiquette reste sélectionnée.', 'ko');
-      toast('Pas ici : observe les repères de la carte.', 'ko');
+      setMapFeedback('Pas ici. Zoome et observe les noms de communes et les axes, puis clique à nouveau : l’étiquette reste sélectionnée.', 'ko');
+      toast('Pas ici : observe la carte.', 'ko');
     }
+  }
+
+  function recenterMap() {
+    if (map) map.setView(MAP_CENTER, 10, { animate: false });
   }
 
   /* ============================================================
@@ -658,7 +734,6 @@
       setMapFeedback('Choisis une étiquette dans la liste, puis clique sur la carte.');
     }
   });
-  $('#map').addEventListener('click', handleMapClick);
   $('#flows').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-flow]');
     if (!btn) return;
@@ -674,9 +749,22 @@
   $('#btn-reset-map').addEventListener('click', () => {
     state.map = { placed: {}, active: null, flows: [], errors: 0 };
     save(KEY, state);
+    recenterMap();
     renderMap();
     setMapFeedback('Carte réinitialisée. Choisis une étiquette dans la liste, puis clique sur la carte.');
     toast('Carte réinitialisée.');
+  });
+  $('#btn-recenter-map').addEventListener('click', () => {
+    recenterMap();
+    setMapFeedback('Carte recentrée sur la région. Choisis une étiquette, puis clique sur la carte.');
+  });
+  $('#btn-map-hint').addEventListener('click', () => {
+    const active = state.map.active;
+    if (!active) {
+      setMapFeedback('Choisis d’abord une étiquette dans la liste, puis clique sur « Indice ».', 'warn');
+      return;
+    }
+    setMapFeedback('Indice : ' + TARGETS[active].clue, 'warn');
   });
 
   /* --- QCM carte --- */
@@ -845,6 +933,7 @@
 
   /* --- Démarrage --- */
   renderCharts();
+  initMap();
   renderMap();
   if (MAP_ITEMS.every((id) => state.map.placed[id])) {
     setMapFeedback('Carte complète ! Tu peux afficher les flux de visiteurs et répondre aux questions.', 'ok');

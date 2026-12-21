@@ -9,7 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="parc.css?v=20261221a">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
+  <link rel="stylesheet" href="parc.css?v=20261221b">
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -70,7 +71,7 @@
       <div class="section-head">
         <div>
           <div class="step-title"><span class="step-num">2</span><h2 id="titre-carte">La carte : pourquoi ici ?</h2><span class="time-chip">10 min</span></div>
-          <p class="sub">Place les 5 repères sur la carte simplifiée, puis affiche les flux de visiteurs. La correction est automatique, avec une tolérance autour de chaque lieu.</p>
+          <p class="sub">Place les 5 repères sur une vraie carte (OpenStreetMap), puis affiche les flux de visiteurs. La correction est automatique, avec une tolérance de quelques kilomètres autour de chaque lieu.</p>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-map">Réinitialiser la carte</button>
       </div>
@@ -79,72 +80,27 @@
         <div class="card map-card">
           <div class="map-toolbar">
             <div>
-              <h3 style="font-family:var(--font-display);font-size:21px;font-weight:600">Île-de-France et sud de l’Oise</h3>
-              <p class="muted" style="font-size:12px;margin-top:2px">Carte schématique simplifiée, sans échelle. Choisis une étiquette, puis clique sur la carte.</p>
+              <h3 style="font-family:var(--font-display);font-size:21px;font-weight:600">Île-de-France et sud de l’Oise — carte réelle</h3>
+              <p class="muted" style="font-size:12px;margin-top:2px">Fond OpenStreetMap : zoome avec + / −, déplace la carte en glissant, puis clique pour placer le repère.</p>
             </div>
             <span class="map-score" id="map-score">0 / 5 placés</span>
           </div>
           <div class="map-frame">
-            <svg id="map" class="map-svg" viewBox="0 0 1000 760" role="application" aria-label="Carte simplifiée de l'Île-de-France et du sud de l'Oise">
-              <defs>
-                <pattern id="map-dots" width="22" height="22" patternUnits="userSpaceOnUse">
-                  <circle cx="2" cy="2" r="1.1" fill="rgba(29,42,34,.08)"/>
-                </pattern>
-                <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1F7A68"/></marker>
-                <marker id="arrow-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#C58B20"/></marker>
-                <marker id="arrow-plum" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8A4D6E"/></marker>
-              </defs>
-              <rect x="0" y="0" width="1000" height="760" class="map-idf"/>
-              <path class="map-oise" d="M0 0 H1000 V350 C920 336 840 344 730 332 C600 318 520 344 390 350 C250 356 140 330 0 318 Z"/>
-              <rect x="0" y="0" width="1000" height="760" fill="url(#map-dots)" pointer-events="none"/>
-
-              <!-- Fleuve et rivière -->
-              <path class="map-water" d="M620 760 C610 690 560 660 500 640 C440 622 390 620 346 605 C300 590 250 570 235 530 C222 494 245 470 210 430 C180 395 130 385 90 330 C70 300 55 260 45 215" pointer-events="none"/>
-              <path class="map-water-thin" d="M1000 520 C900 530 840 560 780 585 C700 620 640 600 560 590 C520 585 490 610 500 640" pointer-events="none"/>
-              <text x="205" y="562" class="map-water-label" transform="rotate(-22 205 562)">Seine</text>
-              <text x="812" y="556" class="map-water-label" transform="rotate(-18 812 556)">Marne</text>
-
-              <!-- Limite de région -->
-              <path class="map-border" d="M0 318 C140 330 250 356 390 350 C520 344 600 318 730 332 C840 344 920 336 1000 350" pointer-events="none"/>
-
-              <!-- Réseau routier anonyme -->
-              <path id="a1-geom" class="map-road" d="M330 560 C350 520 390 470 430 425 C455 398 472 380 482 350 C495 315 512 275 525 225 C538 175 550 120 565 30"/>
-              <path class="map-road is-secondary" d="M360 590 C430 575 520 565 620 575 C690 582 750 590 820 600 C880 608 940 615 1000 625"/>
-              <path class="map-road is-secondary" d="M355 585 C450 560 520 535 590 500 C660 465 730 420 800 360 C860 310 920 260 1000 200"/>
-              <path class="map-road is-secondary" d="M220 500 C190 440 150 380 120 310 C100 260 80 200 60 130"/>
-              <path class="map-road is-secondary" d="M0 220 C120 230 240 240 380 235 C500 230 620 220 760 205 C860 195 940 185 1000 180"/>
-              <path class="map-road is-secondary" d="M455 405 C480 390 500 392 519 406 C545 425 555 470 575 510 C585 535 600 555 625 572"/>
-
-              <!-- Noms de régions et de départements -->
-              <text x="128" y="88" class="map-region">OISE</text>
-              <text x="128" y="112" class="map-region-sub">Hauts-de-France</text>
-              <text x="640" y="716" text-anchor="middle" class="map-region">ÎLE-DE-FRANCE</text>
-              <text x="640" y="736" text-anchor="middle" class="map-region-sub">région parisienne</text>
-              <text x="160" y="476" text-anchor="middle" class="map-dept">Val-d’Oise</text>
-              <text x="452" y="500" text-anchor="middle" class="map-dept">Seine-Saint-Denis</text>
-              <text x="798" y="500" text-anchor="middle" class="map-dept">Seine-et-Marne</text>
-              <text x="150" y="648" text-anchor="middle" class="map-dept">Yvelines</text>
-
-              <!-- Rose des vents -->
-              <g transform="translate(932 64)" pointer-events="none">
-                <circle r="24" fill="rgba(255,253,247,.72)" stroke="rgba(29,42,34,.22)" stroke-width="1.5"/>
-                <path d="M0 -16 L6 4 L0 0 L-6 4 Z" fill="#CF6028"/>
-                <path d="M0 16 L5 2 L0 6 L-5 2 Z" fill="#1D2A22" opacity=".55"/>
-                <text x="0" y="-29" text-anchor="middle" style="font-size:11px;font-weight:800;fill:#3D4A40">N</text>
-              </g>
-
-              <g id="map-flows" pointer-events="none"></g>
-              <g id="map-placed" pointer-events="none"></g>
-              <rect id="map-hit" class="map-hit" x="0" y="0" width="1000" height="760"></rect>
-            </svg>
+            <div id="map" class="real-map" role="application" aria-label="Carte réelle interactive de l’Île-de-France et du sud de l’Oise"></div>
           </div>
-          <div id="map-feedback" class="map-feedback" aria-live="polite">Choisis une étiquette dans la liste, puis clique sur la carte.</div>
+          <div class="map-below">
+            <div id="map-feedback" class="map-feedback" aria-live="polite">Choisis une étiquette dans la liste, puis clique sur la carte.</div>
+            <div class="row" style="flex:0 0 auto">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-map-hint">Indice</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-recenter-map">Recentrer</button>
+            </div>
+          </div>
         </div>
 
         <aside class="map-side">
           <div class="card">
             <h3 style="font-family:var(--font-display);font-size:21px;font-weight:600">Étiquettes à placer</h3>
-            <p class="muted" style="font-size:12.5px;margin:3px 0 11px">Sélectionne une étiquette, puis clique sur la carte.</p>
+            <p class="muted" style="font-size:12.5px;margin:3px 0 11px">Sélectionne une étiquette, puis clique sur la vraie carte. Zoome pour lire les noms de communes et d’axes.</p>
             <div class="palette" id="palette"></div>
           </div>
 
@@ -156,11 +112,11 @@
           </div>
 
           <div class="card map-legend">
-            <h4>Repères de la carte</h4>
-            <div class="legend-row"><span class="legend-swatch is-blue"></span> Fleuve et rivière</div>
-            <div class="legend-row"><span class="legend-swatch" style="border-top-color:#B9A788"></span> Réseau routier (non nommé)</div>
-            <div class="legend-row"><span class="legend-dot" style="background:#A99168"></span> Limite Oise / Île-de-France</div>
-            <p class="muted" style="font-size:10.5px;line-height:1.45;margin-top:8px">Fond de carte schématique dessiné pour l’activité. Les positions des lieux sont simplifiées.</p>
+            <h4>Lire la carte</h4>
+            <div class="legend-row"><span class="legend-dot"></span> Repère placé</div>
+            <div class="legend-row"><span class="legend-swatch"></span> A1 mise en évidence</div>
+            <div class="legend-row"><span class="legend-swatch is-dashed" style="border-color:#C58B20"></span> Flux longue distance par l’A1</div>
+            <p class="muted" style="font-size:10.5px;line-height:1.45;margin-top:8px">Fond de carte réel : © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> — tuiles OpenStreetMap France (décembre 2026). Le nom du Parc Astérix a été masqué pour l’exercice.</p>
           </div>
         </aside>
       </div>
@@ -327,7 +283,8 @@
     </div>
   </footer>
 
-  <script src="commun.js?v=20261221a"></script>
-  <script src="b.js?v=20261221a"></script>
+  <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
+  <script src="commun.js?v=20261221b"></script>
+  <script src="b.js?v=20261221b"></script>
 </body>
 </html>

@@ -334,15 +334,15 @@
     duration: 90,
     questions: 9,
     acts: 3,
-    description: "Un espace productif de services étudié à partir du Parc Astérix. En 30 minutes, une moitié de classe dirige le parc (documents, choix d’investissement, événement surprise) pendant que l’autre enquête sur le territoire (carte interactive, chiffres, acteurs). Suivent 30 minutes de correction et 30 minutes de débat avec six rôles et un vote de la classe.",
+    description: "Un espace productif de services étudié à partir du Parc Astérix. En 30 minutes, une moitié de classe étudie le projet d’agrandissement 2030 (dossier documentaire, contraintes environnementales, acteurs qui contestent le projet, avis argumenté) pendant que l’autre enquête sur le territoire (vraie carte interactive OpenStreetMap, chiffres, acteurs). Suivent 30 minutes de correction et 30 minutes de débat avec six rôles et un vote de la classe.",
     url: 'projects/parc-asterix/',
     teacherUrl: 'projects/parc-asterix/prof.html',
     cover: 'projects/parc-asterix.svg',
     tags: ['Étude de cas', 'Espace productif', 'Tourisme', 'Carte interactive', 'Débat', 'Parc Astérix'],
     credit: 'D’après l’étude de cas du manuel (2016) · données Parc Astérix 2023-2025 · activité 2026',
     phases: [
-      { title: 'Activité A · Directeur du parc', detail: 'Documents, investissement, événement surprise, bilan' },
-      { title: 'Activité B · Enquête sur le territoire', detail: 'Carte interactive, chiffres, classement, acteurs' },
+      { title: 'Activité A · Le projet d’agrandissement', detail: 'Dossier, contraintes environnementales, acteurs, avis argumenté' },
+      { title: 'Activité B · Enquête sur le territoire', detail: 'Carte réelle interactive, chiffres, classement, acteurs' },
       { title: 'Débat · Agrandir le parc ?', detail: 'Six rôles, 5 min de préparation, vote de la classe' }
     ]
   }, {

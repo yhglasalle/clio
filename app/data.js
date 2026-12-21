@@ -345,7 +345,26 @@
       { title: 'III · Comprendre', detail: 'Comprendre et se souvenir' },
       { title: 'IV · La mémoire vivante', detail: 'Croquis et question bonus' }
     ]
-
+  }, {
+    id: 'proj_acropole',
+    tools: ['journal'],
+    title: 'L’Acropole d’Athènes',
+    subtitle: 'La colline d’Athéna, en 3D et en réalité augmentée',
+    subject: 'histoire',
+    level: '6e',
+    duration: 45,
+    questions: 6,
+    acts: 3,
+    description: "Une visite immersive de l’Acropole : les élèves explorent le rocher, le Parthénon, les Propylées, l’Érechthéion et la statue d’Athéna en 3D, peuvent cadrer leur table avec la caméra de la tablette, touchent les monuments pour les voir de près et relèvent le défi de chaque fiche.",
+    url: 'projects/acropole/',
+    cover: 'projects/acropole.svg',
+    tags: ['3D', 'Réalité augmentée', 'Grèce antique', 'Athènes', 'Parthénon'],
+    credit: 'Modélisation procédurale · HG-EMC SANCHEZ · 2026',
+    phases: [
+      { title: 'I · Le rocher', detail: 'Un sanctuaire au-dessus de la ville' },
+      { title: 'II · Les temples', detail: 'Parthénon, Érechthéion, Nikè' },
+      { title: 'III · La démocratie', detail: 'Athéna, Périclès et la cité' }
+    ]
   }];
 
   /* ------------------------------------------------------------

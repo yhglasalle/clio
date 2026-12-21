@@ -117,7 +117,7 @@ body.is-ar #scene { background: transparent; }
 
 /* ---------- pastilles de navigation ---------- */
 .chips {
-  position: fixed; left: 14px; bottom: 16px; z-index: 18;
+  position: fixed; left: 14px; bottom: 86px; z-index: 18;
   display: flex; gap: 7px; flex-wrap: wrap; max-width: min(56vw, 640px);
 }
 .chips .chip {
@@ -132,7 +132,7 @@ body.is-ar #scene { background: transparent; }
 
 /* ---------- fiche du monument ---------- */
 .card {
-  position: fixed; right: 14px; bottom: 16px; z-index: 19;
+  position: fixed; right: 14px; bottom: 86px; z-index: 19;
   width: min(430px, calc(100vw - 28px));
   max-height: min(66vh, 620px); overflow: auto;
   padding: 20px 22px;
@@ -207,4 +207,80 @@ body.is-ar #scene { background: transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+
+/* ---------- sélecteur d'époque et audio ---------- */
+.era-bar {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+  z-index: 21; display: flex; align-items: center; gap: 8px;
+  max-width: calc(100vw - 28px);
+  padding: 7px 8px 7px 10px; border-radius: 999px;
+  background: var(--glass-2); border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  box-shadow: var(--shadow);
+}
+.era-buttons { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.era-buttons::-webkit-scrollbar { display: none; }
+.era-btn {
+  flex: 0 0 auto; border: 1px solid transparent; border-radius: 999px;
+  background: transparent; color: var(--muted);
+  font: inherit; font-size: 11.5px; padding: 8px 12px; cursor: pointer;
+  white-space: nowrap; transition: .18s;
+}
+.era-btn:hover { color: var(--ink); background: rgba(244,239,226,.07); }
+.era-btn.is-on { background: var(--gold); color: #1b1205; font-weight: 600; border-color: var(--gold); }
+.era-audio {
+  flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--line); background: transparent; color: var(--ink);
+  font-size: 15px; cursor: pointer;
+}
+.era-audio.is-on, .btn.is-on { background: var(--gold); color: #1b1205; border-color: var(--gold); }
+.era-note {
+  position: fixed; left: 50%; top: 106px; transform: translateX(-50%);
+  z-index: 20; margin: 0; max-width: min(720px, calc(100vw - 40px));
+  text-align: center; font-size: 11px; line-height: 1.4; color: var(--muted);
+  text-shadow: 0 1px 3px rgba(0,0,0,.75);
+  pointer-events: none;
+}
+
+/* ---------- repères d'architecture ---------- */
+.overlay-label {
+  position: absolute; transform: translate(-50%, -50%);
+  font-size: 10.5px; letter-spacing: .04em; color: var(--gold-soft);
+  padding: 3px 8px; border-radius: 999px;
+  background: rgba(9,18,18,.62); border: 1px dashed rgba(226,180,92,.5);
+  white-space: nowrap; opacity: 0; transition: opacity .25s; pointer-events: none;
+}
+.overlay-label.is-on { opacity: 1; }
+
+/* ---------- documents ---------- */
+.docs-modal {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-items: center; padding: 18px;
+  background: rgba(4, 8, 9, .72);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.docs-modal[hidden] { display: none; }
+.docs-panel {
+  width: min(860px, 100%); max-height: 90vh; overflow: auto;
+  background: #0d1719; border: 1px solid var(--line); border-radius: 20px;
+  box-shadow: var(--shadow); padding: 20px 22px 24px;
+}
+.docs-panel header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.docs-panel .kicker { margin: 0 0 4px; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
+.docs-panel h2 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 25px; }
+.docs-panel .close { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--ink); font-size: 18px; cursor: pointer; }
+.docs-body { display: grid; gap: 18px; }
+.docs-body figure { margin: 0; }
+.docs-body img { width: 100%; height: auto; border-radius: 12px; border: 1px solid rgba(244,239,226,.1); background: #fff; }
+.docs-body figcaption { margin-top: 7px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.docs-body .legal { margin: 4px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(226,180,92,.07); border: 1px solid rgba(226,180,92,.2); font-size: 11.5px; line-height: 1.55; color: var(--gold-soft); }
+
+@media (max-width: 760px) {
+  .era-bar { bottom: 10px; left: 10px; right: 10px; transform: none; max-width: none; }
+  .era-btn { font-size: 10.5px; padding: 7px 9px; }
+  .era-note { top: 102px; font-size: 10px; }
+  .chips { top: auto; bottom: 64px; left: 10px; right: 10px; max-width: none; }
+  .card { bottom: 118px; max-height: 42vh; }
 }

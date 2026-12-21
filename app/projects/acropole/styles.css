@@ -237,7 +237,7 @@ body.is-ar #scene { background: transparent; }
 }
 .era-audio.is-on, .btn.is-on { background: var(--gold); color: #1b1205; border-color: var(--gold); }
 .era-note {
-  position: fixed; left: 50%; top: 106px; transform: translateX(-50%);
+  position: fixed; left: 50%; top: 124px; transform: translateX(-50%);
   z-index: 20; margin: 0; max-width: min(720px, calc(100vw - 40px));
   text-align: center; font-size: 11px; line-height: 1.4; color: var(--muted);
   text-shadow: 0 1px 3px rgba(0,0,0,.75);

@@ -6,12 +6,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1417">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>L’Acropole d’Athènes · réalité augmentée</title>
 <link rel="icon" href="../../icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261221e">
 </head>
 <body>
 <a class="skip-link" href="#scene">Aller à la scène</a>
@@ -81,9 +84,23 @@
 
 <div class="loading" id="loading"><span class="spinner" aria-hidden="true"></span>Construction de l’Acropole…</div>
 
-<script src="three.min.js"></script>
-<script src="data.js"></script>
-<script src="photo-mode.js"></script>
-<script src="app.js"></script>
+<script src="three.min.js?v=20261221e"></script>
+<script src="data.js?v=20261221e"></script>
+<script src="photo-mode.js?v=20261221e"></script>
+<script src="app.js?v=20261221e"></script>
+<script>
+/* Mise à jour automatique : si une nouvelle version du service worker prend la main, on recharge. */
+(function () {
+  if (!('serviceWorker' in navigator) || location.protocol.indexOf('http') !== 0) return;
+  var hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (hadController) location.reload();
+  });
+  navigator.serviceWorker.register('sw.js?v=20261221e', { updateViaCache: 'none' }).then(function (reg) {
+    reg.update().catch(function () {});
+    setInterval(function () { reg.update().catch(function () {}); }, 60000);
+  }).catch(function () {});
+})();
+</script>
 </body>
 </html>

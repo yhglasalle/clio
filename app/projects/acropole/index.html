@@ -19,6 +19,17 @@
 <video id="arVideo" playsinline muted autoplay aria-hidden="true"></video>
 <canvas id="scene" aria-label="Acropole d’Athènes en 3D"></canvas>
 
+<div id="photoStage" aria-label="Visite photo interactive de l’Acropole">
+  <div id="photoViewport"><img id="photoImg" alt="" draggable="false"><div id="photoHotspots"></div></div>
+  <div id="compare" hidden>
+    <img id="compareBefore" alt="" draggable="false">
+    <div id="compareAfter"><img id="compareAfterImg" alt="" draggable="false"></div>
+    <div id="compareLine"></div>
+    <span class="cmp-label cmp-left" id="cmpLeft">Ve s. av. J.-C.</span>
+    <span class="cmp-label cmp-right" id="cmpRight">Aujourd’hui</span>
+    <input id="compareRange" type="range" min="0" max="100" value="50" aria-label="Comparer avant et après">
+  </div>
+</div>
 <div id="labels" aria-hidden="true"></div>
 <div id="overlays" aria-hidden="true"></div>
 
@@ -28,6 +39,7 @@
     <span class="brand-copy"><strong>L’Acropole d’Athènes</strong><small>Visitée en réalité augmentée · HG-EMC SANCHEZ</small></span>
   </a>
   <div class="top-actions">
+    <button type="button" class="btn is-on" id="modeBtn" aria-pressed="true">Photo</button>
     <button type="button" class="btn" id="arBtn" aria-pressed="false"><span class="dot"></span>Caméra AR</button>
     <button type="button" class="btn" id="overlayBtn" aria-pressed="false">Repères</button>
     <button type="button" class="btn icon" id="audioBtn" aria-pressed="false" aria-label="Son" title="Son">♪</button>
@@ -40,6 +52,7 @@
 
 <div class="era-bar" role="group" aria-label="Époque">
   <div class="era-buttons" id="eraButtons"></div>
+  <button type="button" class="era-compare" id="eraCompare" aria-pressed="false" aria-label="Avant / après" title="Avant / après">⇄</button>
   <button type="button" class="era-audio" id="eraAudio" aria-pressed="false" aria-label="Audio" title="Audio">♪</button>
 </div>
 <p class="era-note" id="eraNote"></p>
@@ -70,6 +83,7 @@
 
 <script src="three.min.js"></script>
 <script src="data.js"></script>
+<script src="photo-mode.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 /* Cache de la visite Acropole pour le mode hors-ligne */
 const CACHE = 'acropole-v1';
-const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'three.min.js'];
+const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'photo-mode.js', 'three.min.js', 'docs/epoque-classique.jpg', 'docs/epoque-aujourdhui.jpg', 'docs/epoque-propylees.jpg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

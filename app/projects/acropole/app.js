@@ -647,6 +647,11 @@
     return { x: (p.x + 1) / 2 * window.innerWidth, y: (1 - p.y) / 2 * window.innerHeight, z: p.z, ok: p.z < 1 && p.x > -1.05 && p.x < 1.05 && p.y > -1.05 && p.y < 1.05 };
   }
   function updateLabels() {
+    if (mode !== '3d') {
+      hotspots.forEach((hs) => hs.el.classList.remove('is-on'));
+      overlayLabels.forEach((o) => o.el.classList.remove('is-on'));
+      return;
+    }
     hotspots.forEach((hs) => {
       const p = project(hs.anchor);
       if (!p.ok) { hs.el.classList.remove('is-on'); return; }
@@ -687,6 +692,7 @@
       b.className = 'chip';
       b.textContent = stop.label;
       b.addEventListener('click', () => {
+        if (mode !== '3d') return;
         focusId = null;
         hideCard();
         tweenTo(new THREE.Vector3().fromArray(stop.pos), new THREE.Vector3().fromArray(stop.target), 1100);
@@ -697,7 +703,20 @@
     chips.firstChild?.classList.add('is-on');
   }
 
-  function hideCard() { card.hidden = true; card.innerHTML = ''; }
+  function hideCard() { card.hidden = true; card.innerHTML = ''; document.body.classList.remove('card-open'); }
+  function openCardById(idOrObj) {
+    const m = typeof idOrObj === 'string'
+      ? (D.monuments || []).find((x) => x.id === idOrObj)
+      : idOrObj;
+    if (!m) return;
+    hideHint();
+    showCard(m);
+    document.body.classList.add('card-open');
+  }
+  window.AcropoleUI = {
+    openCard: openCardById,
+    closeCard: () => { if (mode === '3d' && focusId) overview(); else hideCard(); }
+  };
 
   function showCard(m) {
     card.hidden = false;
@@ -715,10 +734,15 @@
         <p class="why">${quiz.why}</p>
       </div>` : ''}`;
     card.querySelector('[data-close]').addEventListener('click', () => {
-      focusId = null;
-      hideCard();
-      updateChips();
-      tweenTo(new THREE.Vector3().fromArray(STOPS[0].pos), new THREE.Vector3().fromArray(STOPS[0].target), 1000);
+      document.body.classList.remove('card-open');
+      if (mode === '3d' && focusId) {
+        focusId = null;
+        hideCard();
+        updateChips();
+        tweenTo(new THREE.Vector3().fromArray(STOPS[0].pos), new THREE.Vector3().fromArray(STOPS[0].target), 1000);
+      } else {
+        hideCard();
+      }
     });
     if (quiz) {
       card.querySelectorAll('[data-opt]').forEach((b) => {
@@ -748,19 +772,60 @@
   /* ------------------------------------------------------------
      Époques, audio, documents, AR
      ------------------------------------------------------------ */
-  function buildEraBar() {
+  let mode = 'photo';
+  let sceneBuilt = false;
+  function setMode(next) {
+    mode = next === '3d' ? '3d' : 'photo';
+    document.body.classList.toggle('mode-photo', mode === 'photo');
+    document.body.classList.toggle('mode-3d', mode === '3d');
+    const mb = $('#modeBtn');
+    if (mb) { mb.textContent = mode === 'photo' ? 'Photo' : '3D'; mb.setAttribute('aria-pressed', String(mode === 'photo')); }
+    if (window.AcropolePhoto) window.AcropolePhoto.setMode(mode);
+    if (mode === '3d') {
+      if (!sceneBuilt) { build(); buildEraBarButtons(); sceneBuilt = true; }
+      setEra(era);
+      resize(); placeCamera();
+      const l = $('#loading');
+      if (l) { l.classList.remove('is-off'); l.hidden = false; setTimeout(() => { l.classList.add('is-off'); setTimeout(() => { l.hidden = true; }, 700); }, 350); }
+      last = performance.now();
+    } else if (window.AcropolePhoto) {
+      window.AcropolePhoto.setEra(era);
+    }
+    hideCard();
+    document.body.classList.remove('card-open');
+    focusId = null;
+  }
+
+  function buildEraBarButtons() {
     const mount = $('#eraButtons');
-    if (!mount) return;
+    if (!mount || mount.dataset.built === '1') return;
+    mount.dataset.built = '1';
     ERAS.forEach((e) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'era-btn';
       b.dataset.era = e.id;
       b.textContent = e.label;
-      b.addEventListener('click', () => setEra(e.id));
+      b.addEventListener('click', () => {
+        if (window.AcropolePhoto && mode === 'photo') window.AcropolePhoto.setEra(e.id);
+        setEra(e.id);
+      });
       mount.appendChild(b);
     });
+  }
+
+  function buildEraBar() {
+    buildEraBarButtons();
+    $('#modeBtn')?.addEventListener('click', () => setMode(mode === 'photo' ? '3d' : 'photo'));
+    $('#eraCompare')?.addEventListener('click', (ev) => {
+      const btn = ev.currentTarget;
+      const on = btn.getAttribute('aria-pressed') !== 'true';
+      btn.setAttribute('aria-pressed', String(on));
+      if (mode !== 'photo') setMode('photo');
+      window.AcropolePhoto?.toggleCompare(on);
+    });
     setEra('classique');
+    setMode('photo');
   }
 
   let audioCtx = null;
@@ -875,6 +940,15 @@
     else document.exitFullscreen?.();
   });
 
+  $('#resetBtn')?.addEventListener('click', () => {
+    if (mode === 'photo') {
+      window.AcropolePhoto?.resetView();
+      window.AcropoleUI?.closeCard?.();
+    } else {
+      overview();
+    }
+  });
+
   function resize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -904,6 +978,7 @@
   let first = true;
   function animate(now) {
     requestAnimationFrame(animate);
+    if (mode !== '3d' || !sceneBuilt) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     updateTween(now);
@@ -911,18 +986,14 @@
     animateProcession(dt);
     updateLabels();
     renderer.render(scene, camera);
-    if (first) {
-      first = false;
-      setTimeout(() => $('#loading').classList.add('is-off'), 250);
-      setTimeout(() => { $('#loading').hidden = true; }, 900);
-    }
   }
 
   resize();
-  build();
   buildEraBar();
+  buildEraBarButtons();
   updateChips();
   placeCamera();
+  setTimeout(() => { const l = $('#loading'); if (l) { l.classList.add('is-off'); setTimeout(() => { l.hidden = true; }, 600); } }, 200);
   requestAnimationFrame(animate);
 
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="L’Acropole d’Athènes">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6d9a0"/>
+      <stop offset=".55" stop-color="#e9b877"/>
+      <stop offset="1" stop-color="#b9714a"/>
+    </linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c7a97b"/>
+      <stop offset="1" stop-color="#8a6c48"/>
+    </linearGradient>
+    <linearGradient id="marble" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf6e9"/>
+      <stop offset="1" stop-color="#d9cdb4"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cdbd9e"/>
+      <stop offset="1" stop-color="#a9946f"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff4cf" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#sky)"/>
+  <circle cx="500" cy="110" r="120" fill="url(#sun)"/>
+  <circle cx="500" cy="110" r="34" fill="#fff0c4"/>
+  <g fill="#9b6a45" opacity=".35">
+    <path d="M0 290h640v110H0z"/>
+  </g>
+  <g fill="#7a5736" opacity=".28">
+    <rect x="40" y="300" width="46" height="26" rx="2"/>
+    <rect x="100" y="310" width="60" height="20" rx="2"/>
+    <rect x="470" y="305" width="52" height="24" rx="2"/>
+    <rect x="540" y="296" width="40" height="30" rx="2"/>
+    <rect x="250" y="308" width="54" height="22" rx="2"/>
+  </g>
+  <path d="M0 330 Q120 286 250 314 T520 300 T640 320 V400 H0 Z" fill="url(#hill)"/>
+  <ellipse cx="330" cy="334" rx="230" ry="36" fill="#a3855f" opacity=".55"/>
+  <g transform="translate(196 148)">
+    <!-- Parthénon -->
+    <path d="M0 168h280v10H0z" fill="url(#marble)"/>
+    <path d="M10 178h260v8H10z" fill="url(#shade)"/>
+    <g fill="url(#marble)">
+      <rect x="22" y="108" width="10" height="60"/>
+      <rect x="46" y="108" width="10" height="60"/>
+      <rect x="70" y="108" width="10" height="60"/>
+      <rect x="94" y="108" width="10" height="60"/>
+      <rect x="118" y="108" width="10" height="60"/>
+      <rect x="142" y="108" width="10" height="60"/>
+      <rect x="166" y="108" width="10" height="60"/>
+      <rect x="190" y="108" width="10" height="60"/>
+      <rect x="214" y="108" width="10" height="60"/>
+      <rect x="238" y="108" width="10" height="60"/>
+    </g>
+    <path d="M6 102h268v10H6z" fill="url(#marble)"/>
+    <path d="M14 92h252v10H14z" fill="url(#shade)"/>
+    <path d="M0 92 L140 46 L280 92 Z" fill="url(#marble)"/>
+    <path d="M0 92 L140 46 L140 92 Z" fill="#f6efdf" opacity=".6"/>
+    <path d="M140 46 L280 92 L140 92 Z" fill="#cdbd9e" opacity=".8"/>
+    <!-- Propylées -->
+    <g transform="translate(-120 40) scale(.72)">
+      <path d="M0 178h120v8H0z" fill="url(#shade)"/>
+      <g fill="url(#marble)">
+        <rect x="8" y="112" width="9" height="66"/><rect x="30" y="112" width="9" height="66"/>
+        <rect x="52" y="112" width="9" height="66"/><rect x="74" y="112" width="9" height="66"/>
+        <rect x="96" y="112" width="9" height="66"/>
+      </g>
+      <path d="M0 104h112v10H0z" fill="url(#marble)"/>
+      <path d="M-8 104 L56 70 L120 104 Z" fill="url(#marble)"/>
+      <path d="M-8 104 L56 70 L56 104 Z" fill="#f6efdf" opacity=".55"/>
+    </g>
+    <!-- Érechthéion -->
+    <g transform="translate(176 44) scale(.66)">
+      <path d="M0 178h116v8H0z" fill="url(#shade)"/>
+      <g fill="url(#marble)">
+        <rect x="10" y="120" width="8" height="58"/><rect x="32" y="120" width="8" height="58"/>
+        <rect x="54" y="120" width="8" height="58"/><rect x="76" y="120" width="8" height="58"/>
+        <rect x="98" y="120" width="8" height="58"/>
+      </g>
+      <path d="M2 112h112v10H2z" fill="url(#marble)"/>
+      <path d="M-6 112 L58 80 L122 112 Z" fill="url(#marble)"/>
+    </g>
+  </g>
+  <g stroke="#6d4f31" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round">
+    <path d="M110 352c8-26 6-38 2-56M112 330c-12-8-18-16-20-26M112 336c12-6 20-14 24-24"/>
+    <path d="M560 356c-6-22-4-32-2-46M558 336c10-6 16-12 18-22"/>
+  </g>
+</svg>

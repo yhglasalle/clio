@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tableau de débat — Parc Astérix | Clio</title>
+  <meta name="description" content="Tableau professeur pour le débat : minuteur des phases, distribution des rôles, vote de la classe en direct et résultat projeté.">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="parc.css?v=20261221b">
+</head>
+<body class="board-body">
+  <div class="board-shell">
+    <header class="board-top">
+      <div class="board-brand">
+        <span class="brand-mark" aria-hidden="true">D</span>
+        <div><strong>Débat · Parc Astérix</strong><small>Faut-il continuer à agrandir le parc ?</small></div>
+      </div>
+      <div class="board-top-actions">
+        <button type="button" class="btn btn-sm" id="btn-sound" aria-pressed="true">Son : activé</button>
+        <button type="button" class="btn btn-sm" id="btn-fullscreen">Plein écran</button>
+        <a class="btn btn-sm" href="prof.html" style="text-decoration:none">Dossier professeur</a>
+      </div>
+    </header>
+
+    <main class="board-main">
+      <section class="board-left" aria-label="Minuteur et déroulement du débat">
+        <div class="board-phases" id="board-phases"></div>
+
+        <div class="board-timer-card">
+          <div class="board-timer-wrap">
+            <div class="board-phase-label" id="board-phase-label">Phase 1 sur 4</div>
+            <div class="board-phase-title" id="board-phase-title">Préparation</div>
+            <div class="board-timer" id="board-timer" aria-live="off">05:00</div>
+            <div class="board-timer-sub" id="board-timer-sub">Prêt à lancer le minuteur.</div>
+          </div>
+          <div class="board-timer-side">
+            <button type="button" class="btn btn-gold btn-lg" id="btn-timer-toggle">Démarrer</button>
+            <button type="button" class="btn btn-sm" id="btn-timer-reset">Réinitialiser la phase</button>
+            <button type="button" class="btn btn-sm" id="btn-phase-prev">← Phase précédente</button>
+            <button type="button" class="btn btn-sm" id="btn-phase-next">Phase suivante →</button>
+          </div>
+        </div>
+
+        <div class="board-detail" id="board-detail"></div>
+      </section>
+
+      <aside class="board-vote" aria-label="Vote de la classe">
+        <div>
+          <div class="board-vote-kicker">Vote de la classe</div>
+          <h2>Faut-il continuer à agrandir le parc ?</h2>
+        </div>
+
+        <div class="board-vote-code">
+          <div>
+            <div class="bvc-label">Code de vote</div>
+            <div class="bvc-code" id="vote-code">----</div>
+          </div>
+          <div class="bvc-right">
+            <div class="board-qr" id="vote-qr" aria-label="QR code vers la page débat avec le code de vote"></div>
+          </div>
+        </div>
+
+        <div class="board-conn" id="vote-conn">Connexion aux votes…</div>
+
+        <div class="board-vote-count">
+          <strong id="vote-total" class="num">0</strong>
+          <span>vote(s) reçu(s)<br><span id="vote-detail">0 à main levée · 0 sur les appareils</span></span>
+        </div>
+
+        <div class="vote-bars is-hidden" id="vote-bars" aria-hidden="true">
+          <div class="vote-bar-row" data-choice="oui"><span class="vbr-label">OUI</span><span class="vbr-track"><span class="vbr-fill" data-fill="oui" style="width:0%"></span></span><span class="vbr-num" data-num="oui">0</span></div>
+          <div class="vote-bar-row" data-choice="non"><span class="vbr-label">NON</span><span class="vbr-track"><span class="vbr-fill" data-fill="non" style="width:0%"></span></span><span class="vbr-num" data-num="non">0</span></div>
+          <div class="vote-bar-row" data-choice="abstention"><span class="vbr-label">SANS AVIS</span><span class="vbr-track"><span class="vbr-fill" data-fill="abstention" style="width:0%"></span></span><span class="vbr-num" data-num="abstention">0</span></div>
+        </div>
+        <div class="vote-hidden-msg" id="vote-hidden-msg">Le dépouillement est masqué pendant le vote. Les votes arrivent en direct, puis le professeur révèle le résultat au tableau.</div>
+
+        <div class="board-vote-actions">
+          <button type="button" class="btn btn-gold" id="btn-reveal">Révéler le résultat au tableau</button>
+          <button type="button" class="btn btn-sm" id="btn-new-code">Nouveau code / nouvelle séance</button>
+        </div>
+
+        <details class="board-manual">
+          <summary>Vote à main levée : ajouter ou retirer des voix</summary>
+          <div class="board-manual-row">
+            <div class="manual-group"><span>OUI</span><button type="button" data-manual="-oui" aria-label="Retirer un vote OUI">−</button><b id="manual-oui">0</b><button type="button" data-manual="+oui" aria-label="Ajouter un vote OUI">+</button></div>
+            <div class="manual-group"><span>NON</span><button type="button" data-manual="-non" aria-label="Retirer un vote NON">−</button><b id="manual-non">0</b><button type="button" data-manual="+non" aria-label="Ajouter un vote NON">+</button></div>
+            <div class="manual-group"><span>SANS AVIS</span><button type="button" data-manual="-abstention" aria-label="Retirer un vote SANS AVIS">−</button><b id="manual-abstention">0</b><button type="button" data-manual="+abstention" aria-label="Ajouter un vote SANS AVIS">+</button></div>
+          </div>
+          <button type="button" class="board-manual-reset" id="btn-manual-reset">Remettre les compteurs à main levée à zéro</button>
+        </details>
+      </aside>
+    </main>
+  </div>
+
+  <div class="result-overlay" id="result-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="result-card">
+      <p class="rc-kicker">Résultat du vote</p>
+      <h2 id="result-title">La classe a répondu</h2>
+      <p class="rc-question">« Faut-il continuer à agrandir le Parc Astérix ? »</p>
+      <div class="result-bars" id="result-bars"></div>
+      <p class="result-verdict" id="result-verdict"></p>
+      <p class="result-total" id="result-total"></p>
+      <div class="result-actions">
+        <button type="button" class="btn" id="btn-result-close">Revenir au tableau</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../vendor/qrcode.min.js"></script>
+  <script src="../../vendor/mqtt.min.js"></script>
+  <script src="commun.js?v=20261221b"></script>
+  <script src="data.js?v=20261221b"></script>
+  <script src="vote.js?v=20261221b"></script>
+  <script src="tableau.js?v=20261221b"></script>
+</body>
+</html>

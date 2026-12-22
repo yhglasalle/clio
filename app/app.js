@@ -62,15 +62,22 @@
     return chars.slice(0, 4).join('') + '-' + chars.slice(4).join('');
   }
 
-  function projectUrlFor(project, extra) {
+  function projectUrlFor(project, extra, rawUrl) {
     try {
-      const url = new URL(project.url, location.href);
+      const target = rawUrl || project.url;
+      const url = new URL(target, location.href);
       url.searchParams.set('v', PROJECT_URL_VERSION);
       Object.entries(extra || {}).forEach(([key, value]) => url.searchParams.set(key, value));
       return url.toString();
     } catch (e) {
-      return project.url;
+      return rawUrl || project.url;
     }
+  }
+
+  /* Sous-activités QR d'un projet (ex. Parc Astérix : A, B, débat). */
+  function projectQrLink(project, linkId) {
+    if (!project || !linkId || !Array.isArray(project.qrLinks)) return null;
+    return project.qrLinks.find((item) => item && item.id === linkId && item.url) || null;
   }
 
   function appBase() {
@@ -78,9 +85,11 @@
     return String(base).split('#')[0].replace(/\?.*$/, '');
   }
 
-  /* Lien élève : passe par Clio pour que la fermeture bloque aussi le lien. */
-  function studentProjectLink(project) {
-    return appBase() + '#/ouvrir/' + encodeURIComponent(project.id);
+  /* Lien élève : passe par Clio pour que la fermeture bloque aussi le lien.
+     Un identifiant de sous-activité peut être ajouté : proj_asterix~a */
+  function studentProjectLink(project, linkId) {
+    const key = project.id + (linkId ? '~' + linkId : '');
+    return appBase() + '#/ouvrir/' + encodeURIComponent(key);
   }
 
   function studentProjectSessionLink(project, code) {
@@ -98,10 +107,15 @@
   }
 
   function openStudentProject(id, attempt = 0) {
-    const project = (D.PROJECTS || []).find((p) => p.id === id);
+    const rawId = String(id || '');
+    const cut = rawId.indexOf('~');
+    const projectId = cut >= 0 ? rawId.slice(0, cut) : rawId;
+    const linkId = cut >= 0 ? rawId.slice(cut + 1) : '';
+    const project = (D.PROJECTS || []).find((p) => p.id === projectId);
     if (!project) { showScreen('library'); return; }
+    const sub = projectQrLink(project, linkId);
     const code = projectSessionCode(project);
-    const target = projectUrlFor(project, code ? { classe: code } : {});
+    const target = projectUrlFor(project, code ? { classe: code } : {}, sub ? sub.url : null);
     if (teacherAuthed()) { location.href = target; return; }
     if (!projectIsOpen(project.id)) {
       if (window.KleoLive) KleoLive.showClosed('Expérience fermée', 'Le professeur a fermé cette expérience. Reviens quand elle sera rouverte.');
@@ -1010,15 +1024,40 @@
       .map((raw) => {
         const p = projectView(raw);
         const open = projectIsOpen(p.id);
+        const qrLinks = Array.isArray(p.qrLinks) ? p.qrLinks.filter((item) => item && item.id && item.url) : [];
+        const teacherLinks = Array.isArray(p.teacherLinks) ? p.teacherLinks.filter((item) => item && item.url) : [];
+        const qrCards = qrLinks.map((item) => `<article class="prof-qr-item">
+            <div class="prof-qr-top">
+              <div class="qr-box" id="prof-qr-${esc(p.id)}-${esc(item.id)}"></div>
+              <div class="prof-qr-item-body">
+                <span class="prof-qr-tag">${esc(item.detail || 'Activité élève')}</span>
+                <strong>${esc(item.label)}</strong>
+                <p class="prof-link">${esc(absoluteUrl(item.url))}</p>
+              </div>
+            </div>
+            <div class="prof-exp-actions">
+              <button class="btn btn-primary btn-sm" data-prof-qr="${esc(p.id)}" data-prof-link="${esc(item.id)}"><svg class="ico"><use href="#i-expand"/></svg>QR en grand</button>
+              <button class="btn btn-ghost btn-sm" data-prof-copy="${esc(p.id)}" data-prof-link="${esc(item.id)}">Copier le lien</button>
+              <button class="btn btn-ghost btn-sm" data-prof-open="${esc(p.id)}" data-prof-link="${esc(item.id)}">Ouvrir</button>
+            </div>
+          </article>`).join('');
+        const extraResources = teacherLinks.length ? `<div class="prof-resources">
+            <span class="prof-resources-label">Ressources professeur</span>
+            ${teacherLinks.map((item) => `<a class="btn btn-ghost btn-sm" href="${esc(absoluteUrl(item.url))}" target="_blank" rel="noopener">${esc(item.label)}</a>`).join('')}
+          </div>` : '';
         return `<article class="panel prof-card prof-exp">
           <div class="prof-card-head">
             <div><span class="badge badge-terre">${esc(p.level)} · ${esc(p.duration)} min</span><h2>${esc(p.title)}</h2></div>
             <span class="badge ${open ? 'is-open' : 'is-closed'}">${open ? 'Ouverte' : 'Fermée'}</span>
           </div>
-          <div class="prof-exp-body">
+          ${qrLinks.length ? `<div class="prof-qr-links">
+            <p class="meta"><strong>QR codes à scanner par les élèves.</strong> Chaque QR ouvre directement l’activité correspondante. Le QR du parcours complet reste disponible ci-dessous.</p>
+            <div class="prof-qr-grid">${qrCards}</div>
+          </div>` : ''}
+          <div class="prof-exp-body${qrLinks.length ? ' prof-exp-body-compact' : ''}">
             <div class="qr-box" id="prof-qr-${esc(p.id)}"></div>
             <div class="prof-exp-info">
-              <p class="meta">${esc(p.subtitle)}</p>
+              <p class="meta">${esc(p.subtitle)}${qrLinks.length ? ' · QR du parcours complet (accueil des trois activités)' : ''}</p>
               <p class="prof-link">${esc(absoluteUrl(p.url))}</p>
               <div class="prof-exp-actions">
                 <button class="btn btn-primary btn-sm" data-prof-qr="${esc(p.id)}"><svg class="ico"><use href="#i-expand"/></svg>QR en grand</button>
@@ -1028,6 +1067,7 @@
                 ${p.inAppEditor || p.editUrl ? `<button class="btn btn-ghost btn-sm" data-edit-activity="${esc(p.id)}"><svg class="ico"><use href="#i-pen"/></svg>Textes de l’activité</button>` : ''}
                 <button class="btn btn-${open ? 'ghost' : 'primary'} btn-sm" data-prof-toggle="${esc(p.id)}">${open ? 'Fermer cette expérience' : 'Rouvrir cette expérience'}</button>
               </div>
+              ${extraResources}
               ${p.session ? sessionBlock(p) : ''}
             </div>
           </div>
@@ -1037,6 +1077,11 @@
     projects.forEach((p) => {
       const box = document.getElementById('prof-qr-' + p.id);
       if (box) KleoLive.makeQR(box, absoluteUrl(p.url), 180);
+      (Array.isArray(p.qrLinks) ? p.qrLinks : []).forEach((item) => {
+        if (!item || !item.id || !item.url) return;
+        const subBox = document.getElementById('prof-qr-' + p.id + '-' + item.id);
+        if (subBox) KleoLive.makeQR(subBox, studentProjectLink(p, item.id), 190);
+      });
       if (p.session) {
         const code = sessionCodes()[p.id];
         const sessionQr = document.getElementById('prof-session-qr-' + p.id);
@@ -1668,7 +1713,10 @@
     const profQr = t.closest('[data-prof-qr]');
     if (profQr) {
       const project = (D.PROJECTS || []).find((p) => p.id === profQr.dataset.profQr);
-      if (project) openQrScreen(studentProjectLink(project), project.title);
+      if (project) {
+        const sub = projectQrLink(project, profQr.dataset.profLink);
+        openQrScreen(studentProjectLink(project, sub ? sub.id : ''), sub ? sub.label : project.title);
+      }
       return;
     }
 
@@ -1676,8 +1724,9 @@
     if (profCopy) {
       const project = (D.PROJECTS || []).find((p) => p.id === profCopy.dataset.profCopy);
       if (project) {
-        navigator.clipboard?.writeText(studentProjectLink(project)).then(
-          () => toast('Lien élève copié (bloqué quand tu fermes l’accès).'),
+        const sub = projectQrLink(project, profCopy.dataset.profLink);
+        navigator.clipboard?.writeText(studentProjectLink(project, sub ? sub.id : '')).then(
+          () => toast(sub ? 'Lien de l’activité copié (bloqué quand tu fermes l’accès).' : 'Lien élève copié (bloqué quand tu fermes l’accès).'),
           () => toast('Copie impossible sur ce navigateur.')
         );
       }
@@ -1687,7 +1736,10 @@
     const profOpen = t.closest('[data-prof-open]');
     if (profOpen) {
       const project = (D.PROJECTS || []).find((p) => p.id === profOpen.dataset.profOpen);
-      if (project) window.open(absoluteUrl(project.url), '_blank', 'noopener');
+      if (project) {
+        const sub = projectQrLink(project, profOpen.dataset.profLink);
+        window.open(absoluteUrl(sub ? sub.url : project.url), '_blank', 'noopener');
+      }
       return;
     }
 

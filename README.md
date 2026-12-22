@@ -1,6 +1,6 @@
 # Clio — la bibliothèque d'expériences
 
-> **Mode bibliothèque (actuel).** L'interface ne montre que la bibliothèque, rangée en dossiers **6e, 5e, 4e, 3e** : *Mystère en Égypte* (6e), *Le monde des cités grecques* (6e), *Habiter les littoraux* (6e, géographie) et *URSS de Staline / Allemagne nazie* (3e). Un clic ouvre l'expérience, sans fiche intermédiaire. L'atelier (import, génération, éditeur, séances) est **masqué, pas supprimé** : il suffit de passer `LIBRARY_ONLY` à `false` en haut de `app/app.js` pour le réafficher.
+> **Mode bibliothèque (actuel).** L'interface ne montre que la bibliothèque, rangée en dossiers **6e, 5e, 4e, 3e** : *Mystère en Égypte* (6e), *Le monde des cités grecques* (6e), *Habiter les littoraux* (6e, géographie), *Parc Astérix : deux activités et un débat* (3e, géographie), *Le monument aux morts de Montpellier* (3e, EMC), *URSS de Staline / Allemagne nazie* (3e) et *L'Acropole d'Athènes* (6e). Un clic ouvre l'expérience, sans fiche intermédiaire. L'atelier (import, génération, éditeur, séances) est **masqué, pas supprimé** : il suffit de passer `LIBRARY_ONLY` à `false` en haut de `app/app.js` pour le réafficher.
 
 > **Panneau d'accès.** Code professeur : connu du professeur, jamais écrit dans les fichiers (seule son empreinte SHA-256 est dans `app/clio-auth.js`). Chaque expérience a son lien, son QR, un **QR plein écran** pour le tableau et son propre bouton **Fermer / Rouvrir**, indépendamment des autres.
 
@@ -87,6 +87,17 @@ Un carnet interactif qui reprend le cours de 6eC 2026-2027 **sans changer les qu
 - **Expérience** : `projects/habiter-littoraux/`.
 - **Pour les élèves** : visible dans l’espace élèves de 6e si le professeur la laisse visible.
 
+## Parc Astérix : deux activités et un débat (3e, géographie)
+
+Une séance de 1 h 30 sur les **espaces productifs de services** : 30 minutes d'activités en parallèle, 30 minutes de correction, 30 minutes de débat.
+
+- **Activité A — Le projet d’agrandissement** (`projects/parc-asterix/a.html`) : étude de dossier en 30 minutes. Quatre documents courts (essor 2016-2025, projet 2030, contraintes environnementales et territoriales, acteurs et arguments), six questions corrigées automatiquement, trois ateliers d'analyse (repérer les contraintes, situer les acteurs, confronter les critiques aux réponses du projet), un bilan et un avis argumenté. Aucun jeu, aucun budget fictif : les élèves analysent ce que le projet prévoit et ce que le dossier ne dit pas.
+- **Activité B — Enquête sur le territoire** (`projects/parc-asterix/b.html`) : **vraie carte interactive Leaflet** avec tuiles OpenStreetMap France embarquées (zones z10 et z11, le nom « Parc Astérix » est masqué dans une tuile), zoom, déplacement, placement tolérant en kilomètres, indices, flux de visiteurs, graphiques 2016-2025, calculs, classement argumenté des causes, acteurs et conclusion.
+- **Débat** (`projects/parc-asterix/debat.html`) : six rôles, un document court et trois chiffres par rôle, minuteur de préparation de 5 minutes, vote de la classe sur « Faut-il continuer à agrandir le parc ? ».
+- **Espace professeur** (`projects/parc-asterix/prof.html`) : déroulement minuté 30 + 30 + 30, corrigés détaillés des activités A et B, conduite du débat, sources et précautions d'analyse. **Tableau de débat** (`tableau.html`) : minuteur des quatre phases, code de vote et QR, compteurs manuels, résultat projeté. **Fiches rôles** (`roles.html`) : version imprimable.
+- **Panneau professeur de Clio** : la fiche Parc Astérix affiche **un QR code par activité élève** (Activité A, Activité B, Débat) avec « QR en grand », copie du lien et ouverture directe, en plus du QR du parcours complet et des ressources professeur (dossier, tableau de débat, fiches rôles). Les QR passent par le lien de classe `#/ouvrir/proj_asterix~a|b|debat`, donc le verrou de classe et la fermeture de l'expérience s'appliquent. L'espace élèves propose aussi les trois accès directs sous la carte Parc Astérix.
+- **Sources** : étude de cas du manuel (2016, p. 238-239), données Parc Astérix / Compagnie des Alpes 2023-2025 et fond de carte OpenStreetMap France (décembre 2026, © OpenStreetMap contributors). Aucune donnée chiffrée n'est inventée ; les arguments des acteurs sont reformulés à partir du dossier et les flux de la carte sont des hypothèses pédagogiques.
+
 ## Espace élèves
 
 Un portail séparé, sans compte, pour que les élèves retrouvent les expériences publiées par le professeur.
@@ -153,6 +164,7 @@ app/                    application v2 (aucune dépendance)
   vendor/               mqtt.min.js, qrcode.min.js
   projects/             visuels des projets
   projects/habiter-littoraux/  carnet de 6e (Busan, île Maurice, carte du monde)
+  projects/parc-asterix/  activités A, B, débat, dossier professeur, tableau de vote
   eleves/               portail élèves (liens 6e, 5e, 3e)
   assets/europe.svg     fond de carte (Natural Earth, domaine public)
 mockup/                 maquette v1 conservée pour référence

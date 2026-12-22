@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Débat — Faut-il continuer à agrandir le Parc Astérix ? | Clio</title>
+  <meta name="description" content="Débat de classe : six rôles, un document court et trois chiffres pour répondre à la question « Faut-il continuer à agrandir le parc ? ».">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="parc.css?v=20261221b">
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="index.html" aria-label="Parc Astérix, accueil des activités">
+        <span class="brand-mark" aria-hidden="true">D</span>
+        <span class="brand-copy"><strong>Parc Astérix</strong><small>Clio · Débat</small></span>
+      </a>
+      <span class="topbar-spacer"></span>
+      <nav class="topbar-links" aria-label="Navigation des activités">
+        <a class="top-link" href="index.html">Accueil</a>
+        <a class="top-link" href="a.html">Activité A</a>
+        <a class="top-link" href="b.html">Activité B</a>
+        <a class="top-link is-current" href="debat.html" aria-current="page">Débat</a>
+        <span class="top-pill">30 min</span>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenu" class="wrap">
+    <section class="hero hero-compact debate-hero" aria-labelledby="titre-debat">
+      <div class="hero-inner">
+        <div>
+          <p class="kicker">Débat · 5 min de préparation + 25 min de débat</p>
+          <h1 id="titre-debat">Faut-il continuer à <em>agrandir le parc</em> ?</h1>
+          <p class="lede">La classe se répartit en six rôles. Chacun reçoit un document très court et trois chiffres à utiliser pendant le débat. À la fin, la classe vote.</p>
+          <div class="hero-meta">
+            <span class="hero-pill">6 rôles</span>
+            <span class="hero-pill">5 min de préparation</span>
+            <span class="hero-pill">Vote en direct</span>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <svg viewBox="0 0 360 300" role="presentation">
+            <circle cx="180" cy="150" r="125" fill="rgba(255,248,232,.07)" stroke="rgba(255,248,232,.18)" stroke-width="1.5"/>
+            <path d="M180 64 V236 M104 242 H256" stroke="#F3C76B" stroke-width="6" stroke-linecap="round"/>
+            <path d="M80 112 H280" stroke="#FFF8E8" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="180" cy="112" r="10" fill="#FFF8E8"/>
+            <path d="M80 112 L48 176 H112 Z" fill="rgba(255,248,232,.14)" stroke="#F3C76B" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M280 112 L248 176 H312 Z" fill="rgba(255,248,232,.14)" stroke="#CF6028" stroke-width="4" stroke-linejoin="round"/>
+            <circle cx="80" cy="180" r="30" fill="#F3C76B" opacity=".9"/>
+            <circle cx="280" cy="180" r="30" fill="#CF6028" opacity=".9"/>
+            <path d="M68 180 l8 9 16-19 M268 180 l8 9 16-19" fill="none" stroke="#173F35" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="preparation" aria-labelledby="titre-prep">
+      <div class="section-head">
+        <div>
+          <div class="step-title"><span class="step-num">1</span><h2 id="titre-prep">Prépare ton rôle</h2><span class="time-chip">5 min</span></div>
+          <p class="sub">Lis le document de ton rôle, repère les arguments et les chiffres, puis note ce que tu diras. Tu peux changer de rôle si le professeur te le demande.</p>
+        </div>
+      </div>
+
+      <div class="debate-layout">
+        <div class="prep-panel">
+          <div class="timer-card">
+            <div class="timer-label">Temps de préparation</div>
+            <div class="timer-display" id="prep-timer" aria-live="polite">05:00</div>
+            <div class="timer-sub" id="prep-timer-sub">Lis ton rôle, choisis deux arguments et prépare tes trois chiffres.</div>
+            <div class="timer-btns">
+              <button type="button" class="btn btn-gold" id="prep-toggle">Démarrer</button>
+              <button type="button" class="btn btn-ghost" id="prep-reset" style="background:rgba(255,248,232,.08);border-color:rgba(255,248,232,.2);color:#FFF8E8">Réinitialiser</button>
+            </div>
+          </div>
+
+          <div class="card panel-roles">
+            <div id="role-choice">
+              <h3 style="font-family:var(--font-display);font-size:23px;font-weight:600">Distribution des rôles</h3>
+              <p class="muted" style="font-size:13px;margin-top:4px">Tire un rôle au sort, ou choisis celui que le professeur t’a attribué.</p>
+              <div class="pick-draw" style="margin-top:12px">
+                <button type="button" class="btn btn-primary btn-lg" id="btn-draw">Tirer mon rôle au sort</button>
+                <div class="draw-rolling" id="draw-rolling" aria-live="polite"></div>
+              </div>
+              <p class="muted" style="font-size:11.5px;margin:12px 0 7px;text-align:center">ou choisis un rôle</p>
+              <div class="role-grid" id="role-grid"></div>
+            </div>
+            <div id="role-chosen" hidden>
+              <p class="muted" style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase">Ton rôle</p>
+              <div class="row between" style="margin-top:6px">
+                <strong id="role-chosen-name" style="font-family:var(--font-display);font-size:24px;font-weight:600"></strong>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-change-role">Changer</button>
+              </div>
+              <p class="muted" style="font-size:12.5px;margin-top:5px">Prépare deux arguments solides et vérifie tes chiffres. Pendant le débat, écoute les autres rôles pour répondre à leurs objections.</p>
+            </div>
+          </div>
+
+          <div class="card vote-box">
+            <h3>Vote de la classe</h3>
+            <p>Quand le professeur ouvre le vote, saisis le code affiché au tableau, puis donne ton avis. Tu peux changer d’avis tant que le vote est ouvert.</p>
+            <div class="vote-code-row">
+              <input class="code-input" id="vote-code" maxlength="4" placeholder="CODE" aria-label="Code de vote affiché au tableau" autocomplete="off" autocapitalize="characters" spellcheck="false">
+              <span class="muted" style="font-size:11.5px;line-height:1.35">4 lettres<br>ou chiffres</span>
+            </div>
+            <div class="vote-choices" role="group" aria-label="Ton vote">
+              <button type="button" class="vote-choice" data-vote-choice="oui">OUI</button>
+              <button type="button" class="vote-choice" data-vote-choice="non">NON</button>
+              <button type="button" class="vote-choice" data-vote-choice="abstention">SANS AVIS</button>
+            </div>
+            <div class="vote-status" id="vote-status" aria-live="polite">Vote anonyme, sur cet appareil.</div>
+          </div>
+        </div>
+
+        <div class="role-panel">
+          <div class="card empty-role" id="role-empty">
+            <div class="er-icon" aria-hidden="true">?</div>
+            <h2>Ton rôle t’attend</h2>
+            <p>Choisis un rôle à gauche ou tire-le au sort. Ton document, tes trois chiffres et ta fiche de préparation s’afficheront ici.</p>
+            <button type="button" class="btn btn-primary" id="btn-draw-2">Tirer mon rôle au sort</button>
+          </div>
+          <article class="card role-doc" id="role-doc" hidden aria-live="polite"></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="titre-regles">
+      <div class="card-soft">
+        <div class="row between" style="align-items:flex-start">
+          <div>
+            <h2 id="titre-regles" style="font-family:var(--font-display);font-size:24px;font-weight:600">Les règles du débat</h2>
+            <p class="muted" style="font-size:13px;margin-top:4px">Un débat réussi n’est pas un concours de volume : c’est un échange d’arguments vérifiés.</p>
+          </div>
+          <span class="tag is-gold">EMC · Géographie</span>
+        </div>
+        <div class="grid-3" style="margin-top:14px">
+          <div class="callout is-green"><span class="callout-icon" aria-hidden="true">1</span><span><strong>J’utilise un chiffre précis.</strong> Je dis d’où il vient et ce qu’il prouve.</span></div>
+          <div class="callout is-info"><span class="callout-icon" aria-hidden="true">2</span><span><strong>J’écoute et je réponds.</strong> Je cite l’argument d’un autre rôle avant de le discuter.</span></div>
+          <div class="callout"><span class="callout-icon" aria-hidden="true">3</span><span><strong>Je peux nuancer.</strong> Un argument adverse peut être en partie vrai : je le reconnais.</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div><strong>Parc Astérix · Débat — Faut-il continuer à agrandir le parc ?</strong><br>Clio · Géographie / EMC · Données 2016-2025, activité éditée en décembre 2026.</div>
+      <div class="footer-links"><a href="index.html">Accueil</a><a href="a.html">Activité A</a><a href="b.html">Activité B</a><a href="prof.html">Espace professeur</a></div>
+    </div>
+  </footer>
+
+  <script src="../../vendor/mqtt.min.js"></script>
+  <script src="commun.js?v=20261221b"></script>
+  <script src="data.js?v=20261221b"></script>
+  <script src="vote.js?v=20261221b"></script>
+  <script src="debat.js?v=20261221b"></script>
+</body>
+</html>

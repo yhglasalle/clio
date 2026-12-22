@@ -1,88 +1,207 @@
-# Kléo v2 — application
+# Clio — la bibliothèque d'expériences
 
-Application statique, sans dépendance ni build. Ouvrir `index.html` ou servir le dossier.
+> **Mode bibliothèque (actuel).** L'interface ne montre que la bibliothèque, rangée en dossiers **6e, 5e, 4e, 3e** : *Mystère en Égypte* (6e), *Le monde des cités grecques* (6e), *Habiter les littoraux* (6e, géographie), *Parc Astérix : deux activités et un débat* (3e, géographie), *Le monument aux morts de Montpellier* (3e, EMC), *URSS de Staline / Allemagne nazie* (3e) et *L'Acropole d'Athènes* (6e). Un clic ouvre l'expérience, sans fiche intermédiaire. L'atelier (import, génération, éditeur, séances) est **masqué, pas supprimé** : il suffit de passer `LIBRARY_ONLY` à `false` en haut de `app/app.js` pour le réafficher.
+
+> **Panneau d'accès.** Code professeur : connu du professeur, jamais écrit dans les fichiers (seule son empreinte SHA-256 est dans `app/clio-auth.js`). Chaque expérience a son lien, son QR, un **QR plein écran** pour le tableau et son propre bouton **Fermer / Rouvrir**, indépendamment des autres.
+
+> **Nom de travail.** Remplacer « Clio » par le nom définitif se fait en une passe (`grep -ri kleo`).
+
+Kléo transforme un cours en **séance interactive** : pages, frise, carte, cartes à retourner, étude de document, quiz noté, dépôt de devoir. Le tout se crée dans le navigateur, s'enregistre sur l'appareil et se partage par lien. Prévu pour être projeté et manipulé sur iPad.
+
+**Version en ligne : [yhglasalle.github.io/clio](https://yhglasalle.github.io/clio/)**
+
+## Ce qui fonctionne en v2
+
+- **Bibliothèque réelle** : créer, dupliquer, renommer, supprimer, filtrer, importer et exporter des séances.
+- **Projets invités** : « Mystère en Égypte » (6e) et « Le monde des cités grecques » (6e), fiches, structures et lancement des enquêtes.
+- **Structures de séance** : découverte, analyse de document, enquête, révision, évaluation, page blanche.
+- **Classe et QR** : panneau professeur, ouverture/fermeture de l'accès au site, QR de séance et QR du projet.
+- **Espace élèves** : un portail par niveau (6e, 5e, 3e), des liens uniques, des QR, et des expériences visibles ou masquées depuis Clio.
+- **Éditeur fonctionnel** : 9 types de pages, formulaires de contenu, réorganisation, duplication et suppression.
+- **Constructeur de quiz** : questions, réponses, bonne réponse, messages de correction, vrai/faux, aperçu immédiat.
+- **Mode séance** : score, correction question par question, sommaire, notes du professeur, minuteur, clavier et tactile.
+- **Enregistrement local** automatique (localStorage), avec indicateur « Enregistré ».
+- **Partage** : lien autonome contenant la séance, export/import `.json`.
+- **iPad** : tiroir d'édition tactile, cibles ≥ 44 px, glissement entre les pages.
+
+## Aperçu
+
+| Bibliothèque | Éditeur et constructeur de quiz |
+| --- | --- |
+| ![Bibliothèque](docs/previews/v2-library.png) | ![Éditeur](docs/previews/v2-quiz-editor.png) |
+
+| Quiz joué sur iPad | Import et réglages |
+| --- | --- |
+| ![Quiz iPad](docs/previews/v2-ipad-quiz.png) | ![Import](docs/previews/v2-import.png) |
+
+| Résultat du quiz | Partage |
+| --- | --- |
+| ![Résultat](docs/previews/v2-quiz-result.png) | ![Partage](docs/previews/v2-share.png) |
+
+| Projet invité : Mystère en Égypte | Structures de séance |
+| --- | --- |
+| ![Fiche projet](docs/previews/v2-project-modal.png) | ![Structures](docs/previews/v2-import-templates.png) |
+
+| Panneau d'accès et QR | Écran élève quand l'accès est fermé |
+| --- | --- |
+| ![Panneau](docs/previews/v2-prof-panel.png) | ![Séance fermée](docs/previews/v2-student-blocked.png) |
+
+## Classe, QR et verrou
+
+Le panneau d'accès est accessible par le lien **« Panneau »** de la barre latérale, par le pied de page, ou par **« Je suis le professeur »** sur l'écran de blocage.
+
+- **Ouvrir / fermer l'accès** : quand il est fermé, tous les élèves qui ouvrent le site voient « Séance fermée ».
+- **Publier une séance** : choisissez la séance, cliquez sur « Publier et générer le QR ». Le QR contient un lien court (`#/join/CODE`) ; les élèves scannent et la séance s'ouvre.
+- **QR du projet** : un QR prêt à scanner vers « Mystère en Égypte ».
+- **Télécharger le QR** : pour l'imprimer ou le projeter.
+
+La séance et le verrou passent par un broker MQTT public : internet est nécessaire. C'est un **verrou de classe**, pas une protection forte, et il ne faut pas y publier de données personnelles.
+
+## Projet invité : Mystère en Égypte
+
+La bibliothèque accueille aussi des **projets interactifs** réalisés en dehors de Kléo.
+
+« **Mystère en Égypte** » est une enquête pour une classe de 6e : le professeur Désiré a disparu, les élèves remontent sa piste du Caire à Gizeh, lisent les documents, résolvent les énigmes et répondent sur une copie papier. 5 actes, 30 questions, environ 1 heure.
+
+- **Fiche** : structure de l'enquête, niveau, durée, crédits.
+- **Lancer l'enquête** : ouvre le jeu autonome, optimisé iPad paysage.
+- **Tableau de bord prof** : suivi des élèves, feuille de questions et corrigé.
+
+Le jeu reste hébergé séparément : [yhglasalle.github.io/mystere-en-egypte](https://yhglasalle.github.io/mystere-en-egypte/).
+
+## Projet invité : Le monde des cités grecques
+
+« **Le monde des cités grecques** » est un jeu de piste pour une classe de 6e : M. Bérard, le proviseur, disparaît à Patras. Les élèves suivent sa trace jusqu'à Delphes, Athènes et le cap Sounion, lisent les documents, résolvent les énigmes et valident leurs réponses dans l'application. 6 actes, 19 questions, environ 1 heure.
+
+- **Fiche** : structure de l'enquête, niveau, durée, crédits.
+- **Lancer l'enquête** : ouvre l'activité autonome, optimisée iPad paysage, avec photos et cartes réelles.
+- **Dossier professeur** : corrigé, déroulé et fiche élève imprimable. Le carnet de l'élève imprime la copie avec les réponses.
+
+L'activité reste hébergée séparément : [yhglasalle.github.io/enquete-cites-grecques](https://yhglasalle.github.io/enquete-cites-grecques/).
+
+## Habiter les littoraux (6e, géographie)
+
+Un carnet interactif qui reprend le cours de 6eC 2026-2027 **sans changer les questions** : le port de Busan, l’île Maurice, puis les littoraux du monde. Les documents sont placés **avant** les questions. Les textes du manuel sont retapés pour être lisibles, les chiffres clés et le vocabulaire sont remis en page, et les cartes/photographies s’ouvrent dans une visionneuse avec zoom et mode **page entière**. Les réponses s’enregistrent sur l’appareil, le schéma de l’article est proposé sous forme de carte à compléter, et le carnet peut être imprimé ou exporté en JSON.
+
+- **Dans Clio** : carte « Habiter les littoraux », matière Géographie, niveau 6e.
+- **Expérience** : `projects/habiter-littoraux/`.
+- **Pour les élèves** : visible dans l’espace élèves de 6e si le professeur la laisse visible.
+
+## Parc Astérix : deux activités et un débat (3e, géographie)
+
+Une séance de 1 h 30 sur les **espaces productifs de services** : 30 minutes d'activités en parallèle, 30 minutes de correction, 30 minutes de débat.
+
+- **Activité A — Le projet d’agrandissement** (`projects/parc-asterix/a.html`) : étude de dossier en 30 minutes. Quatre documents courts (essor 2016-2025, projet 2030, contraintes environnementales et territoriales, acteurs et arguments), six questions corrigées automatiquement, trois ateliers d'analyse (repérer les contraintes, situer les acteurs, confronter les critiques aux réponses du projet), un bilan et un avis argumenté. Aucun jeu, aucun budget fictif : les élèves analysent ce que le projet prévoit et ce que le dossier ne dit pas.
+- **Activité B — Enquête sur le territoire** (`projects/parc-asterix/b.html`) : **vraie carte interactive Leaflet** avec tuiles OpenStreetMap France embarquées (zones z10 et z11, le nom « Parc Astérix » est masqué dans une tuile), zoom, déplacement, placement tolérant en kilomètres, indices, flux de visiteurs, graphiques 2016-2025, calculs, classement argumenté des causes, acteurs et conclusion.
+- **Débat** (`projects/parc-asterix/debat.html`) : six rôles, un document court et trois chiffres par rôle, minuteur de préparation de 5 minutes, vote de la classe sur « Faut-il continuer à agrandir le parc ? ».
+- **Espace professeur** (`projects/parc-asterix/prof.html`) : déroulement minuté 30 + 30 + 30, corrigés détaillés des activités A et B, conduite du débat, sources et précautions d'analyse. **Tableau de débat** (`tableau.html`) : minuteur des quatre phases, code de vote et QR, compteurs manuels, résultat projeté. **Fiches rôles** (`roles.html`) : version imprimable.
+- **Panneau professeur de Clio** : la fiche Parc Astérix affiche **un QR code par activité élève** (Activité A, Activité B, Débat) avec « QR en grand », copie du lien et ouverture directe, en plus du QR du parcours complet et des ressources professeur (dossier, tableau de débat, fiches rôles). Les QR passent par le lien de classe `#/ouvrir/proj_asterix~a|b|debat`, donc le verrou de classe et la fermeture de l'expérience s'appliquent. L'espace élèves propose aussi les trois accès directs sous la carte Parc Astérix.
+- **Sources** : étude de cas du manuel (2016, p. 238-239), données Parc Astérix / Compagnie des Alpes 2023-2025 et fond de carte OpenStreetMap France (décembre 2026, © OpenStreetMap contributors). Aucune donnée chiffrée n'est inventée ; les arguments des acteurs sont reformulés à partir du dossier et les flux de la carte sont des hypothèses pédagogiques.
+
+## Espace élèves
+
+Un portail séparé, sans compte, pour que les élèves retrouvent les expériences publiées par le professeur.
+
+- **Accueil** : `eleves/` — trois cartes de niveau.
+- **Liens uniques** : `eleves/#/6e`, `eleves/#/5e`, `eleves/#/3e`.
+- **Panneau professeur** : dans `#/prof`, section **Espace élèves**. On y copie le lien d’un niveau, on affiche son QR, on ouvre ou ferme le lien, et on rend chaque expérience **visible** ou **masquée**.
+- **Publication** : l’état est publié sur le broker MQTT déjà utilisé par Clio (topic `kleo/live/7d3f9a1c/students/v1`), en message retenu. Les élèves le reçoivent en quelques secondes.
+- **Sécurité** : c’est un verrou de classe, pas une protection forte. Les liens directs d’une expérience restent techniquement accessibles ; le panneau permet aussi de fermer l’expérience elle-même.
+
+L’espace élèves fonctionne même si le broker est momentanément injoignable : il retombe alors sur l’état local par défaut (tout ouvert, tout visible).
+
+## Nouveautés (décembre 2026)
+
+- **Un lien par niveau, vraiment séparé** : le lien `eleves/#/6e` n’affiche que la 6e, `#/3e` que la 3e, etc. Plus de menu pour passer d’un niveau à l’autre depuis un lien de classe.
+- **Les documents avant les questions** dans le carnet *Habiter les littoraux*, avec textes retapés, chiffres clés et vocabulaire remis en page.
+- **Zoom et page entière** sur les cartes et photographies.
+- **Fermer une expérience** dans Clio la retire aussi de l’espace élèves ; **rouvrir** la remet à disposition.
+- **Liens de niveau** : ouvrir ou fermer chaque lien depuis **Clio > Panneau > Espace élèves**, avec copie du lien et QR.
+
+## Pour les élèves
+
+Chaque classe reçoit un lien unique. L’élève ouvre ce lien, voit uniquement les expériences que le professeur a laissées ouvertes pour son niveau, puis clique sur « Ouvrir l’expérience ». Le carnet se remplit et s’enregistre sur l’appareil ; les documents se lisent sur place et se zooment. Si le lien est fermé, un écran explicatif s’affiche.
+
+## Utiliser Kléo
+
+1. **Créer** une séance : titre, matière, niveau, durée, structure, quiz initial.
+2. **Ouvrir l'éditeur** et choisir une page dans le plan.
+3. **Modifier** le contenu dans le panneau de droite (ou le tiroir « Éditer » sur iPad).
+4. **Ajouter une page** : frise, carte, cartes, document, quiz, dépôt, synthèse.
+5. **Aperçu** : jouer la séance, répondre au quiz, voir le score.
+6. **Partager** : copier le lien ou télécharger le fichier `.json`.
+
+Les **projets interactifs** se trouvent dans la bibliothèque, sous « Projets interactifs » : ouvrir la fiche pour voir la structure, puis lancer l'enquête.
+
+Pour la classe : ouvrir **Panneau**, entrer le code professeur, publier la séance et faire scanner le QR. Le même panneau ouvre ou ferme l'accès au site.
+
+Raccourcis : `←` `→` dans le mode séance, `Échap` pour fermer, `Ctrl/⌘ + S` pour enregistrer, `Ctrl/⌘ + K` pour la recherche.
+
+## En local
+
+Aucune installation :
 
 ```bash
-npx serve .
+npx serve app
 ```
 
-## Routes
+Puis ouvrir l'URL affichée. Le dossier `app/` fonctionne aussi en double-cliquant sur `index.html`.
 
-| Route | Écran |
-| --- | --- |
-| `#/library` | Bibliothèque : séances, projets invités, filtres |
-| `#/import` | Nouvelle séance : documents, structure, réglages |
-| `#/generate` | Transition de préparation |
-| `#/editor` | Éditeur de la séance courante |
-| `#/viewer/0…n` | Mode séance |
-| `#/partage/<données>` | Import d'une séance partagée, puis lecture |
-| `#/prof` | Panneau d'accès professeur (code 2026) |
-| `#/join/<code>` | Séance publiée par QR |
+## Structure
 
-## Séances et projets
-
-- **Séances** : objets éditables, stockés dans `localStorage`.
-- **Projets** : ressources statiques dans `data.js` (`PROJECTS`). « Mystère en Égypte » est une enquête 6e hébergée sur `yhglasalle.github.io/mystere-en-egypte`. La fiche affiche la structure ; le bouton lance le jeu dans un nouvel onglet.
-- **Structures** : `TEMPLATES` dans `data.js` (découverte, analyse, enquête, révision, évaluation, page blanche).
-
-## Modèle de données
-
-```js
-session = {
-  id, title, subject: 'histoire' | 'geo' | 'emc', level, duration,
-  theme, coverWord, status, template,
-  attachments: ['fichier.pdf'],
-  pages: [{
-    id, kind, name, minutes, note,
-    data: { /* champs propres au type de page */ }
-  }]
-}
+```
+app/                    application v2 (aucune dépendance)
+  data.js               modèle, contenu de démonstration, stockage
+  slides.js             rendu des pages
+  editor.js             formulaires et constructeur de quiz
+  app.js                bibliothèque, éditeur, mode séance, partage
+  styles.css            design system et pages
+  v2.css                édition, tiroirs, formulaires
+  projects.css          projets invités et structures de séance
+  access.css            écran d'accès, panneau et QR
+  live.js               porte de classe, MQTT, publication de séance, QR, espace élèves
+  students-admin.css    panneau « Espace élèves » (liens par niveau, visibilité)
+  vendor/               mqtt.min.js, qrcode.min.js
+  projects/             visuels des projets
+  projects/habiter-littoraux/  carnet de 6e (Busan, île Maurice, carte du monde)
+  projects/parc-asterix/  activités A, B, débat, dossier professeur, tableau de vote
+  eleves/               portail élèves (liens 6e, 5e, 3e)
+  assets/europe.svg     fond de carte (Natural Earth, domaine public)
+mockup/                 maquette v1 conservée pour référence
+docs/
+  RECHERCHE-genially.md analyse du site de référence
+  PRODUIT.md            spécification, pipeline IA, roadmap
+  previews/             captures des versions
 ```
 
-Types de pages : `cover`, `objectives`, `timeline`, `map`, `flipcards`, `document`, `quiz`, `deposit`, `synthesis`.
-Les schémas de formulaire sont dans `data.js` (`SCHEMAS`), le rendu dans `slides.js`.
+## Déploiement
 
-## Persistance
+La version en ligne est publiée depuis la branche **`gh-pages`**, qui contient le dossier `app/`. Après une modification :
 
-- Clé localStorage : `kleo.sessions.v2`.
-- Enregistrement automatique après chaque modification (220 ms).
-- Aucun serveur : les données restent sur l'appareil.
-- Export/import `.json` pour transférer une séance.
-- Lien de partage : la séance est encodée en base64 URL dans le fragment.
+```bash
+git subtree split --prefix app -b gh-pages-deploy
+git push origin gh-pages-deploy:gh-pages --force
+git branch -D gh-pages-deploy
+```
 
-## Édition sur iPad
+## Limites assumées de la v2
 
-- Le plan est une bande horizontale.
-- Le bouton **Éditer** ouvre le panneau de contenu en tiroir.
-- Les cibles tactiles font au moins 44 px.
-- Le mode séance se tourne au doigt.
+- **Tout est local** : les séances vivent dans le navigateur de l'appareil. Pas encore de compte ni de synchronisation.
+- **Pas encore d'IA** : les documents sont joints à la séance, mais Kléo ne les analyse pas. La trame est un point de départ à compléter.
+- **Lien de partage** : la séance entière est encodée dans l'URL. Elle peut être longue ; pour un partage fiable, préférer le fichier `.json`.
+- **Classe et QR** : le verrou et les séances publiées passent par un broker MQTT public (`broker.emqx.io`). Internet est nécessaire ; ce n'est pas une sécurité forte.
+- **Dépôt de devoir simulé** : l'élève peut choisir un fichier, rien n'est envoyé à un serveur.
+- **Pas d'export PDF/SCORM** pour l'instant.
 
-## Classe, verrou et QR
+## Prochaines étapes
 
-- `live.js` gère la porte d'accès, la publication de séance et les QR.
-- Broker : `wss://broker.emqx.io:8081/mqtt` (public, messages retenus).
-- Sujet du verrou : `kleo/live/7d3f9a1c/gate` ; séances : `kleo/live/7d3f9a1c/session/<code>`.
-- Code professeur : `2026` (`TEACHER_CODE` dans `live.js`).
-- Publier une séance depuis `#/prof` crée un code à 5 caractères et un QR vers `#/join/<code>`.
-- Le verrou est global : fermé, tous les élèves voient « Séance fermée ».
-- Ce n'est pas une sécurité forte : le code et les sujets sont dans le client, et le broker est public. Ne pas y publier de données personnelles.
-- `vendor/mqtt.min.js` (MQTT.js, MIT) et `vendor/qrcode.min.js` (qrcodejs, MIT).
+1. Backend (comptes, stockage, synchronisation) et vrai partage par identifiant court.
+2. Import PDF/DOCX et extraction de texte, puis structuration assistée (LLM → plan JSON).
+3. Verrou et publication côté serveur (le MQTT public devient un vrai backend).
+4. Dépôt de copies côté élève et suivi des résultats.
+5. Export PDF/SCORM, mode présentation en direct.
+6. Tests en classe sur iPad et audit d'accessibilité complet.
 
-## Tests manuels utiles
+## Licence
 
-1. Modifier le titre d'une page, recharger : la modification est conservée.
-2. Ajouter une question, une réponse, cocher la bonne : l'aperçu et le quiz joué suivent.
-3. Ajouter une page, la dupliquer, la déplacer, la supprimer.
-4. Partager le lien, l'ouvrir dans un autre navigateur : la séance est importée.
-5. Exporter le `.json` puis le réimporter.
-6. Ouvrir la fiche « Mystère en Égypte » et lancer l'enquête.
-7. Créer une séance avec chaque structure (découverte, analyse, enquête, révision, évaluation).
-8. Panneau → publier une séance → ouvrir le lien `#/join/<code>` dans un autre navigateur.
-9. Panneau → fermer l'accès → recharger le lien élève : « Séance fermée ».
-
-## Limites
-
-- Pas de backend, de comptes ni de synchronisation.
-- Les documents joints ne sont pas analysés.
-- Le lien de partage peut être long (la séance entière y est encodée).
-- Le dépôt de devoir est une démonstration.
+Projet privé — tous droits réservés.

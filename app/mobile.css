@@ -138,3 +138,14 @@
   .student-exp-row { flex-wrap: wrap; gap: 8px; }
   .student-exp-switches { width: 100%; justify-content: flex-start !important; }
 }
+
+/* --- Retour 16 h 48 : débordement à droite quand une expérience est dépliée --- */
+@media (max-width: 700px) {
+  .prof-exp, .prof-card, .prof-exp-body, .prof-exp-info { max-width: 100% !important; min-width: 0 !important; box-sizing: border-box; overflow: hidden; }
+  .prof-exp.is-open .prof-exp-body { width: 100%; }
+  .prof-exp-actions { width: 100%; grid-template-columns: 1fr 1fr !important; }
+  .prof-exp-actions .btn { min-width: 0 !important; width: 100%; padding: 10px 6px !important;
+    font-size: 13px !important; white-space: normal !important; text-align: center; line-height: 1.25; }
+  .prof-exp-body .qr-box { width: min(200px, 72vw) !important; height: auto !important; aspect-ratio: 1; }
+  .prof-card-head { flex-wrap: wrap; }
+}

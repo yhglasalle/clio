@@ -104,7 +104,9 @@
      Un identifiant de sous-activité peut être ajouté : proj_asterix~a */
   function studentProjectLink(project, linkId) {
     const key = project.id + (linkId ? '~' + linkId : '');
-    return appBase() + '#/ouvrir/' + encodeURIComponent(key);
+    const code = sessionCodes()[project.id];
+    const suffix = (code && /^[A-Za-z0-9-]{4,16}$/.test(code)) ? ('?classe=' + encodeURIComponent(code)) : '';
+    return appBase() + suffix + '#/ouvrir/' + encodeURIComponent(key);
   }
 
   function studentProjectSessionLink(project, code) {
@@ -167,6 +169,10 @@
   async function createSessionCode(project) {
     for (let attempt = 0; attempt < 6; attempt += 1) {
       const code = randomSessionCode();
+      if (project && project.copies && project.copies.kind === 'asterix') {
+        if (window.KleoCorrection) await KleoCorrection.registerSession(project, code);
+        return code;
+      }
       const response = await fetch(SESSIONS_DB + '/' + code + '/meta.json', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -1668,17 +1674,6 @@
     document.body.classList.toggle('is-teacher', authed);
   }
 
-  let corrFrameTimer = null;
-  function fitCorrFrame() {
-    const fr = document.getElementById('corr-parc-frame');
-    if (!fr || !fr.getAttribute('src')) return;
-    try {
-      const doc = fr.contentDocument;
-      if (!doc) return;
-      const h = Math.max(760, Math.min(2600, Math.ceil(doc.documentElement.scrollHeight) + 24));
-      if (h && Math.abs(h - (fr._fitH || 0)) > 8) { fr.style.height = h + 'px'; fr._fitH = h; }
-    } catch (e) {}
-  }
 
   function showScreen(name, arg) {
     if (LIBRARY_ONLY && (name === 'import' || name === 'generate' || name === 'editor')) name = 'library';
@@ -1698,11 +1693,7 @@
     if (name === 'import') { fillImportForm(); renderFiles(); }
     if (name === 'prof') renderProf();
     if (name === 'correction') {
-      const frame = document.getElementById('corr-parc-frame');
-      if (frame && !frame.getAttribute('src')) frame.setAttribute('src', frame.dataset.src || 'projects/parc-asterix/reponses.html?embed=1');
-      if (!corrFrameTimer) corrFrameTimer = setInterval(() => { if (document.body.classList.contains('is-correction')) fitCorrFrame(); }, 900);
       if (window.KleoCorrection) KleoCorrection.show(state.correctionArg || arg || '');
-      setTimeout(fitCorrFrame, 1200);
     }
     if (name === 'messages' && window.KleoMessages) KleoMessages.show();
     if (name === 'creation' && window.KleoStudio) KleoStudio.show();

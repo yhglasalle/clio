@@ -569,7 +569,8 @@
     calc: { visitors: '', perm: '', days: '' },
     rank: { order: [], justif: '' },
     match: { links: [], pickedActor: null, pickedRole: null },
-    conclusion: ''
+    conclusion: '',
+    tache: { format: '', notes: '' }
   };
   let stored = load(KEY, {});
   let state = Object.assign({}, defaultState, stored);
@@ -605,6 +606,10 @@
   if (state.match.pickedActor && linkForActor(state.match.pickedActor)) state.match.pickedActor = null;
   if (state.match.pickedRole && linkForRole(state.match.pickedRole)) state.match.pickedRole = null;
   state.conclusion = typeof state.conclusion === 'string' ? state.conclusion : '';
+  state.tache = Object.assign({ format: '', notes: '' }, stored.tache || {});
+  if (!['rapport', 'oral', 'video'].includes(state.tache.format)) state.tache.format = '';
+  if (typeof state.tache.notes !== 'string') state.tache.notes = '';
+  const TACHE_FORMATS = { rapport: 'Rapport écrit', oral: 'Exposé oral', video: 'Courte vidéo' };
 
   /* --- Carte --- */
   $('#palette').addEventListener('click', (e) => {
@@ -761,10 +766,33 @@
     updateWriting();
     toast('Conclusion enregistrée.', 'ok');
   });
+  /* --- Tâche complexe --- */
+  function paintTache() {
+    $$('input[name="tache-format"]').forEach((r) => { r.checked = state.tache.format === r.value; });
+    const ta = document.getElementById('tache-notes');
+    if (ta && ta.value !== (state.tache.notes || '')) ta.value = state.tache.notes || '';
+    const st = document.getElementById('save-state-tache');
+    if (st) {
+      const has = !!(state.tache.notes.trim() || state.tache.format);
+      st.textContent = has ? 'Tâche complexe enregistrée automatiquement' : 'Enregistrement automatique sur cet appareil';
+      st.classList.toggle('is-saved', has);
+    }
+  }
+  $$('input[name="tache-format"]').forEach((r) => r.addEventListener('change', () => {
+    if (!r.checked) return;
+    state.tache.format = r.value;
+    persist();
+    paintTache();
+  }));
+  {
+    const ta = document.getElementById('tache-notes');
+    if (ta) ta.addEventListener('input', () => { state.tache.notes = ta.value; persist(); paintTache(); });
+  }
+
   /* --- Rail --- */
   const railSteps = $$('[data-rail]');
   function updateRail() {
-    const ids = ['mission', 'carte', 'chiffres', 'acteurs', 'conclusion'];
+    const ids = ['mission', 'carte', 'chiffres', 'acteurs', 'conclusion', 'tache-complexe'];
     let current = 'mission';
     const y = window.scrollY + 150;
     ids.forEach((id) => { const el = document.getElementById(id); if (el && el.offsetTop <= y) current = id; });
@@ -836,7 +864,11 @@
         { title: 'Calculs', items: calcItems },
         { title: 'Classement des causes', items: rankItems.length ? rankItems : [{ label: 'Classement', value: 'Non commencé' }] },
         { title: 'Acteurs et rôles', items: matchItems },
-        { title: 'Conclusion', text: concl || '—', items: [{ label: 'Chiffres repérés', value: figures.length ? figures.join(' · ') : 'Aucun chiffre repéré' }] }
+        { title: 'Conclusion', text: concl || '—', items: [{ label: 'Chiffres repérés', value: figures.length ? figures.join(' · ') : 'Aucun chiffre repéré' }] },
+        { title: 'Tâche complexe — Présenter le Parc Astérix', items: [
+          { label: 'Format de présentation', value: TACHE_FORMATS[state.tache.format] || 'Non choisi' },
+          { label: 'Notes / plan / script', value: (state.tache.notes || '').trim() || '—' }
+        ] }
       ]
     };
   }
@@ -869,6 +901,7 @@
     setMatchFeedback(`${state.match.links.length} association${state.match.links.length > 1 ? 's' : ''} enregistrée${state.match.links.length > 1 ? 's' : ''}.`);
   }
   updateWriting();
+  paintTache();
   updateRail();
   if (window.ParcSync) window.ParcSync.bindActivity('b', buildSyncPayload);
   scheduleSync();

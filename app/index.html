@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="projects.css?v=20261223b">
 <link rel="stylesheet" href="access.css?v=20261224a">
 <link rel="stylesheet" href="students-admin.css?v=20261224b">
-<link rel="stylesheet" href="correction.css?v=20261224c">
+<link rel="stylesheet" href="correction.css?v=20261225a">
 <link rel="stylesheet" href="tools.css?v=20261221b">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -484,7 +484,7 @@
               <div class="prof-card-head">
                 <div><span class="badge badge-terre">Copies des élèves</span><h2>Correction</h2></div>
               </div>
-              <p class="meta">La correction se fait dans son propre onglet : copies <strong>Parc Astérix</strong> (activités A, B et Débat) reçues en direct, et copies de l’enquête sur les régimes par code de session (barème sur 40, note sur 20 automatique).</p>
+              <p class="meta">La correction se fait dans son propre onglet : toutes les copies arrivent au même endroit, par activité et par code de session — <strong>Parc Astérix</strong> (activités A, B et Débat) et enquête sur les régimes. Barème sur 40, note sur 20 et correction automatique.</p>
               <button class="btn btn-primary" data-go="correction">Ouvrir la correction</button>
             </section>
           </div>
@@ -532,17 +532,6 @@
         </div>
         <span class="badge badge-terre">Professeur</span>
       </header>
-      <section class="corr-parc" id="corr-parc" aria-labelledby="corr-parc-title">
-        <div class="corr-parc-head">
-          <div>
-            <span class="badge badge-terre">Parc Astérix</span>
-            <h2 id="corr-parc-title">Copies Parc Astérix <span class="meta">(activités A, B et Débat)</span></h2>
-            <p class="meta">Les copies envoyées avec « Envoyer mon travail au professeur » arrivent ici, déchiffrées sur cet appareil. Laisse cette section ouverte pour les recevoir en direct.</p>
-          </div>
-          <a class="btn btn-ghost btn-sm" href="projects/parc-asterix/reponses.html" target="_blank" rel="noopener">Ouvrir en plein écran</a>
-        </div>
-        <iframe id="corr-parc-frame" class="corr-parc-frame" title="Copies Parc Astérix" data-src="projects/parc-asterix/reponses.html?embed=1"></iframe>
-      </section>
       <div class="corr-wrap">
         <aside class="corr-side panel" id="corr-list" aria-label="Copies reçues"></aside>
         <div class="corr-main" id="corr-view" aria-live="polite"></div>
@@ -739,14 +728,15 @@
 <script src="clio-auth.js?v=20261221b"></script>
 <script src="parc-gate.js?v=20261224c"></script>
 <script src="live.js?v=20261224b"></script>
-<script src="data.js?v=20261224b"></script>
+<script src="data.js?v=20261225a"></script>
 <script src="slides.js?v=20261221b"></script>
 <script src="editor.js?v=20261221b"></script>
-<script src="correction.js?v=20261221b"></script>
+<script src="parc-corr.js?v=20261225a"></script>
+  <script src="correction.js?v=20261225a"></script>
 <script src="messages.js?v=20261221b"></script>
 <script src="studio.js?v=20261221b"></script>
 <script src="world.js?v=20261221b"></script>
-<script src="app.js?v=20261224c"></script>
+<script src="app.js?v=20261225a"></script>
 <script src="tools.js?v=20261221boulette"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-  <link rel="stylesheet" href="parc.css?v=20261224c">
+  <link rel="stylesheet" href="parc.css?v=20261225a">
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -74,6 +74,7 @@
       <a class="rail-step" href="#chiffres" data-rail="chiffres"><b>3</b><span>Enquête chiffres<small>10 min</small></span></a>
       <a class="rail-step" href="#acteurs" data-rail="acteurs"><b>4</b><span>Acteurs<small>4 min</small></span></a>
       <a class="rail-step" href="#conclusion" data-rail="conclusion"><b>5</b><span>Conclusion<small>4 min</small></span></a>
+        <a class="rail-step" href="#tache-complexe" data-rail="tache-complexe"><b>6</b><span>Tâche complexe<small>Pour aller plus loin</small></span></a>
     </nav>
 
     <section class="section" id="carte" aria-labelledby="titre-carte">
@@ -265,6 +266,39 @@
         </div>
       </div>
     </section>
+
+    <section class="section" id="tache-complexe" aria-labelledby="titre-tache">
+      <div class="section-head">
+        <div>
+          <div class="step-title"><span class="step-num">6</span><h2 id="titre-tache">Tâche complexe — Présenter le Parc Astérix</h2><span class="time-chip">Pour aller plus loin</span></div>
+          <p class="sub">Une région d’Europe envisage de construire un parc de loisirs : elle te demande d’expliquer le succès du Parc Astérix.</p>
+        </div>
+      </div>
+      <div class="card tache-card">
+        <div class="tache-grid">
+          <div>
+            <p class="tache-mission"><strong>Ta mission.</strong> Ta société de conseil a été contactée par une région d’Europe qui envisage de construire un parc de loisirs sur son territoire. Elle te demande de te rendre au Parc Astérix pour comprendre le succès de cet espace productif touristique et de loisirs. Tu présentes aux dirigeants le résultat de tes observations sous la forme de ton choix : <strong>rapport écrit</strong>, <strong>exposé oral</strong> ou <strong>courte vidéo</strong>.</p>
+            <div class="tache-format" role="radiogroup" aria-label="Format de présentation">
+              <label class="opt"><input type="radio" name="tache-format" value="rapport"> <span>Rapport écrit</span></label>
+              <label class="opt"><input type="radio" name="tache-format" value="oral"> <span>Exposé oral</span></label>
+              <label class="opt"><input type="radio" name="tache-format" value="video"> <span>Courte vidéo</span></label>
+            </div>
+          </div>
+          <div class="tache-steps">
+            <h3>Démarche conseillée</h3>
+            <ol>
+              <li><strong>Situe</strong> le Parc Astérix en insistant sur son accessibilité.</li>
+              <li><strong>Décris</strong> le complexe (création, aménagements) et ses acteurs.</li>
+              <li><strong>Montre</strong> qu’il s’agit d’un espace touristique dynamique.</li>
+            </ol>
+            <p class="tache-res"><strong>Ressources en + :</strong> le dossier documentaire et les illustrations de l’activité A ; la carte interactive et les chiffres de l’activité B.</p>
+          </div>
+        </div>
+        <label class="tache-label" for="tache-notes">Notes, plan ou script de ta présentation</label>
+        <textarea class="answer-area tache-notes" id="tache-notes" placeholder="Prépare ici ton rapport, ton exposé ou ton script vidéo."></textarea>
+        <div class="writing-foot"><span class="save-state" id="save-state-tache">Enregistrement automatique sur cet appareil</span></div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -275,9 +309,9 @@
 
   <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
   <script src="../../vendor/mqtt.min.js"></script>
-  <script src="../../parc-gate.js?v=20261224c"></script>
-  <script src="commun.js?v=20261224a"></script>
-  <script src="sync.js?v=20261224a"></script>
-  <script src="b.js?v=20261224c"></script>
+  <script src="../../parc-gate.js?v=20261225a"></script>
+  <script src="commun.js?v=20261225a"></script>
+  <script src="sync.js?v=20261225a"></script>
+  <script src="b.js?v=20261225a"></script>
 </body>
 </html>

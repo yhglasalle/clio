@@ -3,185 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Réponses des élèves — Parc Astérix | Clio</title>
-  <meta name="description" content="Espace professeur : réponses des élèves aux activités Parc Astérix (A, B et Débat), reçues et déchiffrées en direct.">
+  <title>Copies Parc Astérix — Correction | Clio</title>
+  <meta http-equiv="refresh" content="0; url=../../index.html#/correction">
   <link rel="icon" href="../../icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="parc.css?v=20261224c">
-  <script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');</script>
   <style>
-    body.resp-body { background: radial-gradient(1100px 500px at 100% -8%, rgba(226,166,58,.16), transparent 65%), var(--paper); }
-    html.embed body.resp-body { background: #FBF6EA; }
-    html.embed .topbar { display: none !important; }
-    html.embed .resp-wrap { padding-top: 10px; padding-bottom: 18px; max-width: none; }
-    html.embed .resp-head { margin-bottom: 6px; }
-    html.embed .resp-head > div:first-child { display: none; }
-    html.embed .resp-head-actions { margin-left: auto; }
-    html.embed .resp-note { display: none; }
-    .resp-lock { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: radial-gradient(700px 400px at 85% -10%, rgba(226,166,58,.3), transparent 65%), linear-gradient(140deg, #0F2B26, #194A3D 58%, #225D4D); }
-    .resp-lock[hidden] { display: none !important; }
-    .resp-lock-card { width: min(470px, 100%); background: var(--card); color: var(--ink); border-radius: 26px; padding: 28px; box-shadow: 0 28px 70px rgba(0,0,0,.32); }
-    .resp-lock-card h1 { font-family: var(--font-display); font-size: 32px; font-weight: 600; letter-spacing: -.02em; margin-top: 6px; }
-    .resp-lock-card p { margin-top: 8px; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
-    .resp-lock-card label { display: block; margin-top: 16px; font-size: 12px; font-weight: 800; color: var(--ink-2); }
-    .resp-lock-card input { width: 100%; margin-top: 6px; padding: 12px 13px; border-radius: 14px; border: 1.5px solid var(--line-strong); background: #fff; font-size: 19px; letter-spacing: .16em; }
-    .resp-lock-card input:focus { outline: none; border-color: var(--forest-2); box-shadow: 0 0 0 4px rgba(31,90,74,.12); }
-    .resp-lock-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
-    .resp-lock-msg { margin-top: 10px; font-size: 12.5px; font-weight: 700; color: var(--red); min-height: 18px; }
-    .resp-wrap { padding-top: 22px; padding-bottom: 50px; }
-    .resp-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
-    .resp-head h1 { font-family: var(--font-display); font-size: clamp(32px, 4vw, 46px); font-weight: 600; letter-spacing: -.025em; }
-    .resp-head p { margin-top: 5px; max-width: 72ch; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
-    .resp-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .resp-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
-    .resp-stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 13px 14px; box-shadow: var(--shadow-sm); }
-    .resp-stat span { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 800; color: var(--muted); }
-    .resp-stat b { display: block; margin-top: 5px; font-family: var(--font-display); font-size: 31px; font-weight: 600; line-height: 1; color: var(--forest); }
-    .resp-stat.is-accent { background: var(--forest); border-color: var(--forest); }
-    .resp-stat.is-accent span { color: rgba(255,248,232,.65); }
-    .resp-stat.is-accent b { color: #F3C76B; }
-    .resp-conn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; font-size: 12px; color: var(--muted); font-weight: 600; }
-    .resp-conn .dot { width: 8px; height: 8px; border-radius: 50%; background: #B9AD97; }
-    .resp-conn.is-on .dot { background: #3EA27B; box-shadow: 0 0 0 4px rgba(62,162,123,.15); }
-    .resp-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 12px 0 14px; }
-    .resp-filters { display: flex; gap: 6px; flex-wrap: wrap; }
-    .resp-filter { border: 1.5px solid var(--line); background: var(--card); color: var(--ink-2); padding: 8px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer; min-height: 38px; }
-    .resp-filter:hover { border-color: var(--line-strong); }
-    .resp-filter.is-on { background: var(--forest); color: #FFF8E8; border-color: var(--forest); }
-    .resp-search { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; color: var(--muted); }
-    .resp-search input { width: 200px; max-width: 60vw; padding: 9px 12px; border-radius: 999px; border: 1.5px solid var(--line-strong); background: #fff; font-size: 13px; }
-    .resp-list { display: flex; flex-direction: column; gap: 10px; }
-    .resp-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-sm); overflow: hidden; }
-    .resp-card[open] { box-shadow: var(--shadow); border-color: var(--line-strong); }
-    .resp-card summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 13px 16px; flex-wrap: wrap; }
-    .resp-card summary::-webkit-details-marker { display: none; }
-    .resp-avatar { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: var(--forest); color: #FFF8E8; font-family: var(--font-display); font-size: 21px; font-weight: 600; }
-    .resp-card[data-activity="a"] .resp-avatar { background: #9A4A21; }
-    .resp-card[data-activity="b"] .resp-avatar { background: #215E7A; }
-    .resp-card[data-activity="debat"] .resp-avatar { background: #7A4B6B; }
-    .resp-main { flex: 1 1 180px; min-width: 0; }
-    .resp-main strong { display: block; font-family: var(--font-display); font-size: 19px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .resp-main span { display: block; margin-top: 2px; font-size: 11.5px; color: var(--muted); font-weight: 600; }
-    .resp-summary { flex: 2 1 300px; min-width: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
-    .resp-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
-    .resp-time { font-size: 11.5px; color: var(--muted); font-weight: 600; white-space: nowrap; }
-    .resp-chevron { transition: transform .2s; color: var(--muted); font-size: 16px; }
-    .resp-card[open] .resp-chevron { transform: rotate(180deg); }
-    .resp-body { padding: 0 16px 16px; border-top: 1px dashed var(--line); }
-    .resp-section { margin-top: 12px; }
-    .resp-section h3 { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 800; margin-bottom: 6px; }
-    .resp-items { display: flex; flex-direction: column; gap: 5px; }
-    .resp-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 24px; gap: 10px; align-items: start; padding: 7px 9px; border-radius: 10px; background: var(--paper); font-size: 12.5px; line-height: 1.45; }
-    .resp-item .ri-label { font-weight: 700; color: var(--ink-2); }
-    .resp-item .ri-val { color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
-    .resp-item .ri-mark { text-align: center; font-weight: 800; }
-    .resp-item.ok { background: #F1F8F4; }
-    .resp-item.ok .ri-mark { color: var(--green); }
-    .resp-item.ko { background: #FCF3F1; }
-    .resp-item.ko .ri-mark { color: var(--red); }
-    .resp-item.is-long { grid-template-columns: minmax(0, 1fr) 24px; }
-    .resp-item.is-long .ri-label { grid-column: 1; }
-    .resp-item.is-long .ri-val { grid-column: 1; }
-    .resp-item.is-long .ri-mark { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
-    .resp-text { padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.62; font-size: 13.5px; }
-    .resp-empty { text-align: center; padding: 34px 22px; color: var(--muted); margin-top: 14px; }
-    .resp-empty strong { display: block; font-family: var(--font-display); font-size: 24px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
-    .resp-note { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--blue-soft); color: #1D4A60; font-size: 12.5px; line-height: 1.55; }
-    @media (max-width: 900px) {
-      .resp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .resp-summary { flex-basis: 100%; order: 5; }
-    }
-    @media (max-width: 620px) {
-      .resp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .resp-item { grid-template-columns: 1fr 22px; }
-      .resp-item .ri-val { grid-column: 1; }
-      .resp-item .ri-mark { grid-column: 2; grid-row: 1 / span 2; }
-      .resp-badges { margin-left: 0; }
-      .resp-search input { width: 150px; }
-    }
-    @media print {
-      body.resp-body { background: #fff; }
-      .topbar, .resp-lock, .resp-head-actions, .resp-toolbar, .resp-conn, .resp-note, .no-print { display: none !important; }
-      .resp-wrap { max-width: none; padding: 0; }
-      .resp-card { break-inside: avoid; box-shadow: none; }
-      .resp-card summary { cursor: default; }
-      .resp-chevron { display: none; }
-      .resp-stats { grid-template-columns: repeat(5, 1fr); }
-    }
+    body { font-family: system-ui, sans-serif; background: #FBF6EA; color: #1E2A24; margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    .box { max-width: 520px; background: #fff; border: 1px solid #e5dccb; border-radius: 20px; padding: 28px; box-shadow: 0 10px 30px rgba(0,0,0,.06); }
+    h1 { font-size: 22px; margin: 0 0 10px; }
+    p { line-height: 1.55; margin: 0 0 12px; }
+    ul { margin: 8px 0 16px 18px; padding: 0; line-height: 1.6; }
+    a.btn { display: inline-block; background: #1E4A41; color: #fff; text-decoration: none; padding: 10px 16px; border-radius: 12px; font-weight: 600; }
+    small { color: #6b655c; }
   </style>
 </head>
-<body class="resp-body">
-  <div class="resp-lock" id="resp-lock">
-    <form class="resp-lock-card" id="resp-lock-form">
-      <p class="kicker" style="color:var(--terracotta-dark)">Espace professeur · Parc Astérix</p>
-      <h1>Réponses des élèves</h1>
-      <p>Entre le code professeur Clio pour voir les réponses des élèves aux activités A, B et Débat. Les réponses arrivent chiffrées et s’affichent sur cet appareil.</p>
-      <label for="resp-code">Code professeur</label>
-      <input id="resp-code" type="password" inputmode="numeric" autocomplete="off" required placeholder="••••">
-      <div class="resp-lock-actions">
-        <button type="submit" class="btn btn-primary">Ouvrir les réponses</button>
-        <a class="btn btn-ghost btn-sm" href="../../index.html#/prof">Retour au panneau</a>
-      </div>
-      <div class="resp-lock-msg" id="resp-lock-msg" aria-live="polite"></div>
-    </form>
+<body>
+  <div class="box">
+    <h1>Les copies Parc Astérix sont dans l’onglet Correction</h1>
+    <p>Pour que toutes les copies arrivent au même endroit et avec la même interface que les autres activités, le tableau des réponses Parc Astérix est maintenant intégré à <strong>Clio &gt; Correction</strong>.</p>
+    <ul>
+      <li>les copies sont rangées par activité et par code de session ;</li>
+      <li>la correction automatique propose une note pour chaque question ;</li>
+      <li>les notes sont enregistrées et sauvegardées avec les copies.</li>
+    </ul>
+    <p><a class="btn" href="../../index.html#/correction">Ouvrir Clio — Correction</a></p>
+    <p><small>Connexion avec le code professeur. Redirection automatique…</small></p>
   </div>
-
-  <header class="topbar no-print">
-    <div class="wrap topbar-inner">
-      <a class="brand" href="../../index.html#/prof" aria-label="Parc Astérix, espace professeur">
-        <span class="brand-mark" aria-hidden="true">R</span>
-        <span class="brand-copy"><strong>Réponses des élèves</strong><small>Clio · Parc Astérix</small></span>
-      </a>
-      <span class="topbar-spacer"></span>
-      <nav class="topbar-links" aria-label="Navigation professeur">
-        <a class="top-link" href="../../index.html#/prof">Panneau Clio</a>
-        <a class="top-link" href="prof.html">Dossier professeur</a>
-        <a class="top-link" href="tableau.html">Tableau de débat</a>
-      </nav>
-    </div>
-  </header>
-
-  <main class="wrap resp-wrap" id="resp-app" hidden>
-    <section class="resp-head">
-      <div>
-        <p class="kicker" style="color:var(--terracotta-dark)">Espace professeur · Activités Parc Astérix</p>
-        <h1>Réponses des élèves</h1>
-        <p>Les réponses saisies sur les tablettes arrivent automatiquement, activité par activité. Clique sur un élève pour voir le détail de ses réponses ; tu peux imprimer ou exporter en CSV.</p>
-      </div>
-      <div class="resp-head-actions">
-        <button type="button" class="btn btn-dark btn-sm" id="resp-print">Imprimer / PDF</button>
-        <button type="button" class="btn btn-ghost btn-sm" id="resp-csv">Exporter CSV</button>
-        <button type="button" class="btn btn-ghost btn-sm" id="resp-new-session">Nouvelle session</button>
-      </div>
-    </section>
-
-    <div class="resp-conn" id="resp-conn"><span class="dot"></span><span id="resp-conn-text">Connexion aux réponses…</span></div>
-    <div class="resp-stats" id="resp-stats"></div>
-
-    <div class="resp-toolbar">
-      <div class="resp-filters" id="resp-filters" role="group" aria-label="Filtrer par activité">
-        <button type="button" class="resp-filter is-on" data-resp-filter="all">Toutes</button>
-        <button type="button" class="resp-filter" data-resp-filter="a">Activité A</button>
-        <button type="button" class="resp-filter" data-resp-filter="b">Activité B</button>
-        <button type="button" class="resp-filter" data-resp-filter="debat">Débat</button>
-      </div>
-      <label class="resp-search">Rechercher <input type="search" id="resp-search" placeholder="Nom d’élève…" autocomplete="off"></label>
-      <button type="button" class="btn btn-ghost btn-sm" id="resp-toggle-all">Tout déplier</button>
-    </div>
-
-    <div id="resp-empty" class="card resp-empty" hidden>
-      <strong>Aucune réponse pour l’instant</strong>
-      <p>Les réponses des élèves apparaissent ici dès qu’ils ont saisi leur prénom et commencé l’activité. Laisse cette page ouverte pendant la séance.</p>
-    </div>
-    <div class="resp-list" id="resp-list"></div>
-
-    <p class="resp-note"><strong>Confidentialité :</strong> les réponses sont chiffrées sur l’appareil de l’élève avant d’être envoyées ; seules les pages « Réponses des élèves » ouvertes avec le code professeur peuvent les déchiffrer. « Nouvelle session » efface l’affichage et republie une nouvelle clé : les élèves connectés renvoient automatiquement leurs réponses en cours.</p>
-  </main>
-
-  <script src="../../vendor/mqtt.min.js"></script>
-  <script src="../../clio-auth.js?v=20261223a"></script>
-  <script src="reponses.js?v=20261224c"></script>
+  <script>
+    setTimeout(function () { location.replace('../../index.html#/correction'); }, 300);
+  </script>
 </body>
 </html>

@@ -122,6 +122,12 @@ window.KleoCorrection = (() => {
   async function deleteCopy(pid, code, id) {
     const project = projectById(pid);
     if (!project || !project.copies) throw new Error('projet');
+    if (project.copies.kind === 'asterix') {
+      const sess = st.sessions[pid]?.[code];
+      if (sess) { if (sess.copies) delete sess.copies[id]; if (sess.grades) delete sess.grades[id]; }
+      saveLocalBackup();
+      return;
+    }
     await delJson(project.copies.root + '/sessions/' + code + '/copies/' + id);
     try { await delJson(project.copies.root + '/sessions/' + code + '/grades/' + id); } catch (e) {}
     const sess = st.sessions[pid]?.[code];
@@ -173,12 +179,43 @@ window.KleoCorrection = (() => {
   async function registerSession(project, code) {
     rememberSession(project.id, code);
     if (!project.copies) return;
+    if (project.copies.kind === 'asterix') {
+      try { if (window.KleoParcCorrection && KleoParcCorrection.setActiveSession) KleoParcCorrection.setActiveSession(code); } catch (e) {}
+      return;
+    }
     try {
       await putJson(project.copies.root + '/index/' + code, { createdAt: Date.now(), app: 'clio', project: project.id });
     } catch (e) { /* l'historique local suffit sur cet appareil */ }
   }
 
+  function loadAsterixSessions(project) {
+    const out = {};
+    let list = [];
+    try { list = window.KleoParcCorrection ? KleoParcCorrection.copies() : []; } catch (e) { list = []; }
+    list.forEach((c) => {
+      const code = /^[A-Za-z0-9-]{4,16}$/.test(c.session || '') ? c.session : 'DIRECT';
+      const copyId = c.id + '-' + c.activity;
+      const at = Number(c.at) || Date.now();
+      const cur = out[code] || (out[code] = { meta: { createdAt: at, app: 'clio', project: project.id }, copies: {}, grades: {} });
+      if (!cur.meta.createdAt || at < cur.meta.createdAt) cur.meta.createdAt = at;
+      cur.copies[copyId] = { v: 1, id: copyId, at, session: code, name: c.name, activity: c.activity, data: c.data };
+    });
+    const current = (function () { try { return JSON.parse(localStorage.getItem('clio_enquete_sessions') || '{}')[project.id] || ''; } catch (e) { return ''; } })();
+    const codes = new Set([current].concat(sessionHistory()[project.id] || []));
+    codes.forEach((code) => { if (/^[A-Za-z0-9-]{4,16}$/.test(code) && !out[code]) out[code] = { meta: { createdAt: Date.now(), app: 'clio', project: project.id }, copies: {}, grades: {} }; });
+    Object.entries(out).forEach(([code, sess]) => {
+      Object.keys(sess.copies).forEach((id) => {
+        try {
+          const g = window.KleoParcCorrection ? KleoParcCorrection.grade(code, id) : null;
+          if (g) sess.grades[id] = g;
+        } catch (e) {}
+      });
+    });
+    return out;
+  }
+
   async function loadProjectSessions(project) {
+    if (project.copies && project.copies.kind === 'asterix') return loadAsterixSessions(project);
     const root = project.copies.root;
     let index = {};
     try { index = (await getJson(root + '/index')) || {}; } catch (e) { index = {}; }
@@ -296,9 +333,456 @@ window.KleoCorrection = (() => {
   }
 
   /* ---------------- Contenu des activités ---------------- */
+  /* ---------------- Contenu Parc Astérix (copies A, B et Débat) ---------------- */
+  const ASTERIX_ACT = {
+    a: 'Activité A — Projet 2030',
+    b: 'Activité B — Enquête sur le territoire',
+    debat: 'Débat — Agrandir le parc ?'
+  };
+  const ASTERIX_SECTION_LABELS = {
+    qcm: 'Questions', constraints: 'Contraintes', actors: 'Acteurs', critiques: 'Critiques',
+    bilan: 'Bilan', avis: 'Avis', tache: 'Tâche complexe',
+    carte: 'Carte', calc: 'Calculs', rank: 'Classement', match: 'Associations', conclusion: 'Conclusion',
+    mapqcm: 'Questions carte', role: 'Rôle', fiche: 'Fiche de préparation', vote: 'Vote',
+    argument: 'Argument', chiffre: 'Chiffre et question'
+  };
+  const ASTERIX_RANK_REF = [
+    { id: 'investissements', label: 'Les investissements (250 M€ d’ici 2030)' },
+    { id: 'nouveautes', label: 'Les nouveautés et nouvelles zones (Grèce 2027, L’Odyssée 2027, Londinium 2028)' },
+    { id: 'proximite', label: 'La proximité de Paris et l’accès par l’A1' },
+    { id: 'hotels', label: 'Les hôtels (3 hôtels, 450 chambres, 750 avec L’Odyssée)' },
+    { id: 'saisons', label: 'Les saisons événementielles (Halloween, Noël gaulois)' }
+  ];
+  const ASTERIX_QCM_A = [
+    'Quel est l’objectif d’augmentation de la capacité du parc d’ici 2030 ?',
+    'Combien de jours le parc a-t-il ouverts en 2026 ?',
+    'Pourquoi le projet prévoit-il deux tiers de la capacité supplémentaire en intérieur ?',
+    'Qui finance les 250 M€ d’investissement d’ici 2030 ?',
+    'Pourquoi les agriculteurs voisins s’inquiètent-ils des projets du parc ?',
+    'Quelles nouveautés sont prévues en 2027 ?',
+    'Quel grand projet est annoncé pour 2028 ?'
+  ];
+
+  function makeAsterixKit() {
+    const S = (v, max) => (v == null ? '' : String(v).slice(0, max));
+    const norm = (v) => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const findSec = (sections, re) => (sections || []).find((sec) => re.test(norm(sec.title))) || null;
+    const val = (item) => {
+      const v = item && item.value != null ? String(item.value) : '';
+      return v === '-' ? '' : v;
+    };
+    const closed = (key, label, answer, correct, max, expectedText) => ({
+      key, label: S(label, 400), answer: S(answer, 400), correct: correct === true, written: false,
+      max: Number(max) || 0, expectedText: expectedText || ''
+    });
+    const written = (key, label, answer, expected, expectedText, max) => ({
+      key, label: S(label, 400), answer: S(answer, 12000), correct: null, written: true,
+      max: Number(max) || 0, expected, expectedText: expectedText || ''
+    });
+    const EXPECT = {
+      bilanAtouts: 'essor visiteurs millions 2016 2025 2026 investissements 250 M€ nouveautés attractions hôtels Paris A1 Franciliens Grèce Odyssée Londinium',
+      bilanLimites: 'terres agricoles artificialisation circulation nuisances bruit météo canicules saisonnalité 170 hectares 5000 m² emplois saisonniers',
+      bilanActeurs: 'Compagnie des Alpes direction salariés permanents saisonniers commune Plailly habitants visiteurs Franciliens étrangers agriculteurs militants environnementaux',
+      avis: 'visiteurs millions 2,93 2,95 2016 2025 2026 investissements 250 M€ 2030 Grèce Odyssée Londinium 420 2500 3400 emplois terres circulation météo favorable défavorable conditions',
+      tache: 'Parc Astérix Plailly Oise Paris A1 Franciliens 170 hectares 1989 Compagnie des Alpes 3400 420 2500 visiteurs 2,93 2,95 250 M€ Grèce Odyssée Londinium touristique dynamique',
+      conclusion: 'Plailly Oise Paris A1 10 millions Franciliens 170 hectares 2,93 2,95 visiteurs 15 étrangers 250 M€ 2030 Égypte Grèce Odyssée Londinium 3400 420 2500 emplois Disneyland concurrence terres circulation',
+      debatArgument: 'parc agrandir visiteurs emplois terres circulation météo investissements hôtels Grèce Odyssée Londinium salariés saisonniers habitants Plailly environnement agriculteurs favorable défavorable conditions',
+      debatChiffre: 'chiffre 2,93 2,95 250 2030 420 2500 3400 217 270 450 750 300 2027 2028 question'
+    };
+    const EXPECT_TXT = {
+      bilanAtouts: 'Atouts : localisation (Paris, A1, 10 M de Franciliens), offre renouvelée (attractions, zone Égypte 2026, Grèce et L’Odyssée 2027, Londinium 2028), 2,95 M de visiteurs en 2025 et 2,93 M sur l’exercice 2025-2026, 250 M€ d’investissements.',
+      bilanLimites: 'Limites : terres agricoles et artificialisation (170 ha déjà occupés, 5 000 m² pour l’extension grecque), circulation et nuisances, dépendance à la météo (canicules 2026), saisonnalité (217 jours en 2026), emplois saisonniers.',
+      bilanActeurs: 'Acteurs : Compagnie des Alpes (propriétaire, 250 M€), direction, 3 400 employés dont 420 permanents et 2 500 saisonniers, commune de Plailly, visiteurs franciliens et étrangers (15 %), agriculteurs voisins, militants environnementaux.',
+      avis: 'Avis argumenté : au moins 3 chiffres exacts, explication de l’essor, contraintes, acteurs, position argumentée et mention de ce que le dossier ne dit pas.',
+      tache: 'Tâche complexe : situer le parc (Plailly, Oise, Paris, A1, Franciliens), décrire le complexe et ses acteurs (1989, 170 ha, Compagnie des Alpes, 3 400 employés), montrer son dynamisme (visiteurs, 250 M€, projets 2026-2028).',
+      conclusion: 'Conclusion : localisation à Plailly (Oise), près de Paris et de l’A1 ; 2,95 M de visiteurs en 2025 et 2,93 M en 2025-2026 ; 15 % d’étrangers ; 250 M€ d’investissements ; 3 400 employés ; projets 2026-2028 ; limites (terres, circulation).',
+      debatArgument: 'Argument : défendre le rôle avec un argument clair (emplois et retombées, risques environnementaux, conditions de développement) et une position sur le projet 2030.',
+      debatChiffre: 'Chiffre et question : citer un chiffre exact du dossier (2,93 M de visiteurs, 250 M€, 420 permanents, 2 500 saisonniers, 3 400 employés, 217 jours, 270 jours, 300 chambres…) et poser une question précise aux autres rôles.'
+    };
+    function causeIdFromText(text) {
+      const s = norm(text);
+      if (s.includes('investissement')) return 'investissements';
+      if (s.includes('nouveaut')) return 'nouveautes';
+      if (s.includes('proximit')) return 'proximite';
+      if (s.includes('hotel')) return 'hotels';
+      if (s.includes('saison')) return 'saisons';
+      return '';
+    }
+    function tacheItems(prefix, sec, maxFormat, maxNotes) {
+      const fmt = sec && sec.items && sec.items[0];
+      const notes = sec && sec.items && sec.items[1];
+      const fmtVal = val(fmt);
+      return [
+        closed(prefix + ':tac:format', 'Format de présentation choisi', fmtVal || 'Non choisi', !!fmtVal && !/non choisi/i.test(fmtVal), maxFormat, 'Rapport écrit, exposé oral ou courte vidéo.'),
+        written(prefix + ':tac:notes', 'Notes / plan / script de la tâche complexe', val(notes), EXPECT.tache, EXPECT_TXT.tache, maxNotes)
+      ];
+    }
+    function buildA(sub) {
+      const secs = sub ? sub.sections : [];
+      const qcmSec = findSec(secs, /questions de comprehension/);
+      const consSec = findSec(secs, /contraintes/);
+      const actSec = findSec(secs, /positions des acteurs/);
+      const criSec = findSec(secs, /critiques/);
+      const bilSec = findSec(secs, /bilan/);
+      const aviSec = findSec(secs, /avis argumente/);
+      const tacSec = findSec(secs, /tache complexe/);
+      const out = [];
+      const qcmItems = (qcmSec && qcmSec.items) || [];
+      const A_QCM_EXPECT = ['+20 %', '217 jours', 'Pour moins dépendre de la météo', 'La Compagnie des Alpes', 'Parce que les extensions peuvent consommer des terres agricoles et ajouter des nuisances', 'L’ouverture de l’hôtel L’Odyssée (300 chambres) et l’agrandissement de la zone grecque', 'Londinium, une zone inspirée de Londres antique'];
+      ASTERIX_QCM_A.forEach((q, i) => {
+        const it = qcmItems[i];
+        out.push(closed('a:qcm:' + (i + 1), it && it.label ? it.label : q, it ? it.value : '', !!(it && it.ok === true), 2, A_QCM_EXPECT[i] || 'Réponse attendue.'));
+      });
+      [consSec, actSec, criSec].forEach((sec, si) => {
+        const defs = [
+          ['a:cons:', 0.5, 'contraintes'], ['a:act:', 1, 'acteurs'], ['a:cri:', 1, 'critiques']
+        ][si];
+        const items = (sec && sec.items) || [];
+        const count = [6, 6, 5][si];
+        const EXPECTED = [
+          ['À cocher', 'À cocher', 'À cocher', 'À cocher', 'À écarter (fausse contrainte)', 'À écarter (fausse contrainte)'],
+          ['Favorable', 'Opposé ou critique', 'Opposé ou critique', 'Favorable sous conditions', 'Favorable sous conditions', 'Favorable sous conditions'],
+          ['Oui : capacité en intérieur (2/3)', 'Oui : objectif 270 jours', 'Non : rien de chiffré dans le dossier', 'Non : rien de chiffré dans le dossier', 'Non : rien de chiffré dans le dossier']
+        ][si];
+        for (let i = 0; i < count; i++) {
+          const it = items[i];
+          out.push(closed(defs[0] + (i + 1), it && it.label ? it.label : defs[2] + ' ' + (i + 1), it ? it.value : '', !!(it && it.ok === true), defs[1], EXPECTED[i]));
+        }
+      });
+      const bil = (bilSec && bilSec.items) || [];
+      const bilDefs = [
+        ['a:bilan:atouts', 'Atouts de l’essor', EXPECT.bilanAtouts, EXPECT_TXT.bilanAtouts],
+        ['a:bilan:limites', 'Contraintes et limites', EXPECT.bilanLimites, EXPECT_TXT.bilanLimites],
+        ['a:bilan:acteurs', 'Acteurs et tensions', EXPECT.bilanActeurs, EXPECT_TXT.bilanActeurs]
+      ];
+      bilDefs.forEach((d, i) => { out.push(written(d[0], bil[i] && bil[i].label ? bil[i].label : d[1], val(bil[i]), d[2], d[3], 1)); });
+      out.push(written('a:avis', 'Avis argumenté', aviSec && aviSec.text ? aviSec.text : '', EXPECT.avis, EXPECT_TXT.avis, 6));
+      tacheItems('a', tacSec, 1, 2).forEach((it) => out.push(it));
+      return out;
+    }
+    function buildB(sub) {
+      const secs = sub ? sub.sections : [];
+      const carteSec = findSec(secs, /carte reelle/);
+      const mqcmSec = findSec(secs, /questions sur la localisation/);
+      const calcSec = findSec(secs, /calculs/);
+      const rankSec = findSec(secs, /classement/);
+      const matchSec = findSec(secs, /acteurs et roles/);
+      const conSec = findSec(secs, /conclusion/);
+      const tacSec = findSec(secs, /tache complexe/);
+      const out = [];
+      const carteItems = (carteSec && carteSec.items) || [];
+      for (let i = 0; i < 5; i++) {
+        const it = carteItems[i];
+        out.push(closed('b:carte:' + (i + 1), it && it.label ? it.label : 'Repère ' + (i + 1), it ? it.value : '', !!(it && it.ok === true), 2, 'Repère bien placé sur la carte (tolérance autour du point réel).'));
+      }
+      const qcmItems = (mqcmSec && mqcmSec.items) || [];
+      const B_QCM_EXPECT = ['À la limite sud de l’Oise, près des 10 millions de Franciliens et relié à l’A1', 'L’A1 rapproche le parc d’un immense bassin de clientèle : les Franciliens, mais aussi les visiteurs venus de plus loin.', 'Concurrent : même clientèle et même région ; atout : les deux forment un pôle touristique qui attire des visiteurs de loin.'];
+      for (let i = 0; i < 3; i++) {
+        const it = qcmItems[i];
+        out.push(closed('b:qcm:' + (i + 1), it && it.label ? it.label : 'Question ' + (i + 1), it ? it.value : '', !!(it && it.ok === true), 1, B_QCM_EXPECT[i] || 'Réponse attendue.'));
+      }
+      const calcItems = (calcSec && calcSec.items) || [];
+      for (let i = 0; i < 3; i++) {
+        const it = calcItems[i];
+        out.push(closed('b:calc:' + (i + 1), it && it.label ? it.label : 'Calcul ' + (i + 1), it ? it.value : '', !!(it && it.ok === true), 1, ['1,23 million (≈ +72 %)', '220 permanents (≈ +110 %)', '53 jours (≈ +24 %)'][i]));
+      }
+      const rankItems = (rankSec && rankSec.items) || [];
+      const byPos = {};
+      rankItems.forEach((it) => { const m = /^\s*(\d)\.\s*(.+)$/.exec(String(it.label || '')); if (m && +m[1] >= 1 && +m[1] <= 5) byPos[+m[1]] = m[2]; });
+      for (let pos = 1; pos <= 5; pos++) {
+        const ref = ASTERIX_RANK_REF[pos - 1];
+        const txt = byPos[pos] || '';
+        out.push(closed('b:rank:' + pos, 'Place ' + pos + ' du classement', txt || 'Non placé', causeIdFromText(txt) === ref.id && !!txt, 1, 'Attendu : ' + ref.label));
+      }
+      const justif = rankItems.find((it) => /justification/i.test(String(it.label || '')));
+      const justifVal = justif ? String(justif.value || '').trim() : '';
+      const justifOk = /^(parce qu|car |c'est |ce sont )/i.test(justifVal) && norm(justifVal).length > 8;
+      out.push(closed('b:rank:justif', 'Justification du 1er choix', justifVal || 'Non choisie', justifOk, 1, 'Justification cohérente avec la cause placée en 1re position.'));
+      const matchItems = (matchSec && matchSec.items) || [];
+      const MATCH_EXPECT = ['Propriétaire du parc ; finance 250 M€ d’investissements d’ici 2030.', '420 salariés qui travaillent toute l’année pour faire fonctionner le parc.', '2 500 personnes embauchées aux pics (été, Halloween, Noël) ; des emplois plus précaires.', 'Commune qui accueille le parc ; gère circulation, bruit et retombées locales.', 'Clientèle de proximité (10 millions de Franciliens) et 15 % de visiteurs étrangers.', 'Subissent la pression sur les terres agricoles, les nuisances et la hausse du prix des terres.'];
+      for (let i = 0; i < 6; i++) {
+        const it = matchItems[i];
+        out.push(closed('b:match:' + (i + 1), it && it.label ? it.label : 'Acteur ' + (i + 1), it ? it.value : '', !!(it && it.ok === true), 1, MATCH_EXPECT[i] || 'Association acteur-rôle attendue.'));
+      }
+      out.push(written('b:conclusion', 'Conclusion', conSec && conSec.text ? conSec.text : '', EXPECT.conclusion, EXPECT_TXT.conclusion, 9));
+      tacheItems('b', tacSec, 1, 2).forEach((it) => out.push(it));
+      return out;
+    }
+    function buildDebat(sub) {
+      const secs = sub ? sub.sections : [];
+      const roleSec = findSec(secs, /^role/);
+      const ficSec = findSec(secs, /fiche de preparation/);
+      const voteSec = findSec(secs, /^vote/);
+      const out = [];
+      const role = roleSec && roleSec.items && roleSec.items[0];
+      const roleVal = val(role);
+      out.push(closed('debat:role', 'Rôle attribué', roleVal || 'Non choisi', !!roleVal && !/non choisi/i.test(roleVal), 6, 'Rôle choisi parmi les six fiches.'));
+      const fic = (ficSec && ficSec.items) || [];
+      out.push(written('debat:arg', fic[0] && fic[0].label ? fic[0].label : 'Argument principal', val(fic[0]), EXPECT.debatArgument, EXPECT_TXT.debatArgument, 14));
+      out.push(written('debat:chiffre', fic[1] && fic[1].label ? fic[1].label : 'Chiffre à citer et question à poser', val(fic[1]), EXPECT.debatChiffre, EXPECT_TXT.debatChiffre, 14));
+      const vote = voteSec && voteSec.items && voteSec.items[0];
+      const voteVal = val(vote);
+      out.push(closed('debat:vote', 'Vote de l’élève', voteVal || 'Pas encore voté', !!voteVal && !/pas encore vot/i.test(voteVal), 6, 'Vote enregistré (pour, contre ou abstention).'));
+      return out;
+    }
+    function build(sub) {
+      const act = sub && sub.activity ? sub.activity : 'a';
+      const list = act === 'b' ? buildB(sub) : act === 'debat' ? buildDebat(sub) : buildA(sub);
+      return list;
+    }
+    const ORDER = ['qcm', 'constraints', 'actors', 'critiques', 'bilan', 'avis', 'tache', 'carte', 'mapqcm', 'calc', 'rank', 'match', 'conclusion', 'role', 'fiche', 'vote'];
+    const sectionOf = (key) => {
+      const p = key.split(':');
+      if (p[0] === 'debat') return p[1] === 'arg' || p[1] === 'chiffre' ? 'fiche' : p[1];
+      if (p[0] === 'b' && p[1] === 'qcm') return 'mapqcm';
+      if (p[1] === 'tac') return 'tache';
+      return p[1] === 'cons' ? 'constraints' : p[1] === 'act' ? 'actors' : p[1] === 'cri' ? 'critiques' : p[1];
+    };
+    const bareme = { max: {} };
+    function itemWithMax(it) {
+      const m = bareme.max[it.key];
+      if (m !== undefined && m !== null && Number.isFinite(Number(m))) it.max = Math.max(0, Math.min(100, Number(m)));
+      return it;
+    }
+    function blankSub(activity) { return { activity, sections: [] }; }
+    const defaults = { max: {} };
+    ['a', 'b', 'debat'].forEach((act) => { build(blankSub(act)).forEach((it) => { defaults.max[it.key] = it.max; }); });
+    function items(sub) {
+      return build(sub).map((it) => { const x = itemWithMax(it); x.section = sectionOf(x.key); return x; });
+    }
+    function expand(p) {
+      if (!p || typeof p !== 'object' || Array.isArray(p)) throw new Error('format');
+      const activity = ['a', 'b', 'debat'].includes(p.activity) ? p.activity : (p.data && ['a', 'b', 'debat'].includes(p.data.activity) ? p.data.activity : '');
+      if (!activity) throw new Error('format');
+      const data = p.data && typeof p.data === 'object' ? p.data : {};
+      const sections = (Array.isArray(data.sections) ? data.sections : []).slice(0, 30).map((sec) => ({
+        title: S(sec && sec.title, 200),
+        text: S(sec && sec.text, 20000),
+        items: (Array.isArray(sec && sec.items) ? sec.items : []).slice(0, 80).map((it) => ({
+          label: S(it && it.label, 600),
+          value: S(it && it.value, 20000),
+          ok: it && typeof it.ok === 'boolean' ? it.ok : undefined
+        }))
+      }));
+      const id = S(p.id || ('copie-' + Date.now()), 80).replace(/[^A-Za-z0-9_-]/g, '-');
+      const atNum = Number(p.at) || Date.parse(p.at) || Date.now();
+      const name = S(p.name || 'Élève', 60);
+      const sub = {
+        version: 1, id, submittedAt: new Date(atNum).toISOString(),
+        group: { className: ASTERIX_ACT[activity], members: [{ firstName: name, lastName: '' }] },
+        activity, name, sections, summary: S(data.summary, 600), conclusion: ''
+      };
+      const lastText = sections.map((s) => s.text).filter((t) => t && t !== '-').pop();
+      const conSec = findSec(sections, /conclusion/) || findSec(sections, /avis argumente/);
+      sub.conclusion = lastText || (conSec && conSec.text !== '-' ? conSec.text : '');
+      return sub;
+    }
+    function compact(sub) {
+      return {
+        v: 1, id: sub.id, at: sub.submittedAt || new Date().toISOString(), name: sub.name, activity: sub.activity,
+        data: { summary: sub.summary, sections: sub.sections }
+      };
+    }
+    function blankFor(act) { return build(blankSub(act)); }
+    function csvHeader() {
+      const out = [];
+      ['a', 'b', 'debat'].forEach((act) => { blankFor(act).forEach((it) => out.push((ASTERIX_ACT[act].split(' — ')[0].replace('Activité ', '') + ' ' + it.label).slice(0, 80))); });
+      return out;
+    }
+    function csvKeys() {
+      const out = [];
+      ['a', 'b', 'debat'].forEach((act) => { blankFor(act).forEach((it) => out.push(it.key)); });
+      return out;
+    }
+    function currentBareme() {
+      const max = {};
+      Object.keys(defaults.max).forEach((k) => { max[k] = defaults.max[k]; });
+      Object.keys(bareme.max).forEach((k) => { if (Number.isFinite(Number(bareme.max[k]))) max[k] = Number(bareme.max[k]); });
+      return { max };
+    }
+    function applyBareme(b) {
+      bareme.max = {};
+      if (b && b.max && typeof b.max === 'object') {
+        Object.keys(b.max).forEach((k) => { const n = Number(b.max[k]); if (Number.isFinite(n)) bareme.max[k] = Math.max(0, Math.min(100, n)); });
+      }
+    }
+    function baremeGroups() {
+      return ['a', 'b', 'debat'].map((act) => ({
+        act, title: ASTERIX_ACT[act],
+        items: blankFor(act).map((it) => ({ key: it.key, label: it.label, section: sectionOf(it.key) }))
+      }));
+    }
+    function baremeTotals(b) {
+      const out = {};
+      ['a', 'b', 'debat'].forEach((act) => {
+        let sum = 0;
+        blankFor(act).forEach((it) => { const v = b && b.max ? Number(b.max[it.key]) : NaN; sum += Number.isFinite(v) ? v : defaults.max[it.key]; });
+        out[act] = sum;
+      });
+      return out;
+    }
+    function copyText(sub) {
+      return (sub.sections || []).map((sec) => (sec.text || '') + ' ' + (sec.items || []).map((it) => it.value || '').join(' ')).join(' ');
+    }
+    return {
+      kind: 'asterix', baremeLayout: 'asterix', autoSections: ORDER, sectionOrder: ORDER, sectionLabels: ASTERIX_SECTION_LABELS,
+      sectionOrderBy: {
+        a: ['qcm', 'constraints', 'actors', 'critiques', 'bilan', 'avis', 'tache'],
+        b: ['carte', 'mapqcm', 'calc', 'rank', 'match', 'conclusion', 'tache'],
+        debat: ['role', 'fiche', 'vote']
+      },
+      expand, compact, items, totalMax: () => 40, currentBareme, applyBareme, defaults, baremeGroups, baremeTotals, copyText, sectionOf,
+      csvHeader, csvKeys, render: (ctx) => renderAsterix(ctx, makeAsterixKit.api)
+    };
+  }
+  makeAsterixKit.api = { sectionOf: (key) => { const p = String(key).split(':'); if (p[0] === 'debat') return p[1] === 'arg' || p[1] === 'chiffre' ? 'fiche' : p[1]; if (p[0] === 'b' && p[1] === 'qcm') return 'mapqcm'; if (p[1] === 'tac') return 'tache'; return p[1] === 'cons' ? 'constraints' : p[1] === 'act' ? 'actors' : p[1] === 'cri' ? 'critiques' : p[1]; } };
+
+  function renderAsterix(ctx, api) {
+    const { sub, grades, kit, copy } = ctx;
+    const pending = ctx.pending || [];
+    const max = kit.totalMax();
+    const allItems = kit.items(sub);
+    const order = (kit.sectionOrderBy && kit.sectionOrderBy[sub.activity]) || kit.sectionOrder || [];
+    const sectionOf = (key) => api.sectionOf(key);
+    const labels = kit.sectionLabels || {};
+    const sections = order.map((id) => ({ id, items: allItems.filter((i) => sectionOf(i.key) === id) })).filter((s) => s.items.length);
+    const secMax = (id) => allItems.filter((i) => sectionOf(i.key) === id).reduce((s, i) => s + i.max, 0);
+    const secTitle = (id, items) => {
+      if (id === 'qcm' && sub.activity === 'b') return 'Questions sur la localisation';
+      if (id === 'mapqcm') return 'Questions sur la localisation';
+      if (id === 'qcm') return 'Questions de compréhension';
+      if (id === 'constraints') return 'Contraintes environnementales et territoriales';
+      if (id === 'actors') return 'Positions des acteurs';
+      if (id === 'critiques') return 'Critiques et réponses du projet';
+      if (id === 'bilan') return 'Bilan d’enquête';
+      if (id === 'avis') return 'Avis argumenté';
+      if (id === 'carte') return 'Carte réelle';
+      if (id === 'calc') return 'Calculs';
+      if (id === 'rank') return 'Classement des causes';
+      if (id === 'match') return 'Acteurs et rôles';
+      if (id === 'conclusion') return 'Conclusion';
+      if (id === 'role') return 'Rôle';
+      if (id === 'fiche') return 'Fiche de préparation';
+      if (id === 'vote') return 'Vote';
+      if (id === 'tache') return 'Tâche complexe — Présenter le Parc Astérix';
+      return labels[id] || id;
+    };
+    const secHead = (title, id, label) => {
+      const auto = pending.includes(id);
+      const action = auto
+        ? `<button type="button" class="btn btn-primary btn-sm corr-sec-ok" data-section-ok="${esc(id)}" title="Valider la correction automatique">OK</button>`
+        : `<button type="button" class="btn btn-ghost btn-sm corr-sec-max" data-section-max="${esc(id)}">${esc(label)}</button>`;
+      return `<header class="corr-sec-head${auto ? ' is-auto' : ''}">
+        <div><h3>${esc(title)}</h3>${auto ? '<p class="corr-auto-note">Corrigé automatiquement. Vérifie, ajuste si besoin, puis appuie sur OK.</p>' : ''}</div>
+        <div class="corr-sec-right"><span class="corr-sec-total" data-sec-total="${esc(id)}">0</span><span class="meta"> / ${pts(secMax(id))}</span>${action}</div>
+      </header>`;
+    };
+    const sectionsHtml = sections.map(({ id, items }) => {
+      const closedItems = items.filter((i) => !i.written);
+      const writtenItems = items.filter((i) => i.written);
+      const good = closedItems.filter((i) => i.correct).length;
+      const table = closedItems.length ? `<div class="corr-table-wrap"><table class="corr-table">
+        <thead><tr><th>Question</th><th>Réponse de l’élève</th><th>Attendu</th><th></th><th>Points</th></tr></thead>
+        <tbody>${closedItems.map((it) => {
+          const blank = !String(it.answer || '').trim() || /^sans reponse|non place|non choisi|non choisie|non associe|pas encore vote/i.test(normNoAccents(it.answer));
+          const ok = it.correct === true;
+          return `<tr class="${blank ? 'is-blank' : ok ? 'is-ok' : 'is-bad'}">
+            <td class="corr-mech-label">${esc(it.label)}</td>
+            <td><span class="corr-pill">${esc(it.answer || 'Non répondu')}</span></td>
+            <td><span class="corr-pill is-key">${esc(it.expectedText || (ok ? 'Réponse juste' : 'Réponse attendue'))}</span></td>
+            <td class="corr-mark">${blank ? '–' : ok ? '✓' : '✗'}</td>
+            <td>${gradeCtl(it.key, it.max, grades)}</td>
+          </tr>`;
+        }).join('')}</tbody></table></div>` : '';
+      const writtenHtml = writtenItems.map((it, idx) => {
+        const a = String(it.answer || '').trim();
+        return `<article class="corr-q">
+          <header class="corr-q-head"><span class="corr-q-num">${esc((labels[id] || id) + ' ' + (idx + 1))}</span><p>${esc(it.label)}</p>${gradeCtl(it.key, it.max, grades)}</header>
+          <div class="corr-q-body">
+            <div class="corr-answer${a ? '' : ' is-blank'}"><span>Réponse de l’élève</span><p>${a ? nl2br(a) : 'Non répondu.'}</p></div>
+            <div class="corr-key"><span>Attendu</span><p>${esc(it.expectedText || '')}</p><small class="corr-why">${esc(proposalOf(it).why)}</small></div>
+          </div>
+        </article>`;
+      }).join('');
+      const extra = closedItems.length ? `<p class="meta">${good} / ${closedItems.length} réponses justes</p>` : '';
+      const maxLabel = id === 'tache' ? 'Tout au max' : (closedItems.length && !writtenItems.length ? 'Max aux réponses justes' : 'Tout au max');
+      return `<section class="panel corr-sec">
+        ${secHead(secTitle(id, items), id, maxLabel)}
+        ${extra}
+        ${table}
+        ${writtenHtml}
+      </section>`;
+    }).join('');
+    return `<article class="corr-doc">
+      <header class="panel corr-head">
+        <div>
+          <p class="eyebrow">Copie · ${esc(ASTERIX_ACT[sub.activity] || 'Parc Astérix')} · session ${esc(ctx.code)}</p>
+          <h2>${esc(copy.names)}</h2>
+          <p class="meta">${esc(sub.group.className || 'Parc Astérix')} · envoyée le ${esc(fmtDate(copy.at, true))}</p>
+        </div>
+        <div class="corr-total"><div class="corr-total-score"><strong data-total>0</strong><span>/ ${pts(max)} pts</span></div><div class="corr-note20">Note : <strong data-note20>0</strong> / 20</div><p class="corr-total-names">${esc(copy.names)}</p><small class="corr-save" data-save-state></small></div>
+      </header>
+      ${sectionsHtml}
+      <footer class="panel corr-foot">
+        <div class="corr-foot-total"><strong>Total <span data-total>0</span> / ${pts(max)} pts · Note <span data-note20>0</span> / 20</strong><span class="corr-total-names">${esc(copy.names)}</span></div>
+        <span class="corr-save" data-save-state></span>
+        <button type="button" class="btn btn-primary btn-sm" data-corr-next>Copie suivante<svg class="ico"><use href="#i-arrow-right"/></svg></button>
+      </footer>
+    </article>`;
+  }
+  function normNoAccents(v) { return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+
+  function renderAsterixBareme(project, kit, b) {
+    const mount = $('#corr-view');
+    if (!mount) return;
+    const groups = kit.baremeGroups();
+    const secTitles = { qcm: 'Questions', constraints: 'Contraintes', actors: 'Acteurs', critiques: 'Critiques', bilan: 'Bilan', avis: 'Avis', tache: 'Tâche complexe', carte: 'Carte', mapqcm: 'Questions carte', calc: 'Calculs', rank: 'Classement', match: 'Associations', conclusion: 'Conclusion', role: 'Rôle', fiche: 'Fiche de préparation', argument: 'Argument', chiffre: 'Chiffre et question', vote: 'Vote' };
+    const input = (key, v) => `<input type="number" class="cg-input bar-input" data-bar="${esc(key)}" min="0" step="0.25" inputmode="decimal" value="${esc(v)}" aria-label="Points">`;
+    const body = groups.map((g) => {
+      const lastSec = { id: '' };
+      const rows = g.items.map((it) => {
+        const id = kit.sectionOf ? kit.sectionOf(it.key) : it.section;
+        const head = id !== lastSec.id ? `<h4 style="margin:10px 0 4px;font-family:var(--font-display);font-weight:500">${esc(secTitles[id] || id)}</h4>` : '';
+        lastSec.id = id;
+        const v = b && b.max && b.max[it.key] !== undefined ? b.max[it.key] : (kit.defaults.max[it.key] || 0);
+        return `${head}<li class="bar-row"><p>${esc(it.label)}</p>${input(it.key, v)}<span class="cg-of">pt</span></li>`;
+      }).join('');
+      return `<section class="panel corr-sec">
+        <header class="corr-sec-head"><div><h3>${esc(g.title)}</h3></div>
+          <div class="corr-sec-right"><span class="corr-sec-total" data-bar-total="${esc(g.act)}">0</span><span class="meta"> pts</span></div></header>
+        <ul class="bar-list">${rows}</ul>
+      </section>`;
+    }).join('');
+    mount.innerHTML = `<article class="corr-doc bar-doc">
+      <header class="panel corr-head">
+        <div><p class="eyebrow">Barème</p><h2>${esc(project.title)}</h2>
+          <p class="meta">Chaque activité (A, B et Débat) est notée sur 40 points : la note sur 20 est calculée automatiquement (total ÷ 2). Les propositions de correction automatique sont faites pour chaque question ; le professeur vérifie, ajuste puis valide avec OK.</p></div>
+        <div class="corr-total"><small class="corr-save" data-bar-state></small></div>
+      </header>
+      ${body}
+      <footer class="panel corr-foot">
+        <strong>Barème par activité</strong>
+        <span class="corr-save" data-bar-state></span>
+        <button type="button" class="btn btn-ghost btn-sm" data-bar-reset>Barème d’origine</button>
+        <button type="button" class="btn btn-primary btn-sm" data-bar-save>Enregistrer le barème</button>
+      </footer>
+    </article>`;
+    updateBaremeTotals();
+  }
+
+
 async function loadKit(project) {
   if (st.kits[project.id]) return st.kits[project.id];
   const cfg = project.copies;
+  if (cfg.kind === 'asterix') {
+    const ak = makeAsterixKit();
+    try {
+      const raw = localStorage.getItem('clio.parc.bareme.v1');
+      if (raw) { const saved = JSON.parse(raw); if (saved && saved.max) ak.applyBareme(saved); }
+    } catch (e) {}
+    st.kits[project.id] = ak;
+    return ak;
+  }
   if (cfg.kind !== 'regimes') throw new Error('kind');
   const v = '?v=' + Math.floor(Date.now() / 3600000);
   const [content, map] = await Promise.all([
@@ -635,12 +1119,15 @@ function fetchTextOverrides(topic) {
     const kit = st.kits[pid];
     const sub = copySub(pid, code, id);
     if (!kit || !sub) return [];
-    return kit.items(sub).filter((i) => AUTO_SECTIONS.includes(i.section) && (!section || i.section === section)
+    const secs = kit.autoSections || AUTO_SECTIONS;
+    return kit.items(sub).filter((i) => secs.includes(i.section) && (!section || i.section === section)
       && (autoSettings().on || !i.written));
   }
   function pendingSections(pid, code, id) {
     const saved = gradesFor(pid, code, id);
-    return AUTO_SECTIONS.filter((sec) => {
+    const kit0 = st.kits[pid];
+    const autoSecs = (kit0 && kit0.autoSections) || AUTO_SECTIONS;
+    return autoSecs.filter((sec) => {
       const list = autoItems(pid, code, id, sec);
       return list.length && !list.some((i) => saved[i.key] !== undefined);
     });
@@ -691,9 +1178,17 @@ function fetchTextOverrides(topic) {
     const grades = st.localGrades[k] || {};
     const record = { g: grades, t: Math.round(totalOf(grades) * 100) / 100, at: Date.now() };
     try {
-      await putJson(project.copies.root + '/sessions/' + code + '/grades/' + id, record);
-      const sess = st.sessions[pid]?.[code];
-      if (sess) { sess.grades = sess.grades || {}; sess.grades[id] = record; }
+      if (project.copies.kind === 'asterix' && window.KleoParcCorrection) {
+        const saved = await KleoParcCorrection.saveGrades(code, id, record);
+        const sess = st.sessions[pid]?.[code];
+        if (sess) { sess.grades = sess.grades || {}; sess.grades[id] = saved || record; }
+        saveLocalBackup();
+      } else {
+        await putJson(project.copies.root + '/sessions/' + code + '/grades/' + id, record);
+        const sess = st.sessions[pid]?.[code];
+        if (sess) { sess.grades = sess.grades || {}; sess.grades[id] = record; }
+        saveLocalBackup();
+      }
       if (st.saveTimers[k] && st.localGrades[k] === grades) delete st.localGrades[k];
       st.saving[k] = 'saved';
     } catch (e) {
@@ -726,7 +1221,7 @@ function fetchTextOverrides(topic) {
       const at = payload?.at || payload?.submittedAt;
       const names = sub ? memberNames(sub) : '';
       const cls = sub ? sub.group.className : '';
-      return { id, payload, sub, at, names: names || 'Binôme', cls };
+      return { id, payload, sub, at, names: names || payload?.name || 'Élève', cls };
     }).sort((a, b) => String(a.names).localeCompare(String(b.names), 'fr'));
   }
 
@@ -744,9 +1239,12 @@ function fetchTextOverrides(topic) {
     const key = pid + '|' + all.length + '|' + all.map((c) => c.id + ':' + c.at).join(',');
     if (dupCache.key === key) return dupCache.flags;
     const words = (c) => {
-      const texts = [c.sub.conclusion || ''];
-      Object.values(c.sub.dossiers || {}).forEach((d) => Object.values(d.answers || {}).forEach((a) => texts.push(a || '')));
-      return new Set(texts.join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      const text = kit.copyText ? kit.copyText(c.sub) : (() => {
+        const texts = [c.sub.conclusion || ''];
+        Object.values(c.sub.dossiers || {}).forEach((d) => Object.values(d.answers || {}).forEach((a) => texts.push(a || '')));
+        return texts.join(' ');
+      })();
+      return new Set(String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .split(/[^a-z0-9]+/).filter((w) => w.length > 2));
     };
     const sets = all.map(words);
@@ -1059,7 +1557,7 @@ function fetchTextOverrides(topic) {
       .map((x) => ({ ...x, pct: Math.round(100 * x.sum / (x.max * x.n)) }))
       .sort((a, b) => a.pct - b.pct);
     if (!list.length) return '';
-    const sectionName = { questions: 'Questions', mecanismes: 'Mécanismes', tri: 'Comparer', conclusion: 'Conclusion' };
+    const sectionName = { questions: 'Questions', mecanismes: 'Mécanismes', tri: 'Comparer', conclusion: 'Conclusion', ...(kit.sectionLabels || {}) };
     return `<section class="panel corr-sec"><h3>Bilan de classe — à réexpliquer en priorité</h3>
     <p class="meta">Réussite moyenne par question, de la plus ratée à la mieux réussie, d'après les notes proposées.</p>
     ${list.map((x) => `<div class="corr-bilan-row"><span class="corr-bilan-label"><strong>${esc(sectionName[x.section] || x.section)}</strong> · ${esc(x.label)} <small>(${x.zero}/${x.n} à zéro)</small></span>
@@ -1100,6 +1598,7 @@ function fetchTextOverrides(topic) {
       return;
     }
     const b = st.bareme[project.id] || (st.bareme[project.id] = kit.currentBareme());
+    if (kit.baremeLayout === 'asterix') { renderAsterixBareme(project, kit, b); return; }
     const { DOSSIERS, MECHANISMS, SORT_ITEMS } = kit.C;
     const input = (path, v) => `<input type="number" class="cg-input bar-input" data-bar="${esc(path)}" min="0" step="0.25" inputmode="decimal" value="${esc(v)}" aria-label="Points">`;
     const row = (label, path, v) => `<li class="bar-row"><p>${label}</p>${input(path, v)}<span class="cg-of">pt</span></li>`;
@@ -1142,6 +1641,19 @@ function fetchTextOverrides(topic) {
     const project = baremeProject();
     const b = project && st.bareme[project.id];
     if (!b) return;
+    const kitB = project && st.kits[project.id];
+    if (kitB && kitB.baremeLayout === 'asterix') {
+      const totals = kitB.baremeTotals(b);
+      document.querySelectorAll('#corr-view [data-bar-total]').forEach((el) => { el.textContent = pts(totals[el.dataset.barTotal] || 0); });
+      const labelA = st.baremeSaving === 'saving' ? 'Enregistrement…' : st.baremeSaving === 'error' ? 'Non enregistré : vérifie la connexion'
+        : st.baremeSaving === 'saved' ? 'Enregistré' : st.baremeSaving === 'dirty' ? 'Modifications non enregistrées' : '';
+      const off = Object.values(totals).some((v) => Math.abs(v - 40) > 0.001);
+      document.querySelectorAll('#corr-view [data-bar-state]').forEach((el) => {
+        el.textContent = (off ? 'Total différent de 40. ' : '') + labelA;
+        el.classList.toggle('is-error', st.baremeSaving === 'error');
+      });
+      return;
+    }
     const secs = ['q', 'm', 's', 'conclusion'];
     document.querySelectorAll('#corr-view [data-bar-total]').forEach((el) => { el.textContent = pts(baremeSum(b, el.dataset.barTotal)); });
     const grand = secs.reduce((s, k) => s + baremeSum(b, k), 0);
@@ -1161,6 +1673,12 @@ function fetchTextOverrides(topic) {
     const b = project && st.bareme[project.id];
     if (!b) return;
     const v = value === '' || Number.isNaN(Number(value)) ? 0 : Math.max(0, Number(value));
+    if (b && b.max && typeof b.max === 'object') {
+      b.max[path] = v;
+      st.baremeSaving = 'dirty';
+      updateBaremeTotals();
+      return;
+    }
     const [sec, id] = path.split('.');
     if (sec === 'conclusion') b.conclusion = v; else b[sec][id] = v;
     st.baremeSaving = 'dirty';
@@ -1173,7 +1691,11 @@ function fetchTextOverrides(topic) {
     if (!kit || !b) return;
     st.baremeSaving = 'saving'; updateBaremeTotals();
     try {
-      await putJson(project.copies.root + '/bareme', { ...b, v: 2, at: Date.now() });
+      if (project.copies.kind === 'asterix') {
+        try { localStorage.setItem('clio.parc.bareme.v1', JSON.stringify(b)); } catch (e) {}
+      } else {
+        await putJson(project.copies.root + '/bareme', { ...b, v: 2, at: Date.now() });
+      }
       kit.applyBareme(b);
       st.baremeSaving = 'saved';
       toast('Barème enregistré.');
@@ -1462,8 +1984,18 @@ function fetchTextOverrides(topic) {
   }
 
   /** Ouvre l'espace (appelé par la navigation de Clio). arg : 'CODE' ou 'copie/<code>'. */
+  function ensureParcReception() {
+    if (!window.KleoParcCorrection) return;
+    try {
+      KleoParcCorrection.configure({ onUpdate: () => { if (document.body.classList.contains('is-correction')) refresh(true); } });
+      const code = window.ClioAuth && ClioAuth.teacherCode ? ClioAuth.teacherCode() : '';
+      if (code) KleoParcCorrection.start(code);
+    } catch (e) {}
+  }
+
   function show(arg) {
     bind();
+    ensureParcReception();
     const parts = String(arg || '').split('/');
     if (parts[0] === 'bareme') {
       const p = (parts[1] && projectById(parts[1])) || withCopies()[0];

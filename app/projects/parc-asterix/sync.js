@@ -21,6 +21,7 @@
   const ROOT = 'clio/parc-asterix/reponses/v1';
   const T_KEY = ROOT + '/key';
   const T_RESP = ROOT + '/r/';
+  const ACTIVE_TOPIC = 'clio/parc-asterix/active/v1';
   const PN_BASE = 'https://ps.pndsn.com';
   const PN_KEY_CHANNEL = 'clio_hgemc_parc_asterix_reponses_key_v1_7f3c9a';
   const PN_RESP_CHANNEL = 'clio_hgemc_parc_asterix_reponses_copies_v1_7f3c9a';
@@ -60,6 +61,17 @@
   }
 
   let name = lsGet(NAME_KEY).slice(0, 60);
+  function cleanCode(v) {
+    const s = String(v || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
+    return /^[A-Z0-9-]{4,16}$/.test(s) ? s : '';
+  }
+  let sessionCode = '';
+  try {
+    const u = new URL(location.href);
+    sessionCode = cleanCode(u.searchParams.get('classe') || u.searchParams.get('code') || '');
+  } catch (e) {}
+  let activeCode = '';
+  function currentSession() { return sessionCode || activeCode || 'DIRECT'; }
   const state = {
     clients: [],
     aes: null,
@@ -152,13 +164,21 @@
       } catch (e) { return; }
       state.clients.push(client);
       client.on('connect', () => {
-        try { client.subscribe(T_KEY, { qos: 1 }); } catch (e) {}
+        try { client.subscribe([T_KEY, ACTIVE_TOPIC], { qos: 1 }); } catch (e) {}
         flushAll();
       });
       client.on('message', (topic, payload) => {
+        const text = String(payload && payload.toString ? payload.toString() : '');
+        if (topic === ACTIVE_TOPIC) {
+          try {
+            const a = JSON.parse(text.slice(0, 200));
+            if (a && a.code) { const c = cleanCode(a.code); if (c) activeCode = c; }
+          } catch (e) {}
+          return;
+        }
         if (topic !== T_KEY) return;
         let data;
-        try { data = JSON.parse(String(payload && payload.toString ? payload.toString() : '').slice(0, 8000)); } catch (e) { return; }
+        try { data = JSON.parse(text.slice(0, 8000)); } catch (e) { return; }
         onKey(data);
       });
       client.on('error', () => {});
@@ -231,6 +251,7 @@
         v: 1,
         name: name.slice(0, 60),
         activity,
+        session: currentSession(),
         at: Date.now(),
         data: state.queue[activity]
       };

@@ -6,6 +6,10 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F7F2E7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Clio">
 <title>HG-EMC SANCHEZ</title>
 <meta name="description" content="HG-EMC SANCHEZ - expériences interactives d'histoire-géographie.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,6 +22,7 @@
 <link rel="stylesheet" href="students-admin.css?v=20261224b">
 <link rel="stylesheet" href="correction.css?v=20261225a">
 <link rel="stylesheet" href="tools.css?v=20261221b">
+<link rel="stylesheet" href="mobile.css?v=20261223a">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -738,5 +743,23 @@
 <script src="world.js?v=20261221b"></script>
 <script src="app.js?v=20261225a"></script>
 <script src="tools.js?v=20261221boulette"></script>
+<button id="clio-install" type="button">Installer l'appli Clio</button>
+<script>
+(function(){
+  if ('serviceWorker' in navigator) {
+    addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+  }
+  var invite = null, btn = document.getElementById('clio-install');
+  addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault(); invite = e; btn.classList.add('is-visible');
+  });
+  btn.addEventListener('click', function(){
+    if (!invite) return;
+    invite.prompt();
+    invite.userChoice.then(function(){ invite = null; btn.classList.remove('is-visible'); });
+  });
+  addEventListener('appinstalled', function(){ btn.classList.remove('is-visible'); });
+})();
+</script>
 </body>
 </html>

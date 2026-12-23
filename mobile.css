@@ -1,22 +1,72 @@
-/* Clio téléphone + installation en appli (23/12/2026)
+/* Clio téléphone — version simplifiée (23/12/2026, retour captures de lou)
+   Principe : beaucoup moins d'infos sur petit écran. Cartes = image + titre.
    Ne s'applique qu'aux petits écrans : iPad et ordinateur inchangés. */
 @media (max-width: 700px) {
   html, body { overflow-x: hidden; }
-  body { -webkit-tap-highlight-color: transparent; }
+  body { -webkit-tap-highlight-color: transparent; font-size: 15px; }
   img, video, canvas, iframe, svg { max-width: 100%; }
-  input, textarea, select { font-size: 16px !important; } /* évite le zoom auto iOS/Android */
-  button, .btn, a.rail-link, [role="button"] { min-height: 44px; }
-  .btn { touch-action: manipulation; }
+  input, textarea, select { font-size: 16px !important; }
+  button, .btn, [role="button"] { min-height: 44px; touch-action: manipulation; }
   table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .rail-nav { overflow-x: auto; scrollbar-width: none; }
-  .rail-nav::-webkit-scrollbar { display: none; }
-  .rail-link { flex: 0 0 auto; }
-  .app-main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-  .panel, .card, .session-card, .resume-card { max-width: 100%; }
-  pre, code { overflow-x: auto; }
+  .app-main { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .page { padding: 0 14px 28px !important; }
+  .topbar { padding: 12px 14px 6px !important; }
+
+  /* Navigation du bas : 5 entrées qui tiennent sans déborder */
+  .rail { padding: 6px 4px calc(6px + env(safe-area-inset-bottom)) !important; }
+  .rail-nav { width: 100%; justify-content: space-between !important; overflow: visible; }
+  .rail-link { flex: 1 1 0; width: auto !important; min-width: 0; font-size: 9px !important; padding: 5px 1px !important; border-radius: 12px; }
+  .rail-link span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+  /* En-têtes de matière : titre seul, pas de paragraphe */
+  .subject-copy p, .subject-head p, .section-sub, .hero .lede, .hero-proof { display: none !important; }
+  .subject-head, .subject-block { padding: 14px !important; }
+  .subject-icon { width: 44px !important; height: 44px !important; }
+  .hero { padding: 18px !important; margin-bottom: 18px !important; }
+  .hero h1 { font-size: 26px !important; }
+
+  /* Filtres classes : pastilles compactes en 3 colonnes */
+  .student-level-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
+  .student-level { padding: 10px 6px !important; min-height: 0 !important; }
+  .student-level-name { font-size: 15px !important; }
+  .student-level-count { font-size: 10px !important; }
+
+  /* Cartes activités : image + titre, rien d'autre */
+  .project-grid, .session-grid, .cards-grid { grid-template-columns: 1fr !important; gap: 14px !important; }
+  .project-cover { min-height: 0 !important; aspect-ratio: 16 / 9; }
+  .project-cover img { object-fit: cover !important; }
+  .project-body { padding: 12px 14px 14px !important; gap: 4px !important; }
+  .project-body h3 { font-size: 21px !important; }
+  .project-desc, .project-long, .project-sub, .project-tags, .project-facts,
+  .project-structure, .project-credit, .session-card .meta, .resume-body p { display: none !important; }
+  .project-actions { padding-top: 6px !important; }
+  .project-actions .btn { flex: 1; }
+  .card-edit { width: 40px; height: 40px; }
+  .project-play { width: 52px !important; height: 52px !important; }
+
+  /* QR codes prof : empilés, QR centré, pas d'URL affichée */
+  .prof-qr-grid { grid-template-columns: 1fr !important; }
+  .prof-qr-top { flex-direction: column !important; align-items: center !important; text-align: center; }
+  .prof-qr-item .qr-box { width: 210px !important; height: 210px !important; }
+  .prof-qr-item-body { align-items: center; width: 100%; }
+  .prof-qr-item-body .meta, .prof-qr-links > .meta { display: none !important; }
+  .prof-qr-item .btn, .prof-qr-actions .btn { flex: 1; }
+  .prof-card, .panel { padding: 16px !important; border-radius: 18px !important; }
+
+  /* Formulaires (Création…) : tout en une colonne, pleine largeur */
+  .studio-row, .efields, .form-row, .field-row { grid-template-columns: 1fr !important; flex-direction: column !important; }
+  .field, .efield { width: 100% !important; }
+  .field input, .field select, .field textarea, .einput { width: 100% !important; max-width: 100%; }
+  .studio-form .btn, .gen-wrap .btn { width: 100%; }
+  textarea { min-height: 110px; }
+
+  /* Correction et listes : une colonne, infos secondaires masquées */
+  .corr-wrap { grid-template-columns: 1fr !important; }
+  .corr-cols { grid-template-columns: 1fr !important; }
+  .setting-row { flex-wrap: wrap; gap: 8px; }
 }
 #clio-install {
-  position: fixed; right: 14px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 90;
+  position: fixed; right: 14px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 90;
   display: none; align-items: center; gap: 8px; border: 0; cursor: pointer;
   background: #152420; color: #F7F2E7; font: 600 14px Inter, system-ui, sans-serif;
   padding: 13px 17px; border-radius: 999px; box-shadow: 0 12px 32px rgba(0,0,0,.35);

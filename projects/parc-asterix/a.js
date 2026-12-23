@@ -188,7 +188,56 @@
   state.conclusion = typeof state.conclusion === 'string' ? state.conclusion : '';
   if (!state.bilan || typeof state.bilan !== 'object') state.bilan = { atouts: '', limites: '', acteurs: '' };
 
-  function persist() { save(KEY, state); }
+  function buildSyncPayload() {
+    const qcmItems = QCM.map((q) => {
+      const val = state.qcm.answers[q.id];
+      const has = val !== undefined && val !== null && val !== '';
+      return { label: q.q, value: has ? q.opts[Number(val)] : 'Sans réponse', ok: has ? Number(val) === q.correct : undefined };
+    });
+    const qcmOk = QCM.filter((q) => Number(state.qcm.answers[q.id]) === q.correct).length;
+    const constraintItems = CONSTRAINTS.map((c) => ({
+      label: c.text,
+      value: state.constraints.answers[c.id] ? 'Cochée' : 'Non cochée',
+      ok: !!state.constraints.answers[c.id] === c.correct
+    }));
+    const consOk = CONSTRAINTS.filter((c) => !!state.constraints.answers[c.id] === c.correct).length;
+    const actorItems = ACTOR_POSITIONS.map((a) => {
+      const val = state.actorPositions.answers[a.id] || '';
+      return { label: a.name, value: val ? (POSITION_OPTIONS.find((o) => o.value === val) || {}).label : 'Sans réponse', ok: val ? val === a.answer : undefined };
+    });
+    const actorsOk = ACTOR_POSITIONS.filter((a) => state.actorPositions.answers[a.id] === a.answer).length;
+    const critiqueItems = CRITIQUES.map((c) => {
+      const val = state.critiques.answers[c.id] || '';
+      return { label: c.text, value: val ? (CRITIQUE_OPTIONS.find((o) => o.value === val) || {}).label : 'Sans réponse', ok: val ? val === c.answer : undefined };
+    });
+    const critOk = CRITIQUES.filter((c) => state.critiques.answers[c.id] === c.answer).length;
+    const figures = findFigures(normalizeText(state.conclusion), FIGURES).map((f) => f.label);
+    const avis = (state.conclusion || '').trim();
+    return {
+      activity: 'a',
+      title: 'Activité A — Le projet d’agrandissement',
+      summary: `QCM ${qcmOk}/${QCM.length} · Contraintes ${consOk}/${CONSTRAINTS.length} · Acteurs ${actorsOk}/${ACTOR_POSITIONS.length} · Critiques ${critOk}/${CRITIQUES.length} · Avis ${avis ? 'rédigé' : 'à rédiger'}`,
+      sections: [
+        { title: 'Questions de compréhension', items: qcmItems },
+        { title: 'Contraintes environnementales et territoriales', items: constraintItems },
+        { title: 'Positions des acteurs', items: actorItems },
+        { title: 'Critiques et réponses du projet', items: critiqueItems },
+        { title: 'Bilan d’enquête', items: [
+          { label: 'Atouts de l’essor', value: state.bilan.atouts || '—' },
+          { label: 'Contraintes et limites', value: state.bilan.limites || '—' },
+          { label: 'Acteurs et tensions', value: state.bilan.acteurs || '—' }
+        ] },
+        { title: 'Avis argumenté', text: avis || '—', items: [{ label: 'Chiffres repérés', value: figures.length ? figures.join(' · ') : 'Aucun chiffre repéré' }] }
+      ]
+    };
+  }
+
+  function scheduleSync() {
+    if (!window.ParcSync) return;
+    try { window.ParcSync.publish('a', buildSyncPayload()); } catch (e) {}
+  }
+
+  function persist() { save(KEY, state); scheduleSync(); }
 
   /* ============================================================
      QCM DE COMPRÉHENSION
@@ -548,6 +597,7 @@
   paintCritiques();
   updateWriting();
   updateRail();
+  scheduleSync();
 
   window.addEventListener('beforeunload', persist);
 })();

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="parc.css?v=20261221b">
+  <link rel="stylesheet" href="parc.css?v=20261223a">
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -20,17 +20,46 @@
         <span class="brand-copy"><strong>Parc Astérix</strong><small>Clio · Débat</small></span>
       </a>
       <span class="topbar-spacer"></span>
-      <nav class="topbar-links" aria-label="Navigation des activités">
+      <nav class="topbar-links" aria-label="Navigation">
         <a class="top-link" href="index.html">Accueil</a>
-        <a class="top-link" href="a.html">Activité A</a>
-        <a class="top-link" href="b.html">Activité B</a>
-        <a class="top-link is-current" href="debat.html" aria-current="page">Débat</a>
         <span class="top-pill">30 min</span>
       </nav>
     </div>
   </header>
 
+  <nav class="parc-tabs" aria-label="Activités Parc Astérix">
+    <div class="wrap parc-tabs-inner">
+      <a class="parc-tab" href="a.html">
+        <span class="parc-tab-label"><span class="parc-tab-kicker">Activité A</span><span class="parc-tab-name">Projet 2030</span></span>
+      </a>
+      <a class="parc-tab" href="b.html">
+        <span class="parc-tab-label"><span class="parc-tab-kicker">Activité B</span><span class="parc-tab-name">Enquête territoire</span></span>
+      </a>
+      <a class="parc-tab parc-tab-debat is-locked is-current" href="debat.html" data-debat-tab aria-current="page">
+        <span class="parc-tab-label"><span class="parc-tab-kicker">Débat</span><span class="parc-tab-name">Agrandir le parc ?</span></span>
+        <span class="parc-tab-state" data-debat-tab-status>Verrouillé</span>
+      </a>
+    </div>
+  </nav>
+
+
   <main id="contenu" class="wrap">
+
+    <section class="card debate-locked" id="debat-locked" aria-live="polite">
+      <div class="locked-icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="46" height="46"><rect x="14" y="29" width="36" height="26" rx="6" fill="none" stroke="currentColor" stroke-width="4"/><path d="M22 29v-7a10 10 0 0 1 20 0v7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="42" r="4" fill="currentColor"/></svg>
+      </div>
+      <p class="kicker" style="color:var(--terracotta-dark);justify-content:center">Onglet Débat</p>
+      <h1>Le débat est verrouillé</h1>
+      <p class="locked-text" data-debat-lock-status>Vérification du contrôle du professeur…</p>
+      <p class="locked-help">Le professeur ouvrira cet onglet au moment du débat, depuis le panneau de contrôle. En attendant, poursuis ton activité.</p>
+      <div class="row" style="justify-content:center">
+        <a class="btn btn-dark" href="a.html">Activité A — Projet 2030</a>
+        <a class="btn btn-ghost" href="b.html">Activité B — Enquête</a>
+      </div>
+    </section>
+
+    <div id="debat-content" hidden>
     <section class="hero hero-compact debate-hero" aria-labelledby="titre-debat">
       <div class="hero-inner">
         <div>
@@ -144,6 +173,7 @@
         </div>
       </div>
     </section>
+    </div>
   </main>
 
   <footer class="footer">
@@ -154,9 +184,11 @@
   </footer>
 
   <script src="../../vendor/mqtt.min.js"></script>
-  <script src="commun.js?v=20261221b"></script>
-  <script src="data.js?v=20261221b"></script>
-  <script src="vote.js?v=20261221b"></script>
-  <script src="debat.js?v=20261221b"></script>
+  <script src="../../parc-gate.js?v=20261223a"></script>
+  <script src="commun.js?v=20261223a"></script>
+  <script src="data.js?v=20261223a"></script>
+  <script src="vote.js?v=20261223a"></script>
+  <script src="sync.js?v=20261223a"></script>
+  <script src="debat.js?v=20261223a"></script>
 </body>
 </html>

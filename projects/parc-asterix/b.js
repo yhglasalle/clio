@@ -265,7 +265,7 @@
     if (d <= t.tol) {
       state.map.placed[id] = true;
       state.map.active = null;
-      save(KEY, state);
+      persist();
       renderMap();
       setMapFeedback(t.success, 'ok');
       const count = MAP_ITEMS.filter((x) => state.map.placed[x]).length;
@@ -278,7 +278,7 @@
       return;
     }
     state.map.errors = (state.map.errors || 0) + 1;
-    save(KEY, state);
+    persist();
     renderMap();
     if (d <= t.near) {
       setMapFeedback(t.line ? 'Tu chauffes : tu es à côté de l’autoroute. Clique sur son tracé (l’étiquette reste sélectionnée).' : 'Tu chauffes : rapproche-toi encore (l’étiquette reste sélectionnée). Zoome si besoin.', 'warn');
@@ -544,7 +544,7 @@
     const firstCause = causeById(order[0]);
     const justifCause = causeById(state.rank.justif);
     state.rank.checked = true;
-    save(KEY, state);
+    persist();
     renderRank();
 
     $('#rank-order').querySelectorAll('.rank-item').forEach((el) => {
@@ -630,7 +630,7 @@
       state.match.pickedActor = null;
       state.match.pickedRole = null;
       wrongPair = null;
-      save(KEY, state);
+      persist();
       renderMatch();
       const left = PAIRS.length - state.match.matched.length;
       if (left === 0) {
@@ -644,7 +644,7 @@
       wrongPair = { actor: actorId, role: roleId };
       state.match.pickedActor = null;
       state.match.pickedRole = null;
-      save(KEY, state);
+      persist();
       renderMatch();
       setMatchFeedback('Ce n’est pas le bon rôle pour cet acteur. Observe les chiffres et les mots-clés, puis réessaie.', 'ko');
       setTimeout(() => { wrongPair = null; renderMatch(); }, 650);
@@ -726,7 +726,7 @@
     if (!btn || btn.disabled) return;
     const id = btn.dataset.mapItem;
     state.map.active = state.map.active === id ? null : id;
-    save(KEY, state);
+    persist();
     renderPalette();
     if (state.map.active) {
       setMapFeedback(`Étiquette « ${TARGETS[id].label} » sélectionnée : clique sur la carte à l’endroit que tu penses correct.`);
@@ -742,13 +742,13 @@
     const idx = list.indexOf(id);
     if (idx >= 0) list.splice(idx, 1); else list.push(id);
     state.map.flows = list;
-    save(KEY, state);
+    persist();
     renderFlowsPanel();
     drawMapLayers();
   });
   $('#btn-reset-map').addEventListener('click', () => {
     state.map = { placed: {}, active: null, flows: [], errors: 0 };
-    save(KEY, state);
+    persist();
     recenterMap();
     renderMap();
     setMapFeedback('Carte réinitialisée. Choisis une étiquette dans la liste, puis clique sur la carte.');
@@ -774,7 +774,7 @@
     const input = e.target.closest('input[type="radio"]');
     if (!input) return;
     state.mapQcm.answers[input.name.replace(/^map-/, '')] = Number(input.value);
-    save(KEY, state);
+    persist();
     paintQcm($('#map-qcm-list'), MAP_QCM, state.mapQcm.answers, state.mapQcm.checked, $('#map-quiz-result'));
   });
   $('#btn-check-map-qcm').addEventListener('click', () => {
@@ -782,12 +782,12 @@
     if (unanswered) {
       toast(`Il reste ${unanswered} question${unanswered > 1 ? 's' : ''} sans réponse.`, 'warn');
       state.mapQcm.checked = false;
-      save(KEY, state);
+      persist();
       paintQcm($('#map-qcm-list'), MAP_QCM, state.mapQcm.answers, state.mapQcm.checked, $('#map-quiz-result'));
       return;
     }
     state.mapQcm.checked = true;
-    save(KEY, state);
+    persist();
     const res = paintQcm($('#map-qcm-list'), MAP_QCM, state.mapQcm.answers, state.mapQcm.checked, $('#map-quiz-result'));
     toast(res.correct === res.total ? 'Tout est juste !' : `${res.correct} / ${res.total} bonnes réponses. Les corrigés sont affichés.`, res.correct === res.total ? 'ok' : '');
     const el = $('#map-quiz-result');
@@ -800,7 +800,7 @@
     $(input).value = state.calc[key] || '';
     $(input).addEventListener('input', (e) => {
       state.calc[key] = e.target.value;
-      save(KEY, state);
+      persist();
       if (state.calc.checked) paintCalc();
     });
   });
@@ -808,7 +808,7 @@
     const empty = ['visitors', 'perm', 'days'].filter((key) => !String(state.calc[key] || '').trim()).length;
     if (empty) { toast('Remplis les trois réponses avant de vérifier.', 'warn'); return; }
     state.calc.checked = true;
-    save(KEY, state);
+    persist();
     paintCalc();
     const ok = ['visitors', 'perm', 'days'].filter((key) => Math.abs(parseNumber(state.calc[key]) - CALC_DEFS[key].answer) <= CALC_DEFS[key].tol + 1e-9).length;
     toast(ok === 3 ? 'Les trois calculs sont justes !' : `${ok} / 3 calculs justes : lis les corrections.`, ok === 3 ? 'ok' : '');
@@ -823,7 +823,7 @@
     const input = e.target.closest('input[type="radio"]');
     if (!input) return;
     state.rank.justif = input.value;
-    save(KEY, state);
+    persist();
     if (state.rank.checked) validateRank(true);
     else { renderRank(); }
   });
@@ -832,7 +832,7 @@
     if (!btn) return;
     state.rank.order.push(btn.dataset.rankAdd);
     rankResetChecked();
-    save(KEY, state);
+    persist();
     renderRank();
   });
   $('#rank-order').addEventListener('click', (e) => {
@@ -852,13 +852,13 @@
       if (i >= 0) order.splice(i, 1);
     }
     rankResetChecked();
-    save(KEY, state);
+    persist();
     renderRank();
   });
   $('#btn-check-rank').addEventListener('click', () => validateRank(false));
   $('#btn-reset-rank').addEventListener('click', () => {
     state.rank = { order: [], justif: '', checked: false };
-    save(KEY, state);
+    persist();
     $('#rank-feedback').hidden = true;
     renderRank();
     toast('Classement réinitialisé.');
@@ -870,7 +870,7 @@
     if (!btn || btn.disabled) return;
     state.match.pickedActor = state.match.pickedActor === btn.dataset.actor ? null : btn.dataset.actor;
     wrongPair = null;
-    save(KEY, state);
+    persist();
     renderMatch();
     if (state.match.pickedActor && state.match.pickedRole) tryMatch(state.match.pickedActor, state.match.pickedRole);
     else if (state.match.pickedActor) setMatchFeedback('Acteur sélectionné : choisis maintenant son rôle.');
@@ -880,7 +880,7 @@
     if (!btn || btn.disabled) return;
     state.match.pickedRole = state.match.pickedRole === btn.dataset.role ? null : btn.dataset.role;
     wrongPair = null;
-    save(KEY, state);
+    persist();
     renderMatch();
     if (state.match.pickedActor && state.match.pickedRole) tryMatch(state.match.pickedActor, state.match.pickedRole);
     else if (state.match.pickedRole) setMatchFeedback('Rôle sélectionné : choisis maintenant l’acteur.');
@@ -888,7 +888,7 @@
   $('#btn-reset-match').addEventListener('click', () => {
     state.match = { matched: [], pickedActor: null, pickedRole: null, errors: 0 };
     wrongPair = null;
-    save(KEY, state);
+    persist();
     renderMatch();
     setMatchFeedback('');
   });
@@ -898,10 +898,10 @@
   $('#conclusion-text').addEventListener('input', (e) => {
     state.conclusion = e.target.value;
     clearTimeout(writingTimer);
-    writingTimer = setTimeout(() => { save(KEY, state); updateWriting(); }, 280);
+    writingTimer = setTimeout(() => { persist(); updateWriting(); }, 280);
   });
   $('#btn-save-conclusion').addEventListener('click', () => {
-    save(KEY, state);
+    persist();
     updateWriting();
     const count = countFigures().length;
     if (state.conclusion.trim().length < 30) { toast('Développe un peu ta réponse : au moins une phrase complète.', 'warn'); return; }
@@ -931,6 +931,65 @@
     raf = requestAnimationFrame(() => { raf = null; updateRail(); });
   }, { passive: true });
 
+  /* --- Envoi des réponses au professeur --- */
+  function buildSyncPayload() {
+    const placedList = MAP_ITEMS.map((id) => ({
+      label: TARGETS[id].label,
+      value: state.map.placed[id] ? 'Placé' : 'Non placé',
+      ok: !!state.map.placed[id]
+    }));
+    const placedOk = MAP_ITEMS.filter((id) => state.map.placed[id]).length;
+    const flowLabels = FLOWS.filter((f) => (state.map.flows || []).includes(f.id)).map((f) => f.label);
+    const qcmItems = MAP_QCM.map((q) => {
+      const val = state.mapQcm.answers[q.id];
+      const has = val !== undefined && val !== null && val !== '';
+      return { label: q.q, value: has ? q.opts[Number(val)] : 'Sans réponse', ok: has ? Number(val) === q.correct : undefined };
+    });
+    const qcmOk = MAP_QCM.filter((q) => Number(state.mapQcm.answers[q.id]) === q.correct).length;
+    const calcItems = [
+      { id: 'visitors', label: 'Hausse des visiteurs 2016-2025 (million)' },
+      { id: 'perm', label: 'Permanents en plus (2016-2025)' },
+      { id: 'days', label: 'Jours d’ouverture à gagner pour atteindre 270' }
+    ].map((c) => {
+      const val = String(state.calc[c.id] || '').trim();
+      const num = parseNumber(val);
+      const def = CALC_DEFS[c.id];
+      const ok = val ? Math.abs(num - def.answer) <= def.tol + 1e-9 : undefined;
+      return { label: c.label, value: val || 'Sans réponse', ok };
+    });
+    const calcOk = ['visitors', 'perm', 'days'].filter((k) => String(state.calc[k] || '').trim() && Math.abs(parseNumber(state.calc[k]) - CALC_DEFS[k].answer) <= CALC_DEFS[k].tol + 1e-9).length;
+    const rankItems = state.rank.order.map((id, i) => ({ label: `${i + 1}. ${(causeById(id) || {}).label || id}`, value: '' }));
+    if (state.rank.justif) {
+      rankItems.push({ label: 'Justification du 1er choix', value: ((JUSTIFS.find((j) => j.id === state.rank.justif) || {}).text) || state.rank.justif });
+    }
+    const matchItems = PAIRS.map((p) => {
+      const done = state.match.matched.includes(p.id);
+      return { label: p.actor, value: done ? 'Associé : ' + p.role : 'Non associé', ok: done };
+    });
+    const figures = findFigures(normalizeText(state.conclusion), FIGURES).map((f) => f.label);
+    const concl = (state.conclusion || '').trim();
+    return {
+      activity: 'b',
+      title: 'Activité B — Enquête sur le territoire',
+      summary: `Carte ${placedOk}/5 · QCM ${qcmOk}/${MAP_QCM.length} · Calculs ${calcOk}/3 · Classement ${state.rank.order.length}/5 · Acteurs ${state.match.matched.length}/${PAIRS.length} · Conclusion ${concl ? 'rédigée' : 'à rédiger'}`,
+      sections: [
+        { title: 'Carte réelle', items: placedList.concat([{ label: 'Flux affichés', value: flowLabels.length ? flowLabels.join(' · ') : 'Aucun' }]) },
+        { title: 'Questions sur la localisation', items: qcmItems },
+        { title: 'Calculs', items: calcItems },
+        { title: 'Classement des causes', items: rankItems.length ? rankItems : [{ label: 'Classement', value: 'Non commencé' }] },
+        { title: 'Acteurs et rôles', items: matchItems },
+        { title: 'Conclusion', text: concl || '—', items: [{ label: 'Chiffres repérés', value: figures.length ? figures.join(' · ') : 'Aucun chiffre repéré' }] }
+      ]
+    };
+  }
+
+  function scheduleSync() {
+    if (!window.ParcSync) return;
+    try { window.ParcSync.publish('b', buildSyncPayload()); } catch (e) {}
+  }
+
+  function persist() { save(KEY, state); scheduleSync(); }
+
   /* --- Démarrage --- */
   renderCharts();
   initMap();
@@ -951,5 +1010,5 @@
   }
   updateWriting();
   updateRail();
-  window.addEventListener('beforeunload', () => save(KEY, state));
+  window.addEventListener('beforeunload', () => persist());
 })();

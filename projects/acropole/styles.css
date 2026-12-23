@@ -237,7 +237,7 @@ body.is-ar #scene { background: transparent; }
 }
 .era-audio.is-on, .btn.is-on { background: var(--gold); color: #1b1205; border-color: var(--gold); }
 .era-note {
-  position: fixed; left: 50%; top: 106px; transform: translateX(-50%);
+  position: fixed; left: 50%; top: 124px; transform: translateX(-50%);
   z-index: 20; margin: 0; max-width: min(720px, calc(100vw - 40px));
   text-align: center; font-size: 11px; line-height: 1.4; color: var(--muted);
   text-shadow: 0 1px 3px rgba(0,0,0,.75);
@@ -357,4 +357,48 @@ body.mode-photo .btn { background: rgba(9,18,18,.66); }
 body.mode-photo .card { bottom: 86px; }
 @media (max-width: 760px) {
   body.mode-photo .card { bottom: 118px; }
+}
+
+/* ---------- réalité augmentée : repère posé sur la table ---------- */
+body.is-ar .hint,
+body.is-ar .chips,
+body.is-ar .era-note,
+body.is-ar #overlays { display: none !important; }
+body.is-ar #labels .hotspot { pointer-events: auto; }
+
+.ar-guide {
+  position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%);
+  z-index: 24; width: min(560px, calc(100vw - 28px)); pointer-events: none;
+}
+.ar-guide[hidden] { display: none; }
+body.ar-found .ar-guide, body.is-ar.card-open .ar-guide { display: none; }
+.ar-guide-card {
+  display: flex; align-items: center; gap: 13px;
+  padding: 11px 16px 11px 12px; border-radius: 18px;
+  background: rgba(9, 18, 18, .82); border: 1px solid rgba(226, 180, 92, .45);
+  color: var(--ink); box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  pointer-events: auto;
+}
+.ar-guide-marker { flex: none; width: 54px; height: 54px; border-radius: 9px; overflow: hidden; background: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.2); }
+.ar-guide-marker svg { width: 100%; height: 100%; display: block; }
+.ar-guide-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ar-guide-copy strong { font-size: 13px; font-weight: 600; line-height: 1.3; }
+.ar-guide-copy p { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+body.is-ar .toast { bottom: 160px; }
+body.is-ar.card-open .toast { bottom: 86px; }
+
+.ar-guide-copy a,
+.ar-guide-link {
+  display: inline; border: 0; background: none; padding: 0; margin: 0;
+  font: inherit; font-weight: 600; color: var(--gold-soft);
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+}
+.ar-guide-sep { color: rgba(244, 239, 226, .35); margin: 0 4px; }
+
+@media (max-width: 760px) {
+  .ar-guide { bottom: 72px; }
+  .ar-guide-marker { width: 44px; height: 44px; }
+  .ar-guide-copy strong { font-size: 12px; }
+  .ar-guide-copy p { font-size: 10.5px; }
 }

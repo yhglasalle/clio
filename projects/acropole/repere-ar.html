@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repère AR · L’Acropole d’Athènes</title>
+<style>
+  @page { size: A4 portrait; margin: 14mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: #152420; margin: 0; padding: 18px; text-align: center; background: #fff; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: 22px; margin: 0 0 4px; }
+  p { margin: 0 0 12px; font-size: 13px; color: #555; line-height: 1.45; }
+  .sheet { width: min(150mm, 88vw); margin: 0 auto; background: #fff; }
+  svg { width: 100%; height: auto; display: block; }
+  .legend { width: min(150mm, 88vw); margin: 10px auto 0; text-align: left; font-size: 12.5px; color: #333; }
+  .legend p { margin: 0 0 4px; font-size: 12.5px; color: #333; }
+  .legend b { color: #152420; margin-right: 4px; }
+  @media print { .noprint { display: none !important; } body { padding: 0; } }
+  button { border: 0; border-radius: 999px; padding: 10px 18px; background: #152420; color: #f7f2e7; font: inherit; font-weight: 600; cursor: pointer; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+  <button class="noprint" onclick="window.print()">Imprimer cette page</button>
+  <h1>Repère AR · L’Acropole d’Athènes</h1>
+  <p class="noprint">Imprime cette page sur une feuille A4 (couleurs activées), pose-la à plat sur la table, puis ouvre « Caméra AR » sur la tablette et vise le carré noir. Le petit carré décalé en haut à gauche sert à orienter le modèle.</p>
+  <div class="sheet">
+    <svg id="marker" viewBox="0 0 100 100" role="img" aria-label="Repère AR : carré noir, anneau blanc, carré central et bloc d’orientation en haut à gauche">
+      <rect width="100" height="100" fill="#fff"/>
+      <rect x="4" y="4" width="92" height="92" fill="#000"/>
+      <rect x="17" y="17" width="66" height="66" fill="#fff"/>
+      <rect x="37" y="37" width="26" height="26" fill="#000"/>
+      <rect x="21" y="21" width="10" height="10" fill="#000"/>
+    </svg>
+  </div>
+  <div class="legend noprint">
+    <p><b>À savoir</b> Garde toute la marge blanche autour du carré et ne plie pas la feuille.</p>
+    <p><b>Astuce</b> Si le modèle n’apparaît pas : évite les reflets, éloigne un peu la tablette (30–60 cm) et cadre tout le carré.</p>
+  </div>
+  <p class="noprint" style="margin-top:12px;font-size:11px;color:#777">HG-EMC SANCHEZ · Repère de réalité augmentée · Ne pas découper</p>
+</body>
+</html>

@@ -73,7 +73,7 @@
   <text x="40" y="232" font-family="Fraunces, Georgia, 'Times New Roman', serif" font-size="21" font-style="italic" fill="#F3C76B">Un espace touristique dynamique</text>
   <text x="40" y="276" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#D7E8E1">Activité A · Projet d’agrandissement 2030</text>
   <text x="40" y="298" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#D7E8E1">Activité B · Enquête sur le territoire</text>
-  <text x="40" y="320" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#D7E8E1">Débat · Faut-il continuer à agrandir le parc ?</text>
+  <text x="40" y="320" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#D7E8E1">D?bat inclus ? onglet verrouill? par le professeur</text>
 
   <!-- pastilles chiffres -->
   <g transform="translate(40 344)">

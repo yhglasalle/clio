@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="parc.css?v=20261221b">
+  <link rel="stylesheet" href="parc.css?v=20261223a">
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -20,15 +20,28 @@
         <span class="brand-copy"><strong>Parc Astérix</strong><small>Clio · Géographie 3e</small></span>
       </a>
       <span class="topbar-spacer"></span>
-      <nav class="topbar-links" aria-label="Navigation des activités">
+      <nav class="topbar-links" aria-label="Navigation">
         <a class="top-link" href="index.html">Accueil</a>
-        <a class="top-link is-current" href="a.html" aria-current="page">Activité A</a>
-        <a class="top-link" href="b.html">Activité B</a>
-        <a class="top-link" href="debat.html">Débat</a>
         <span class="top-pill">30 min</span>
       </nav>
     </div>
   </header>
+
+  <nav class="parc-tabs" aria-label="Activités Parc Astérix">
+    <div class="wrap parc-tabs-inner">
+      <a class="parc-tab is-current" href="a.html" aria-current="page">
+        <span class="parc-tab-label"><span class="parc-tab-kicker">Activité A</span><span class="parc-tab-name">Projet 2030</span></span>
+      </a>
+      <a class="parc-tab" href="b.html">
+        <span class="parc-tab-label"><span class="parc-tab-kicker">Activité B</span><span class="parc-tab-name">Enquête territoire</span></span>
+      </a>
+      <a class="parc-tab parc-tab-debat is-locked" href="debat.html" data-debat-tab>
+        <span class="parc-tab-label"><span class="parc-tab-kicker">Débat</span><span class="parc-tab-name">Agrandir le parc ?</span></span>
+        <span class="parc-tab-state" data-debat-tab-status>Verrouillé</span>
+      </a>
+    </div>
+  </nav>
+
 
   <main id="contenu" class="wrap">
     <section class="hero hero-compact" id="mission" aria-labelledby="titre-a">
@@ -342,7 +355,10 @@
     </div>
   </footer>
 
-  <script src="commun.js?v=20261221b"></script>
-  <script src="a.js?v=20261221b"></script>
+  <script src="../../vendor/mqtt.min.js"></script>
+  <script src="../../parc-gate.js?v=20261223a"></script>
+  <script src="commun.js?v=20261223a"></script>
+  <script src="sync.js?v=20261223a"></script>
+  <script src="a.js?v=20261223a"></script>
 </body>
 </html>

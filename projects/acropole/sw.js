@@ -1,13 +1,12 @@
-/* Cache de la visite Acropole pour le mode hors-ligne */
-const CACHE = 'acropole-v1';
-const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'photo-mode.js', 'three.min.js', 'docs/epoque-classique.jpg', 'docs/epoque-aujourdhui.jpg', 'docs/epoque-propylees.jpg'];
+/* Cache de la visite Acropole pour le mode hors-ligne (réseau d'abord) */
+const CACHE = 'acropole-v6';
+const ASSETS = ['./', 'index.html', 'repere-ar.html', 'marker-ar.js', 'app.js', 'styles.css', 'data.js', 'photo-mode.js', 'three.min.js', 'docs/epoque-classique.jpg', 'docs/epoque-aujourdhui.jpg', 'docs/epoque-propylees.jpg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(ASSETS))
+      .then((cache) => cache.addAll(ASSETS).catch(() => {}))
       .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting())
   );
 });
 
@@ -25,12 +24,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   event.respondWith(
-    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+    fetch(req).then((res) => {
       if (res && res.ok) {
         const copy = res.clone();
         caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
       }
       return res;
-    }).catch(() => hit))
+    }).catch(() => caches.match(req).then((hit) => hit || caches.match('./')))
   );
 });

@@ -25,6 +25,16 @@
      panneau professeur, mais jamais dans l’espace élèves. */
   function isTestProject(project) { return !!(project && project.test === true); }
 
+  /* Mode test effectif : le curseur Test du panneau (manifeste de l'espace
+     élèves) prime sur le `test: true` par défaut de data.js. */
+  function isProjectInTest(project) {
+    if (!project) return false;
+    const current = studentDraft || ((window.KleoLive && KleoLive.studentsState) ? KleoLive.studentsState() : null);
+    const ex = current && current.experiences ? current.experiences[project.id] : null;
+    if (ex && typeof ex.test === 'boolean') return ex.test;
+    return isTestProject(project);
+  }
+
   const STUDENT_LEVELS = [
     { id: '6e', label: '6e' },
     { id: '5e', label: '5e' },
@@ -118,7 +128,7 @@
     const linkId = cut >= 0 ? rawId.slice(cut + 1) : '';
     const project = (D.PROJECTS || []).find((p) => p.id === projectId);
     if (!project) { showScreen('library'); return; }
-    if (isTestProject(project) && !teacherAuthed()) {
+    if (isProjectInTest(project) && !teacherAuthed()) {
       /* Une activité en test n’est pas ouverte aux élèves : on les renvoie
          vers leur espace, où elle n’apparaît pas. */
       const level = ['6e', '5e', '3e'].includes(String(project.level || '')) ? '#/' + project.level : '';
@@ -445,7 +455,7 @@
 
   function projectCard(rawProject) {
     const p = LIBRARY_ONLY ? projectView(rawProject) : rawProject;
-    const test = isTestProject(rawProject);
+    const test = isProjectInTest(rawProject);
     const subject = (D.SUBJECTS[p.subject] || D.SUBJECTS.histoire).label;
     const coverInner = `
         <img src="${esc(p.cover)}" alt="Aperçu de ${esc(p.title)}" loading="lazy">
@@ -634,8 +644,8 @@
     const mount = $('#subject-sections');
     if (!mount) return;
     const all = D.PROJECTS || [];
-    const testProjects = all.filter(isTestProject);
-    const published = all.filter((project) => !isTestProject(project));
+    const testProjects = all.filter(isProjectInTest);
+    const published = all.filter((project) => !isProjectInTest(project));
     const blocks = LIBRARY_SUBJECTS.map((subject) => {
       const list = published.filter((project) => (project.subject || 'histoire') === subject.id);
       const tests = testProjects.filter((project) => (project.subject || 'histoire') === subject.id);
@@ -644,14 +654,14 @@
       const empty = filter === 'test'
         ? `<div class="empty-grid"><div class="empty-card empty-test"><span class="empty-icon"><svg class="ico"><use href="#i-test"/></svg></span>
              <h3>Aucune activité en test</h3>
-             <p>Les activités en cours de création se rangent dans cet onglet : les élèves ne les voient pas. Ajoute <code>test: true</code> dans la fiche de l’activité, puis retire-le pour la publier.</p>
+             <p>Les activités en cours de création se rangent dans cet onglet : les élèves ne les voient pas. Active le petit curseur <strong>Test</strong> d’une activité dans <strong>Clio &gt; Panneau &gt; Espace élèves</strong> (ou ajoute <code>test: true</code> dans sa fiche) pour la mettre en test.</p>
            </div></div>`
         : `<div class="empty-grid"><div class="empty-card"><span class="empty-icon"><svg class="ico"><use href="#${subject.icon}"/></svg></span>
              <h3>Rien encore${filter === 'all' ? '' : ' en ' + esc(filter)}.</h3>
              <p>Les prochaines expériences de cette matière viendront se ranger ici.</p>
            </div></div>`;
       const cards = visible.length
-        ? (filter === 'test' ? `<div class="test-mode-note"><span class="test-mode-pill">Test</span><p><strong>Activités en test.</strong> Visibles seulement par toi : elles n’apparaissent pas dans l’espace élèves. Pour en publier une, retire <code>test: true</code> de sa fiche dans <code>app/data.js</code>.</p></div>` : '') + visible.map(projectCard).join('')
+        ? (filter === 'test' ? `<div class="test-mode-note"><span class="test-mode-pill">Test</span><p><strong>Activités en test.</strong> Visibles seulement par toi : elles n’apparaissent pas dans l’espace élèves. Pour en publier une, désactive son petit curseur <strong>Test</strong> dans <strong>Clio &gt; Panneau &gt; Espace élèves</strong> (ou retire <code>test: true</code> de sa fiche dans <code>app/data.js</code>).</p></div>` : '') + visible.map(projectCard).join('')
         : empty;
       const countLabel = `${list.length} expérience${list.length > 1 ? 's' : ''}${tests.length ? ` · ${tests.length} en test` : ''}`;
       return `<section class="subject-block subject-${subject.id}">
@@ -1085,7 +1095,7 @@
     mount.innerHTML = projects
       .map((raw) => {
         const p = projectView(raw);
-        const test = isTestProject(raw);
+        const test = isProjectInTest(raw);
         const open = projectIsOpen(p.id);
         const qrLinks = Array.isArray(p.qrLinks) ? p.qrLinks.filter((item) => item && item.id && item.url) : [];
         const teacherLinks = Array.isArray(p.teacherLinks) ? p.teacherLinks.filter((item) => item && item.url) : [];
@@ -1168,8 +1178,10 @@
     });
     const experiences = {};
     (D.PROJECTS || []).forEach((project) => {
-      if (isTestProject(project)) return;
-      experiences[project.id] = { visible: current?.experiences?.[project.id]?.visible !== false };
+      const ex = current?.experiences?.[project.id];
+      const visible = ex?.visible !== false;
+      const test = ex && typeof ex.test === 'boolean' ? ex.test : isTestProject(project);
+      experiences[project.id] = { visible, test };
     });
     return { levels, experiences };
   }
@@ -1194,10 +1206,10 @@
     if (!mount) return;
     ensureParcDebatWatch();
     const allProjects = D.PROJECTS || [];
-    const testProjects = allProjects.filter(isTestProject);
-    const projects = allProjects.filter((project) => !isTestProject(project));
     const manifest = studentManifest();
-    const gateProjects = projects.filter((project) => project.debatGate);
+    const projects = allProjects.filter((project) => manifest.experiences[project.id]?.test !== true);
+    const testProjects = allProjects.filter((project) => manifest.experiences[project.id]?.test === true);
+    const gateProjects = allProjects.filter((project) => project.debatGate);
 
     const levelCards = STUDENT_CLASSES.map((cls) => {
       const info = manifest.levels[cls.id] || { open: true, label: cls.label };
@@ -1221,18 +1233,25 @@
       </article>`;
     }).join('');
 
-    const expRows = projects.map((project) => {
+    const expRows = allProjects.map((project) => {
       const visible = manifest.experiences[project.id]?.visible !== false;
+      const inTest = manifest.experiences[project.id]?.test === true;
       const subject = (D.SUBJECTS[project.subject] || D.SUBJECTS.histoire).label;
-      return `<div class="student-exp-row${visible ? '' : ' is-hidden'}">
+      return `<div class="student-exp-row${visible && !inTest ? '' : ' is-hidden'}${inTest ? ' is-testmode' : ''}">
         <div class="student-exp-main">
           <strong>${esc(project.title)}</strong>
-          <span>${esc(subject)} · ${esc(project.level)} · ${Number(project.duration) || 0} min</span>
+          <span>${esc(subject)} · ${esc(project.level)} · ${Number(project.duration) || 0} min${inTest ? ' · <strong class="student-test-flag">en test</strong>' : ''}</span>
         </div>
-        <button type="button" class="student-switch${visible ? ' is-on' : ''}" data-student-exp-toggle="${esc(project.id)}" aria-pressed="${visible}"${studentBusy ? ' disabled' : ''}>
-          <span class="student-switch-track" aria-hidden="true"><span></span></span>
-          <span>${visible ? 'Visible' : 'Masquée'}</span>
-        </button>
+        <div class="student-exp-switches">
+          <button type="button" class="student-switch${visible ? ' is-on' : ''}" data-student-exp-toggle="${esc(project.id)}" aria-pressed="${visible}" title="Afficher ou masquer dans l’espace élèves"${studentBusy || inTest ? ' disabled' : ''}>
+            <span class="student-switch-track" aria-hidden="true"><span></span></span>
+            <span>${visible ? 'Visible' : 'Masquée'}</span>
+          </button>
+          <button type="button" class="student-switch student-test-switch${inTest ? ' is-on' : ''}" data-student-exp-test="${esc(project.id)}" aria-pressed="${inTest}" aria-label="Mode test de ${esc(project.title)}" title="Mode test : l’activité n’apparaît pas pour les élèves"${studentBusy ? ' disabled' : ''}>
+            <span class="student-switch-track" aria-hidden="true"><span></span></span>
+            <span>Test</span>
+          </button>
+        </div>
       </div>`;
     }).join('');
 
@@ -1253,7 +1272,7 @@
         <div><span class="badge badge-terre">Espace élèves</span><h2>Liens et disponibilité</h2></div>
         <span class="badge is-open">Publication directe</span>
       </div>
-      <p class="meta">Un lien unique par niveau. Ouvre ou ferme chaque lien, puis choisis les expériences que les élèves voient dans leur espace.</p>
+      <p class="meta">Un lien unique par niveau. Ouvre ou ferme chaque lien, puis choisis les expériences que les élèves voient dans leur espace. Le petit curseur <strong>Test</strong>, à côté de chaque activité, la met en mode test : elle reste dans ta bibliothèque mais n’apparaît plus pour les élèves.</p>
       <div class="student-level-grid">${levelCards}</div>
       ${debatRows ? `<div class="student-debat-box">${debatRows}</div>` : ''}
       <div class="student-exp-head">
@@ -1992,11 +2011,29 @@
       return;
     }
 
+    const studentExpTest = t.closest('[data-student-exp-test]');
+    if (studentExpTest) {
+      const project = (D.PROJECTS || []).find((p) => p.id === studentExpTest.dataset.studentExpTest);
+      if (!project) return;
+      const manifest = studentManifest();
+      const ex = manifest.experiences[project.id] || { visible: true, test: false };
+      const next = ex.test !== true;
+      ex.test = next;
+      manifest.experiences[project.id] = ex;
+      publishStudentManifest(
+        manifest,
+        next ? `« ${project.title} » passe en mode test : invisible pour les élèves.` : `« ${project.title} » sort du mode test.`,
+        'Publication impossible. Vérifie la connexion.'
+      );
+      return;
+    }
+
     const studentExpToggle = t.closest('[data-student-exp-toggle]');
     if (studentExpToggle) {
       const project = (D.PROJECTS || []).find((p) => p.id === studentExpToggle.dataset.studentExpToggle);
       if (!project) return;
       const manifest = studentManifest();
+      if (manifest.experiences[project.id]?.test === true) return;
       const next = manifest.experiences[project.id].visible === false;
       manifest.experiences[project.id].visible = next;
       publishStudentManifest(

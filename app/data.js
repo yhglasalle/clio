@@ -218,10 +218,10 @@
     blank: { label: 'Page blanche', description: 'Une couverture à compléter', pages: ['cover'] }
   };
 
-  /* Pour une activité en cours de création, ajouter `test: true` dans son objet.
-     Elle apparaît alors dans l’onglet « Test » de la bibliothèque (et dans le
-     panneau professeur), mais jamais dans l’espace élèves. Retirer `test: true`
-     quand l’activité est prête à être publiée. */
+  /* Mode test : `test: true` place une activité dans l’onglet « Test » de la
+     bibliothèque et la cache de l’espace élèves. Le professeur peut aussi
+     l’activer ou le désactiver activité par activité avec le petit curseur
+     « Test » dans Clio > Panneau > Espace élèves. */
   const PROJECTS = [{
     id: 'proj_egypte',
     inAppEditor: true,
@@ -330,6 +330,7 @@
   }, {
     id: 'proj_asterix',
     inAppEditor: true,
+    test: true,
     title: 'Parc Astérix : deux activités et un débat',
     subtitle: 'Le projet 2030, l’enquête sur le territoire et le débat',
     subject: 'geo',

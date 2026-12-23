@@ -1,6 +1,8 @@
 /* ============================================================
    Parc Astérix — contrôle du débat (onglet élève verrouillé)
-   Topic MQTT retenu : kleo/parc-asterix/debat-gate/v1
+   Deux canaux redondants :
+   - MQTT retenu : kleo/parc-asterix/debat-gate/v1
+   - PubNub (HTTPS, CORS) : fonctionne même si les WebSockets sont bloqués
    Par défaut : verrouillé. Le professeur ouvre depuis le panneau.
    ============================================================ */
 (function () {
@@ -10,10 +12,13 @@
   const BROKERS = [
     'wss://broker.emqx.io:8084/mqtt',
     'wss://broker.hivemq.com:8884/mqtt',
+    'wss://mqtt-dashboard.com:8884/mqtt',
     'wss://test.mosquitto.org:8081/mqtt'
   ];
   const TOPIC = 'kleo/parc-asterix/debat-gate/v1';
-  const OPEN_TTL = 4 * 3600 * 1000;
+  const PN_BASE = 'https://ps.pndsn.com';
+  const PN_CHANNEL = 'clio_hgemc_parc_asterix_debat_gate_v2_7f3c9a';
+  const PN_LOOKBACK = 3 * 3600 * 1e7; /* 3 h en unités timetoken PubNub (100 ns) */
 
   const state = { open: false, known: false, status: 'connecting', updatedAt: null, defaulted: false };
   const listeners = new Set();
@@ -22,6 +27,8 @@
   let connected = 0;
   let defaultTimer = null;
   let waiters = [];
+  let pnStarted = false;
+  let pnUuid = 'clio-parc-' + Math.random().toString(16).slice(2, 12);
 
   function cleanStamp(v) {
     if (typeof v !== 'string' || v.length > 40) return null;
@@ -38,17 +45,19 @@
   function applyData(data) {
     if (!data || typeof data.open !== 'boolean') return;
     const at = cleanStamp(data.updatedAt) || new Date().toISOString();
-    if (state.known && state.updatedAt && String(at) < String(state.updatedAt)) return;
-    let open = data.open;
-    if (open && Date.parse(at) < Date.now() - OPEN_TTL) open = false;
-    state.open = open;
+    if (state.known && state.updatedAt) {
+      if (String(at) < String(state.updatedAt)) return;
+      if (String(at) === String(state.updatedAt) && state.open === !!data.open) return;
+    }
+    state.open = !!data.open;
     state.known = true;
     state.updatedAt = at;
-    state.status = connected ? 'online' : state.status;
+    state.status = connected > 0 || pnStarted ? 'online' : state.status;
     state.defaulted = false;
     emit();
   }
 
+  /* ---------- canal MQTT ---------- */
   function onConnect(client) {
     connected += 1;
     try { client.subscribe(TOPIC, { qos: 1 }); } catch (e) {}
@@ -61,13 +70,74 @@
 
   function onClose() {
     connected = Math.max(0, connected - 1);
-    if (connected === 0) {
+    if (connected === 0 && !pnStarted) {
       state.status = 'connecting';
       emit();
     }
   }
 
+  /* ---------- canal PubNub (HTTPS, CORS, sans WebSocket) ---------- */
+  async function pnLoop(initialToken) {
+    let tt = initialToken;
+    while (true) {
+      const startedAt = Date.now();
+      try {
+        const ctrl = new AbortController();
+        const guard = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 34000);
+        const url = PN_BASE + '/subscribe/demo/' + PN_CHANNEL + '/0/' + tt + '?uuid=' + pnUuid;
+        const r = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(guard);
+        if (!r || !r.ok) throw new Error('http ' + (r ? r.status : 'error'));
+        const data = await r.json();
+        if (Array.isArray(data)) {
+          if (Array.isArray(data[0])) {
+            data[0].forEach((m) => {
+              if (m && typeof m === 'object' && typeof m.open === 'boolean' && cleanStamp(m.updatedAt)) applyData(m);
+            });
+          }
+          if (data[1]) tt = String(data[1]);
+        }
+      } catch (e) {
+        await new Promise((res) => setTimeout(res, 1800));
+        continue;
+      }
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < 900) await new Promise((res) => setTimeout(res, 900 - elapsed));
+    }
+  }
+
+  async function startPubNub() {
+    if (pnStarted) return;
+    pnStarted = true;
+    state.status = 'online';
+    let tt = null;
+    try {
+      const ctrl = new AbortController();
+      const guard = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 6000);
+      const r = await fetch(PN_BASE + '/time/0', { cache: 'no-store', signal: ctrl.signal });
+      clearTimeout(guard);
+      const t = await r.json();
+      const now = Array.isArray(t) ? Number(t[0]) : 0;
+      if (now > 0) tt = String(now - PN_LOOKBACK);
+    } catch (e) {}
+    if (!tt) tt = String(Date.now() * 10000 - PN_LOOKBACK);
+    pnLoop(tt);
+  }
+
+  function publishPubNub(open, updatedAt) {
+    if (typeof fetch !== 'function') return Promise.reject(new Error('fetch indisponible'));
+    const msg = encodeURIComponent(JSON.stringify({ open: !!open, updatedAt }));
+    return fetch(PN_BASE + '/publish/demo/demo/0/' + PN_CHANNEL + '/0/' + msg, { cache: 'no-store' })
+      .then((r) => (r && r.ok ? r.json() : Promise.reject(new Error('PubNub ' + (r ? r.status : 'erreur')))))
+      .then((data) => {
+        if (!Array.isArray(data) || data[0] !== 1) throw new Error('PubNub : publication refusée');
+        return true;
+      });
+  }
+
+  /* ---------- connexion ---------- */
   function connect(cb) {
+    startPubNub();
     if (typeof window.mqtt === 'undefined' || typeof window.mqtt.connect !== 'function') {
       if (cb) cb(false);
       return;
@@ -100,7 +170,8 @@
           if (topic !== TOPIC) return;
           try {
             const raw = String(payload && payload.toString ? payload.toString() : '').slice(0, 500);
-            applyData(JSON.parse(raw));
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed.open === 'boolean') applyData(parsed);
           } catch (e) {}
         });
       });
@@ -111,54 +182,70 @@
         state.known = true;
         state.open = false;
         state.defaulted = true;
-        state.status = connected ? 'online' : 'offline';
+        state.status = connected > 0 || pnStarted ? 'online' : 'offline';
         emit();
       }, 3800);
     }
   }
 
   function setOpen(open, cb) {
-    connect((ok) => {
-      if (!ok) { if (cb) cb(new Error('Connexion impossible au contrôle du débat.')); return; }
-      const updatedAt = new Date().toISOString();
-      const payload = JSON.stringify({ open: !!open, updatedAt });
-      const live = clients.filter((c) => c.connected);
-      if (!live.length) { if (cb) cb(new Error('Aucun serveur disponible.')); return; }
-      let done = false;
-      let failures = 0;
-      let lastErr = null;
-      let guard = null;
-      function succeed() {
-        if (done) return;
-        done = true;
+    const updatedAt = new Date().toISOString();
+    const payload = JSON.stringify({ open: !!open, updatedAt });
+    let finished = false;
+    let failures = 0;
+    let total = 0;
+    function succeed(via) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(guard);
+      state.open = !!open;
+      state.known = true;
+      state.updatedAt = updatedAt;
+      state.status = 'online';
+      state.defaulted = false;
+      emit();
+      if (cb) cb(null, { open: !!open, updatedAt, via });
+    }
+    function fail() {
+      if (finished) return;
+      failures += 1;
+      if (total > 0 && failures >= total) {
+        finished = true;
         clearTimeout(guard);
-        state.open = !!open;
-        state.known = true;
-        state.updatedAt = updatedAt;
-        state.status = 'online';
-        state.defaulted = false;
-        emit();
-        if (cb) cb(null, { open: !!open, updatedAt });
+        if (cb) cb(new Error('Publication impossible. Vérifie la connexion.'));
       }
-      function fail(err) {
-        if (done) return;
-        if (err) lastErr = err;
-        failures += 1;
-        if (failures >= live.length) {
-          done = true;
-          clearTimeout(guard);
-          if (cb) cb(lastErr || new Error('Publication impossible.'));
-        }
-      }
-      guard = setTimeout(succeed, 3000);
+    }
+    const guard = setTimeout(() => {
+      if (finished) return;
+      finished = true;
+      if (cb) cb(new Error('Le contrôle du débat ne répond pas.'));
+    }, 6500);
+
+    connect();
+
+    /* 1) PubNub en HTTPS : canal principal de secours */
+    total += 1;
+    publishPubNub(!!open, updatedAt).then(() => succeed('pubnub')).catch(fail);
+
+    /* 2) MQTT retenu, en parallèle, pour les appareils déjà connectés */
+    const live = clients.filter((c) => c.connected);
+    if (live.length) {
       live.forEach((c) => {
+        total += 1;
         try {
           c.publish(TOPIC, payload, { qos: 1, retain: true }, (err) => {
-            if (err) fail(err); else succeed();
+            if (err) fail(); else succeed('mqtt');
           });
-        } catch (e) { fail(e); }
+        } catch (e) { fail(); }
       });
-    });
+    } else {
+      connect((ok) => {
+        if (!ok || finished) return;
+        clients.filter((c) => c.connected).forEach((c) => {
+          try { c.publish(TOPIC, payload, { qos: 1, retain: true }); } catch (e) {}
+        });
+      });
+    }
   }
 
   function paint(snap) {

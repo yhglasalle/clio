@@ -9,41 +9,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="parc.css?v=20261223a">
+  <link rel="stylesheet" href="parc.css?v=20261224a">
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="index.html" aria-label="Parc Astérix, accueil des activités">
+      <div class="brand">
         <span class="brand-mark" aria-hidden="true">D</span>
         <span class="brand-copy"><strong>Parc Astérix</strong><small>Clio · Débat</small></span>
-      </a>
+      </div>
       <span class="topbar-spacer"></span>
-      <nav class="topbar-links" aria-label="Navigation">
-        <a class="top-link" href="index.html">Accueil</a>
+      <nav class="topbar-links" aria-label="Activité">
         <span class="top-pill">30 min</span>
       </nav>
     </div>
   </header>
 
-  <nav class="parc-tabs" aria-label="Activités Parc Astérix">
-    <div class="wrap parc-tabs-inner">
-      <a class="parc-tab" href="a.html">
-        <span class="parc-tab-label"><span class="parc-tab-kicker">Activité A</span><span class="parc-tab-name">Projet 2030</span></span>
-      </a>
-      <a class="parc-tab" href="b.html">
-        <span class="parc-tab-label"><span class="parc-tab-kicker">Activité B</span><span class="parc-tab-name">Enquête territoire</span></span>
-      </a>
-      <a class="parc-tab parc-tab-debat is-locked is-current" href="debat.html" data-debat-tab aria-current="page">
-        <span class="parc-tab-label"><span class="parc-tab-kicker">Débat</span><span class="parc-tab-name">Agrandir le parc ?</span></span>
-        <span class="parc-tab-state" data-debat-tab-status>Verrouillé</span>
-      </a>
-    </div>
-  </nav>
-
-
-  <main id="contenu" class="wrap">
+<main id="contenu" class="wrap">
 
     <section class="card debate-locked" id="debat-locked" aria-live="polite">
       <div class="locked-icon" aria-hidden="true">
@@ -53,10 +36,7 @@
       <h1>Le débat est verrouillé</h1>
       <p class="locked-text" data-debat-lock-status>Vérification du contrôle du professeur…</p>
       <p class="locked-help">Le professeur ouvrira cet onglet au moment du débat, depuis le panneau de contrôle. En attendant, poursuis ton activité.</p>
-      <div class="row" style="justify-content:center">
-        <a class="btn btn-dark" href="a.html">Activité A — Projet 2030</a>
-        <a class="btn btn-ghost" href="b.html">Activité B — Enquête</a>
-      </div>
+      <p class="locked-help" style="margin-bottom:0">Tu peux revenir à ton activité avec le bouton Retour de ton navigateur.</p>
     </section>
 
     <div id="debat-content" hidden>
@@ -65,7 +45,7 @@
         <div>
           <p class="kicker">Débat · 5 min de préparation + 25 min de débat</p>
           <h1 id="titre-debat">Faut-il continuer à <em>agrandir le parc</em> ?</h1>
-          <p class="lede">La classe se répartit en six rôles. Chacun reçoit un document très court et trois chiffres à utiliser pendant le débat. À la fin, la classe vote.</p>
+          <p class="lede">Sujet commun aux activités A et B : la classe se répartit en six rôles (directeur du parc, maire, agriculteur, militant environnemental, salarié saisonnier, visiteur). Chacun reçoit un document très court et trois chiffres à utiliser pendant le débat. À la fin, la classe vote.</p>
           <div class="hero-meta">
             <span class="hero-pill">6 rôles</span>
             <span class="hero-pill">5 min de préparation</span>
@@ -179,16 +159,15 @@
   <footer class="footer">
     <div class="wrap footer-inner">
       <div><strong>Parc Astérix · Débat — Faut-il continuer à agrandir le parc ?</strong><br>Clio · Géographie / EMC · Données 2016-2025, activité éditée en décembre 2026.</div>
-      <div class="footer-links"><a href="index.html">Accueil</a><a href="a.html">Activité A</a><a href="b.html">Activité B</a><a href="prof.html">Espace professeur</a></div>
     </div>
   </footer>
 
   <script src="../../vendor/mqtt.min.js"></script>
-  <script src="../../parc-gate.js?v=20261223a"></script>
-  <script src="commun.js?v=20261223a"></script>
-  <script src="data.js?v=20261223a"></script>
-  <script src="vote.js?v=20261223a"></script>
-  <script src="sync.js?v=20261223a"></script>
-  <script src="debat.js?v=20261223a"></script>
+  <script src="../../parc-gate.js?v=20261224a"></script>
+  <script src="commun.js?v=20261224a"></script>
+  <script src="data.js?v=20261224a"></script>
+  <script src="vote.js?v=20261224a"></script>
+  <script src="sync.js?v=20261224a"></script>
+  <script src="debat.js?v=20261224a"></script>
 </body>
 </html>

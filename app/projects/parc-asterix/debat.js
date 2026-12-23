@@ -288,6 +288,7 @@
   /* ---------- Démarrage ---------- */
   renderRole();
   paintVote();
+  if (window.ParcSync) window.ParcSync.bindActivity('debat', buildSyncPayload);
   scheduleSync();
   window.addEventListener('beforeunload', persist);
 })();

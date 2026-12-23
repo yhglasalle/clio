@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" role="img" aria-labelledby="illu-title illu-desc">
+  <title id="illu-title">Le Parc Astérix dans la campagne</title>
+  <desc id="illu-desc">Illustration : montagnes russes, grande roue et château au milieu des bois, des champs de blé, de l’autoroute et d’un TGV, avec Paris à l’horizon.</desc>
+  <defs>
+    <linearGradient id="illu-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDF6E6"/>
+      <stop offset=".58" stop-color="#FAE9C9"/>
+      <stop offset="1" stop-color="#F3D6A3"/>
+    </linearGradient>
+    <linearGradient id="illu-hill-far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C6D6BE"/>
+      <stop offset="1" stop-color="#A9C3A6"/>
+    </linearGradient>
+    <linearGradient id="illu-hill-mid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E7F68"/>
+      <stop offset="1" stop-color="#1F5A4A"/>
+    </linearGradient>
+    <linearGradient id="illu-meadow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2E725D"/>
+      <stop offset="1" stop-color="#153F35"/>
+    </linearGradient>
+    <linearGradient id="illu-wheat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3CB6C"/>
+      <stop offset="1" stop-color="#D9A03A"/>
+    </linearGradient>
+    <linearGradient id="illu-road" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#D8CDBA"/>
+      <stop offset="1" stop-color="#B9AE99"/>
+    </linearGradient>
+    <clipPath id="illu-frame">
+      <rect width="560" height="440" rx="30"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#illu-frame)">
+    <!-- Ciel -->
+    <rect width="560" height="440" fill="url(#illu-sky)"/>
+    <circle cx="432" cy="102" r="92" fill="#F4C35D" opacity=".18"/>
+    <circle cx="432" cy="102" r="60" fill="#F2BE55"/>
+    <circle cx="416" cy="88" r="42" fill="#F8D37F" opacity=".55"/>
+
+    <!-- Nuages -->
+    <g fill="#FFFDF6" opacity=".78">
+      <path d="M62 96c0-12 10-21 23-21 8-15 27-22 45-17 9-9 25-11 36-3 16-3 30 7 32 21 12 1 21 9 21 20z"/>
+      <path d="M286 64c0-9 8-16 18-16 6-11 21-16 35-12 8-7 20-8 28-2 12-2 22 5 24 16 9 1 16 7 16 14z" opacity=".8"/>
+      <path d="M500 144c0-8 6-14 15-14 5-9 17-13 28-10 6-5 15-6 22-2z" opacity=".65"/>
+    </g>
+
+    <!-- Oiseaux -->
+    <g fill="none" stroke="#4E7A70" stroke-width="2.4" stroke-linecap="round" opacity=".65">
+      <path d="M112 130c5-5 9-5 13 0 4-5 8-5 13 0"/>
+      <path d="M148 114c4-4 7-4 10 0 3-4 6-4 10 0"/>
+      <path d="M342 118c4-4 8-4 12 0 4-4 8-4 12 0"/>
+    </g>
+
+    <!-- Paris à l'horizon -->
+    <g fill="#9FB6A9" opacity=".72">
+      <path d="M18 246h56v-10h10v10h14v-16h9v16h12v-8h10v8h32v-22h8v22h14v-12h8v12h14v7H18z"/>
+      <!-- Tour Eiffel stylisée -->
+      <path d="M74 196l-10 50h7l4-22 4 22h7z"/>
+      <path d="M64 228h22v3H64zM68 214h14v3H68z"/>
+      <!-- Sacré-Cœur / dômes -->
+      <path d="M130 222c0-9 6-14 13-14s13 5 13 14z"/>
+      <rect x="140" y="204" width="6" height="12" rx="3"/>
+      <rect x="166" y="222" width="22" height="24" rx="2"/>
+      <path d="M166 222c0-8 5-12 11-12s11 4 11 12z"/>
+    </g>
+
+    <!-- Collines lointaines -->
+    <path d="M0 252c70-26 140-28 206-10 72-34 150-32 224-6 52-18 96-18 130-6v50H0z" fill="url(#illu-hill-far)"/>
+
+    <!-- TGV sur viaduc -->
+    <g opacity=".95">
+      <rect x="24" y="238" width="150" height="9" rx="3" fill="#8A9E93"/>
+      <g fill="#7A8F84">
+        <rect x="34" y="247" width="6" height="18"/><rect x="62" y="247" width="6" height="18"/><rect x="90" y="247" width="6" height="18"/><rect x="118" y="247" width="6" height="18"/><rect x="146" y="247" width="6" height="18"/>
+        <rect x="160" y="247" width="6" height="18"/>
+      </g>
+      <!-- rame TGV -->
+      <path d="M28 230c12-8 28-12 48-12h74c14 0 24 5 28 12z" fill="#F7F1E2"/>
+      <path d="M42 230c10-6 22-9 36-9h20v9z" fill="#4E8CA3"/>
+      <rect x="100" y="222" width="44" height="4" rx="2" fill="#D8552E"/>
+      <rect x="32" y="232" width="140" height="4" rx="2" fill="#4E7A70"/>
+      <circle cx="52" cy="235" r="2.2" fill="#2A3B34"/><circle cx="76" cy="235" r="2.2" fill="#2A3B34"/><circle cx="100" cy="235" r="2.2" fill="#2A3B34"/><circle cx="134" cy="235" r="2.2" fill="#2A3B34"/>
+    </g>
+
+    <!-- Grande roue -->
+    <g transform="translate(452 192)">
+      <g stroke="#FFF8E8" stroke-width="2.4" opacity=".9">
+        <circle r="62" fill="rgba(255,248,232,.1)"/>
+        <circle r="44" fill="none" opacity=".55"/>
+        <path d="M0-62V62M-62 0H62M-44-44L44 44M44-44L-44 44M-54-31L54 31M54-31L-54 31"/>
+      </g>
+      <g fill="#CF6028">
+        <circle cx="0" cy="-62" r="7"/><circle cx="53" cy="-31" r="7"/><circle cx="62" cy="0" r="7"/><circle cx="53" cy="31" r="7"/>
+        <circle cx="0" cy="62" r="7"/><circle cx="-53" cy="31" r="7"/><circle cx="-62" cy="0" r="7"/><circle cx="-53" cy="-31" r="7"/>
+      </g>
+      <g fill="#F3C76B">
+        <circle cx="31" cy="-53" r="5.5"/><circle cx="62" cy="0" r="5.5"/><circle cx="31" cy="53" r="5.5"/><circle cx="-31" cy="53" r="5.5"/><circle cx="-62" cy="0" r="5.5"/><circle cx="-31" cy="-53" r="5.5"/>
+      </g>
+      <circle r="10" fill="#FFF8E8" stroke="#153F35" stroke-width="4"/>
+      <path d="M-16 62L0 0l16 62" fill="none" stroke="#153F35" stroke-width="5" stroke-linecap="round"/>
+    </g>
+
+    <!-- Bois / forêt -->
+    <g fill="#1F5A4A">
+      <circle cx="34" cy="284" r="34"/><circle cx="76" cy="276" r="30"/><circle cx="118" cy="286" r="28"/><circle cx="292" cy="286" r="30"/><circle cx="336" cy="278" r="34"/><circle cx="388" cy="286" r="30"/><circle cx="530" cy="286" r="30"/><circle cx="556" cy="294" r="26"/>
+    </g>
+    <g fill="#2C6B58">
+      <circle cx="24" cy="300" r="30"/><circle cx="66" cy="294" r="32"/><circle cx="108" cy="298" r="30"/><circle cx="308" cy="298" r="32"/><circle cx="352" cy="292" r="36"/><circle cx="398" cy="298" r="30"/><circle cx="522" cy="300" r="30"/>
+    </g>
+
+    <!-- Montagnes russes -->
+    <g>
+      <!-- supports -->
+      <g stroke="#EADFC9" stroke-width="3" opacity=".7" stroke-linecap="round">
+        <path d="M118 270V196M142 270V164M166 270V178M190 270V160M214 270V188M238 270V214M258 270V236"/>
+        <path d="M118 232L142 196M142 226L166 200M190 206L214 190"/>
+      </g>
+      <!-- rail arrière -->
+      <path d="M100 262C118 210 138 128 172 136c24 6 26 54 10 68-12 11-28 3-24-20 5-27 40-62 74-46 24 11 36 60 64 76" fill="none" stroke="#8C3B1F" stroke-width="11" stroke-linecap="round" opacity=".5"/>
+      <!-- rail principal -->
+      <path d="M96 258C114 204 136 120 170 128c25 6 28 58 12 72-13 11-30 2-26-22 5-29 42-66 78-49 25 12 38 64 68 80" fill="none" stroke="#CF6028" stroke-width="9" stroke-linecap="round"/>
+      <path d="M96 258C114 204 136 120 170 128c25 6 28 58 12 72-13 11-30 2-26-22 5-29 42-66 78-49 25 12 38 64 68 80" fill="none" stroke="#FFF1D8" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="3 9"/>
+      <!-- train coaster -->
+      <g transform="translate(152 131) rotate(18)">
+        <rect x="-34" y="-12" width="46" height="16" rx="7" fill="#F3C76B"/>
+        <rect x="-30" y="-8" width="14" height="8" rx="3" fill="#153F35"/>
+        <rect x="-12" y="-8" width="14" height="8" rx="3" fill="#153F35"/>
+        <circle cx="-24" cy="6" r="4" fill="#153F35"/><circle cx="-8" cy="6" r="4" fill="#153F35"/><circle cx="4" cy="6" r="4" fill="#153F35"/>
+      </g>
+    </g>
+
+    <!-- Château de conte de fées -->
+    <g>
+      <path d="M292 272V206h58v66z" fill="#FFF3DE"/>
+      <path d="M292 272V206h58v66z" fill="none" stroke="#E5D2B2" stroke-width="2"/>
+      <path d="M302 272V178h38v94z" fill="#FBE8C8"/>
+      <!-- toits -->
+      <path d="M318 142l15 40h-30z" fill="#CF6028"/>
+      <path d="M318 142l15 40h-15z" fill="#B4501F"/>
+      <path d="M300 196l10-28 10 28z" fill="#E2A63A"/>
+      <path d="M322 196l8-22 8 22z" fill="#E2A63A"/>
+      <path d="M338 194l13-30 11 30z" fill="#CF6028"/>
+      <!-- porte et fenêtres -->
+      <path d="M313 270v-28c0-8 10-8 10 0v28z" fill="#1F5A4A"/>
+      <rect x="305" y="214" width="8" height="12" rx="4" fill="#E2A63A"/>
+      <rect x="323" y="206" width="9" height="14" rx="4.5" fill="#E2A63A"/>
+      <rect x="331" y="224" width="7" height="11" rx="3.5" fill="#E2A63A"/>
+      <!-- drapeaux -->
+      <path d="M318 142v-22l14 5-14 5" fill="#153F35"/>
+      <path d="M300 168v-14l10 4-10 4" fill="#CF6028"/>
+      <path d="M351 164v-14l9 4-9 4" fill="#CF6028"/>
+    </g>
+
+    <!-- Prairie -->
+    <path d="M0 282c90-18 170-16 250-2 86-22 184-22 310-2v162H0z" fill="url(#illu-meadow)"/>
+    <path d="M0 300c100-18 190-12 270 0 90-16 190-18 290-4v40H0z" fill="#2A6A56" opacity=".55"/>
+
+    <!-- Allée et visiteurs -->
+    <path d="M236 440c22-54 48-92 78-128 12-15 30-32 46-48" fill="none" stroke="#E8DCC6" stroke-width="26" stroke-linecap="round" opacity=".92"/>
+    <g fill="#153F35">
+      <circle cx="268" cy="344" r="5.5"/><rect x="264" y="350" width="8" height="16" rx="4"/><rect x="264" y="364" width="3" height="9" rx="1.5"/><rect x="269" y="364" width="3" height="9" rx="1.5"/>
+      <circle cx="292" cy="320" r="5"/><rect x="288" y="325" width="7.5" height="15" rx="3.6"/><rect x="288.5" y="338" width="2.8" height="8" rx="1.4"/><rect x="293" y="338" width="2.8" height="8" rx="1.4"/>
+    </g>
+    <g fill="#CF6028">
+      <circle cx="312" cy="310" r="5"/><rect x="308" y="315" width="7.5" height="15" rx="3.6"/><rect x="308.5" y="328" width="2.8" height="8" rx="1.4"/><rect x="313" y="328" width="2.8" height="8" rx="1.4"/>
+    </g>
+    <g fill="#F3C76B">
+      <circle cx="338" cy="288" r="4.6"/><rect x="334.5" y="293" width="7" height="13" rx="3.4"/>
+    </g>
+
+    <!-- Autoroute A1 stylisée -->
+    <path d="M560 380c-52-12-92-48-120-102" fill="none" stroke="#8B8477" stroke-width="44" opacity=".25"/>
+    <path d="M560 380c-52-12-92-48-120-102" fill="none" stroke="url(#illu-road)" stroke-width="34" stroke-linecap="round"/>
+    <path d="M560 380c-52-12-92-48-120-102" fill="none" stroke="#FFF8E8" stroke-width="2.6" stroke-dasharray="10 10" opacity=".9"/>
+    <!-- voiture -->
+    <g transform="translate(492 322) rotate(-34)">
+      <rect x="-13" y="-7" width="26" height="13" rx="5" fill="#F3C76B"/>
+      <rect x="-6" y="-5" width="12" height="6" rx="2.5" fill="#153F35"/>
+      <circle cx="-8" cy="6" r="2.6" fill="#153F35"/><circle cx="8" cy="6" r="2.6" fill="#153F35"/>
+    </g>
+
+    <!-- Champs de blé -->
+    <path d="M0 440V352c68-24 142-20 204 6 30 12 50 34 56 82z" fill="url(#illu-wheat)"/>
+    <path d="M0 440V372c58-18 114-12 162 8 24 10 40 30 46 60z" fill="#F6D98C" opacity=".7"/>
+    <g stroke="#B98524" stroke-width="2.2" stroke-linecap="round" opacity=".65">
+      <path d="M36 398v24M44 404v20M52 392v26M66 406v20M78 398v24M92 410v18M108 402v24M126 414v16M144 408v22M164 418v18M186 412v24M210 424v16"/>
+    </g>
+    <g fill="#FFF3D0" opacity=".85">
+      <circle cx="8" cy="356" r="3"/><circle cx="150" cy="360" r="2.4"/><circle cx="236" cy="394" r="2.6"/>
+    </g>
+    <g fill="#F6D98C">
+      <circle cx="34" cy="392" r="2.6"/><circle cx="52" cy="386" r="2.2"/><circle cx="78" cy="392" r="2.6"/><circle cx="108" cy="396" r="2.2"/><circle cx="126" cy="408" r="2.4"/><circle cx="164" cy="402" r="2.2"/><circle cx="210" cy="418" r="2.4"/>
+    </g>
+
+    <!-- Arbres premier plan -->
+    <g>
+      <rect x="462" y="342" width="7" height="40" rx="3" fill="#5A3B22"/>
+      <circle cx="466" cy="326" r="30" fill="#1F5A4A"/>
+      <circle cx="446" cy="342" r="22" fill="#2C6B58"/>
+      <circle cx="486" cy="340" r="24" fill="#2C6B58"/>
+    </g>
+    <g>
+      <rect x="30" y="360" width="6" height="34" rx="3" fill="#5A3B22"/>
+      <circle cx="33" cy="348" r="24" fill="#1F5A4A"/>
+      <circle cx="17" cy="360" r="17" fill="#2C6B58"/>
+    </g>
+  </g>
+</svg>

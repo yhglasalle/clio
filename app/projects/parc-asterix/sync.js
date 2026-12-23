@@ -2,8 +2,11 @@
    Parc Astérix — envoi chiffré des réponses au professeur
    - Le tableau professeur (reponses.html) publie une clé publique RSA.
    - Chaque appareil élève chiffre ses réponses (AES-GCM + RSA-OAEP)
-     et les publie sur un topic MQTT public, sans données en clair.
-   - Le professeur retrouve les réponses dans « Réponses des élèves ».
+     et les envoie au professeur :
+       * MQTT (message retenu) ;
+       * PubNub en HTTPS (secours si les WebSockets sont bloqués).
+   - Une barre en bas de l'activité affiche le prénom de l'élève et
+     un bouton « Envoyer mon travail au professeur ».
    ============================================================ */
 (function () {
   'use strict';
@@ -12,11 +15,17 @@
   const BROKERS = [
     'wss://broker.emqx.io:8084/mqtt',
     'wss://broker.hivemq.com:8884/mqtt',
+    'wss://mqtt-dashboard.com:8884/mqtt',
     'wss://test.mosquitto.org:8081/mqtt'
   ];
   const ROOT = 'clio/parc-asterix/reponses/v1';
   const T_KEY = ROOT + '/key';
   const T_RESP = ROOT + '/r/';
+  const PN_BASE = 'https://ps.pndsn.com';
+  const PN_KEY_CHANNEL = 'clio_hgemc_parc_asterix_reponses_key_v1_7f3c9a';
+  const PN_RESP_CHANNEL = 'clio_hgemc_parc_asterix_reponses_copies_v1_7f3c9a';
+  const PN_LOOKBACK = 3 * 3600 * 1e7; /* 3 h (timetoken PubNub en 100 ns) */
+  const PN_CHUNK = 1500;
   const NAME_KEY = 'clio_parc_eleve_nom_v1';
   const ID_KEY = 'clio_parc_device_id_v1';
 
@@ -59,9 +68,76 @@
     keyAtMs: 0,
     queue: {},
     timers: {},
+    pendingExplicit: {},
     ready: false
   };
+  const sentListeners = new Set();
+  let currentActivity = '';
+  let payloadBuilder = null;
+  let bar = null;
+  let modal = null;
+  let pnUuid = 'clio-parc-eleve-' + Math.random().toString(16).slice(2, 12);
 
+  /* ---------- PubNub : publication par morceaux (GET, CORS) ---------- */
+  function pnPublish(channel, obj) {
+    if (typeof fetch !== 'function') return Promise.reject(new Error('fetch indisponible'));
+    const url = PN_BASE + '/publish/demo/demo/0/' + channel + '/0/' + encodeURIComponent(JSON.stringify(obj));
+    return fetch(url, { cache: 'no-store' })
+      .then((r) => (r && r.ok ? r.json() : Promise.reject(new Error('PubNub ' + (r ? r.status : 'erreur')))))
+      .then((data) => {
+        if (!Array.isArray(data) || data[0] !== 1) throw new Error('PubNub : publication refusée');
+        return true;
+      });
+  }
+
+  function pnPublishChunks(channel, base, raw) {
+    const chunks = [];
+    for (let i = 0; i < raw.length; i += PN_CHUNK) chunks.push(raw.slice(i, i + PN_CHUNK));
+    if (!chunks.length) chunks.push('');
+    let chain = Promise.resolve();
+    chunks.forEach((c, i) => {
+      chain = chain.then(() => pnPublish(channel, Object.assign({}, base, { i, n: chunks.length, c })));
+    });
+    return chain;
+  }
+
+  async function pnWatch(channel, onMsg, lookback) {
+    const windowUnits = lookback || PN_LOOKBACK;
+    let tt = null;
+    try {
+      const ctrl = new AbortController();
+      const guard = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 6000);
+      const r = await fetch(PN_BASE + '/time/0', { cache: 'no-store', signal: ctrl.signal });
+      clearTimeout(guard);
+      const t = await r.json();
+      const now = Array.isArray(t) ? Number(t[0]) : 0;
+      if (now > 0) tt = String(now - windowUnits);
+    } catch (e) {}
+    if (!tt) tt = String(Date.now() * 10000 - windowUnits);
+    while (true) {
+      const startedAt = Date.now();
+      try {
+        const ctrl = new AbortController();
+        const guard = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 34000);
+        const url = PN_BASE + '/subscribe/demo/' + channel + '/0/' + tt + '?uuid=' + pnUuid;
+        const r = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(guard);
+        if (!r || !r.ok) throw new Error('http ' + (r ? r.status : 'error'));
+        const data = await r.json();
+        if (Array.isArray(data)) {
+          if (Array.isArray(data[0])) data[0].forEach((m) => { try { onMsg(m); } catch (e) {} });
+          if (data[1]) tt = String(data[1]);
+        }
+      } catch (e) {
+        await new Promise((res) => setTimeout(res, 1800));
+        continue;
+      }
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < 900) await new Promise((res) => setTimeout(res, 900 - elapsed));
+    }
+  }
+
+  /* ---------- MQTT ---------- */
   function start() {
     if (typeof window.mqtt === 'undefined' || typeof window.mqtt.connect !== 'function') return;
     BROKERS.forEach((url) => {
@@ -106,6 +182,27 @@
     } catch (e) {}
   }
 
+  /* Clé publique reçue par PubNub (morceaux reconstitués par `at`). */
+  const pnKeyParts = new Map();
+  function onKeyPn(msg) {
+    if (!msg || msg.t !== 'key' || !msg.at || typeof msg.c !== 'string') return;
+    const total = Number(msg.n) || 1;
+    const idx = Number(msg.i) || 0;
+    if (idx < 0 || idx >= total || total > 20) return;
+    let entry = pnKeyParts.get(msg.at);
+    if (!entry) {
+      if (pnKeyParts.size > 30) pnKeyParts.delete(pnKeyParts.keys().next().value);
+      entry = { total, chunks: [] };
+      pnKeyParts.set(msg.at, entry);
+    }
+    entry.chunks[idx] = msg.c;
+    let complete = true;
+    for (let i = 0; i < entry.total; i += 1) { if (!entry.chunks[i]) { complete = false; break; } }
+    if (!complete) return;
+    pnKeyParts.delete(msg.at);
+    try { onKey(JSON.parse(entry.chunks.join(''))); } catch (e) {}
+  }
+
   async function pack(obj) {
     const json = JSON.stringify(obj);
     const bytes = new TextEncoder().encode(json);
@@ -118,13 +215,19 @@
     return { z: 0, data: bytes };
   }
 
-  async function flush(activity) {
-    if (!state.aes || !state.encKey || !name) return;
-    if (!Object.prototype.hasOwnProperty.call(state.queue, activity)) return;
-    const live = state.clients.filter((c) => c.connected);
-    if (!live.length) return;
+  function notifySent(activity, at, explicit) {
+    sentListeners.forEach((fn) => { try { fn(activity, at, !!explicit); } catch (e) {} });
+  }
+
+  async function sendActivity(activity) {
+    if (!Object.prototype.hasOwnProperty.call(state.queue, activity)) return { ok: false, reason: 'empty' };
+    if (!name) return { ok: false, reason: 'noname' };
+    if (!state.aes || !state.encKey) return { ok: false, reason: 'nokey' };
+    let body;
+    let envelope;
+    let topic;
     try {
-      const body = {
+      body = {
         v: 1,
         name: name.slice(0, 60),
         activity,
@@ -134,7 +237,7 @@
       const packed = await pack(body);
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, state.aes, packed.data);
-      const envelope = JSON.stringify({
+      envelope = JSON.stringify({
         v: 1,
         id,
         k: state.encKey,
@@ -143,11 +246,50 @@
         z: packed.z,
         d: b64(ct)
       });
-      const topic = T_RESP + id + '/' + activity;
+      topic = T_RESP + id + '/' + activity;
+    } catch (e) { return { ok: false, reason: 'crypto' }; }
+
+    const live = state.clients.filter((c) => c.connected);
+    return new Promise((resolve) => {
+      let done = false;
+      let fails = 0;
+      let total = 0;
+      const explicit = !!state.pendingExplicit[activity];
+      const complete = (res) => {
+        if (done) return;
+        done = true;
+        clearTimeout(guard);
+        if (res.ok) {
+          delete state.pendingExplicit[activity];
+          notifySent(activity, res.at, explicit);
+        }
+        resolve(res);
+      };
+      const maybeFail = () => {
+        if (!done && total > 0 && fails >= total) complete({ ok: false, reason: 'publish' });
+      };
+      const guard = setTimeout(() => complete({ ok: false, reason: 'publish' }), 7000);
+
+      /* 1) PubNub (HTTPS) : fonctionne même sans WebSocket */
+      total += 1;
+      pnPublishChunks(PN_RESP_CHANNEL, { t: 'r', id, act: activity, at: body.at, ka: state.keyAt }, envelope)
+        .then(() => complete({ ok: true, at: body.at, via: 'pubnub' }))
+        .catch(() => { fails += 1; maybeFail(); });
+
+      /* 2) MQTT retenu, en parallèle */
       live.forEach((c) => {
-        try { c.publish(topic, envelope, { qos: 1, retain: true }); } catch (e) {}
+        total += 1;
+        try {
+          c.publish(topic, envelope, { qos: 1, retain: true }, (err) => {
+            if (err) { fails += 1; maybeFail(); } else complete({ ok: true, at: body.at, via: 'mqtt' });
+          });
+        } catch (e) { fails += 1; maybeFail(); }
       });
-    } catch (e) {}
+    });
+  }
+
+  function flush(activity) {
+    return sendActivity(activity);
   }
 
   function flushAll() {
@@ -161,6 +303,7 @@
     });
   }
 
+  /* Mise à jour automatique (le professeur voit l'avancement en direct). */
   function publish(activity, data) {
     if (!activity || typeof data !== 'object' || data == null) return;
     state.queue[activity] = data;
@@ -168,29 +311,115 @@
     state.timers[activity] = setTimeout(() => {
       state.timers[activity] = 0;
       flush(activity);
-    }, 500);
+    }, 600);
   }
 
-  /* ---------- prénom de l'élève ---------- */
-  let modal = null;
-  let chip = null;
+  /* Envoi explicite demandé par l'élève : attend la clé quelques secondes. */
+  async function sendNow(activity, data) {
+    if (data && typeof data === 'object') state.queue[activity] = data;
+    if (!name) return { ok: false, reason: 'noname' };
+    if (state.timers[activity]) { clearTimeout(state.timers[activity]); state.timers[activity] = 0; }
+    state.pendingExplicit[activity] = true;
+    const deadline = Date.now() + 5000;
+    while (true) {
+      if (state.aes && state.encKey) {
+        return sendActivity(activity);
+      }
+      if (Date.now() >= deadline) return { ok: false, reason: 'nokey', queued: true };
+      await new Promise((r) => setTimeout(r, 350));
+    }
+  }
+
+  function bindActivity(activity, builder) {
+    currentActivity = activity;
+    payloadBuilder = typeof builder === 'function' ? builder : null;
+  }
+
+  function onSent(cb) {
+    if (typeof cb !== 'function') return () => {};
+    sentListeners.add(cb);
+    return () => sentListeners.delete(cb);
+  }
+
+  /* ---------- barre élève : prénom + envoi au professeur ---------- */
+  function setStatus(text, tone) {
+    const el = document.querySelector('#sync-status');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'student-bar-status' + (tone ? ' is-' + tone : '');
+  }
+
+  function paintName() {
+    const el = document.querySelector('[data-sync-name]');
+    if (el) el.textContent = name || 'Saisir mon prénom';
+    const btn = document.querySelector('#sync-name-btn');
+    if (btn) btn.classList.toggle('is-empty', !name);
+  }
+
+  function fmtHour(at) {
+    try { return new Date(at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+
+  function showSent(at) {
+    setStatus('Travail envoyé au professeur ✓' + (at ? ' (' + fmtHour(at) + ')' : ''), 'ok');
+  }
+
+  async function handleSendClick() {
+    const btn = document.querySelector('#sync-send-btn');
+    if (!btn || btn.disabled) return;
+    if (!currentActivity) return;
+    if (!name) {
+      setStatus('Entre ton prénom pour envoyer ton travail.', 'warn');
+      openNameModal(false);
+      return;
+    }
+    let payload = null;
+    try { payload = payloadBuilder ? payloadBuilder() : state.queue[currentActivity]; } catch (e) { payload = state.queue[currentActivity]; }
+    if (!payload) { setStatus('Rien à envoyer pour le moment.', 'warn'); return; }
+    btn.disabled = true;
+    btn.classList.add('is-sending');
+    setStatus('Envoi en cours…', 'busy');
+    let res;
+    try { res = await sendNow(currentActivity, payload); } catch (e) { res = { ok: false, reason: 'error' }; }
+    btn.disabled = false;
+    btn.classList.remove('is-sending');
+    if (res && res.ok) {
+      showSent(res.at);
+      return;
+    }
+    const reason = res && res.reason;
+    if (reason === 'noname') {
+      setStatus('Entre ton prénom pour envoyer ton travail.', 'warn');
+      openNameModal(false);
+    } else if (reason === 'nokey') {
+      setStatus('En attente : le professeur n’a pas encore ouvert la réception. Ton travail partira dès qu’il l’ouvrira.', 'warn');
+    } else {
+      setStatus('L’envoi n’a pas abouti. Réessaie dans un instant.', 'ko');
+    }
+  }
 
   function buildUi() {
-    chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'sync-name-chip';
-    chip.title = 'Modifier mon prénom';
-    chip.addEventListener('click', () => openNameModal(false));
-    document.body.appendChild(chip);
-    paintChip();
+    if (!document.body || document.getElementById('sync-send-btn')) return;
+    document.body.classList.add('has-workbar');
+    bar = document.createElement('div');
+    bar.className = 'student-bar';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Mon travail');
+    bar.innerHTML = `<div class="student-bar-inner">
+      <button type="button" class="student-bar-name" id="sync-name-btn" title="Modifier mon prénom">
+        <span class="sbn-label">Élève</span><strong data-sync-name>…</strong><span class="sbn-edit" aria-hidden="true">✎</span>
+      </button>
+      <span class="student-bar-status" id="sync-status" aria-live="polite"></span>
+      <button type="button" class="btn btn-primary btn-sm student-bar-send" id="sync-send-btn"><span class="sbs-long">Envoyer mon travail au professeur</span><span class="sbs-short">Envoyer au professeur</span></button>
+    </div>`;
+    document.body.appendChild(bar);
+    paintName();
+    bar.querySelector('#sync-name-btn').addEventListener('click', () => openNameModal(false));
+    bar.querySelector('#sync-send-btn').addEventListener('click', handleSendClick);
+    sentListeners.add((activity, at, explicit) => {
+      if (explicit && activity === currentActivity) showSent(at);
+    });
     if (!name) openNameModal(true);
-  }
-
-  function paintChip() {
-    if (!chip) return;
-    chip.innerHTML = name
-      ? '<span class="snc-label">Élève</span><strong>' + esc(name) + '</strong><span class="snc-edit" aria-hidden="true">✎</span>'
-      : '<span class="snc-label">Élève</span><strong>Saisir mon prénom</strong>';
   }
 
   function openNameModal(first) {
@@ -203,7 +432,7 @@
     modal.innerHTML = `<form class="sync-name-card">
       <p class="kicker" style="color:var(--terracotta-dark)">${first ? 'Avant de commencer' : 'Mon prénom'}</p>
       <h2 id="sync-name-title">Comment tu t’appelles ?</h2>
-      <p>Ton prénom permet au professeur de retrouver tes réponses. Il reste sur cet appareil et n’apparaît pas dans les activités.</p>
+      <p>Ton prénom permet au professeur de retrouver tes réponses et ton travail. Il reste sur cet appareil et n’apparaît pas dans l’activité.</p>
       <label for="sync-name-input">Prénom (ou les deux prénoms du binôme)</label>
       <input id="sync-name-input" type="text" maxlength="60" autocomplete="given-name" required value="${esc(name)}" placeholder="Ex. Léa ou Léa & Tom">
       <div class="sync-name-actions">
@@ -220,7 +449,7 @@
       if (!value) { input.focus(); return; }
       name = value;
       lsSet(NAME_KEY, name);
-      paintChip();
+      paintName();
       close();
       flushAll();
     });
@@ -232,6 +461,8 @@
 
   function boot() {
     buildUi();
+    /* La clé du professeur est republiée toutes les 4 min tant que son tableau est ouvert. */
+    pnWatch(PN_KEY_CHANNEL, onKeyPn, 25 * 60 * 1e7);
     start();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
@@ -239,6 +470,9 @@
 
   window.ParcSync = {
     publish,
+    sendNow,
+    bindActivity,
+    onSent,
     getName: () => name,
     getId: () => id
   };

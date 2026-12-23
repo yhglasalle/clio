@@ -10,34 +10,30 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-  <link rel="stylesheet" href="parc.css?v=20261223a">
+  <link rel="stylesheet" href="parc.css?v=20261224a">
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="index.html" aria-label="Parc Astérix, accueil des activités">
+      <div class="brand">
         <span class="brand-mark" aria-hidden="true">B</span>
         <span class="brand-copy"><strong>Parc Astérix</strong><small>Clio · Géographie 3e</small></span>
-      </a>
+      </div>
       <span class="topbar-spacer"></span>
-      <nav class="topbar-links" aria-label="Navigation">
-        <a class="top-link" href="index.html">Accueil</a>
+      <nav class="topbar-links" aria-label="Activité">
         <span class="top-pill">30 min</span>
       </nav>
     </div>
   </header>
 
-  <nav class="parc-tabs" aria-label="Activités Parc Astérix">
+  <nav class="parc-tabs" aria-label="Débat">
     <div class="wrap parc-tabs-inner">
-      <a class="parc-tab" href="a.html">
-        <span class="parc-tab-label"><span class="parc-tab-kicker">Activité A</span><span class="parc-tab-name">Projet 2030</span></span>
-      </a>
-      <a class="parc-tab is-current" href="b.html" aria-current="page">
+      <span class="parc-tab is-current">
         <span class="parc-tab-label"><span class="parc-tab-kicker">Activité B</span><span class="parc-tab-name">Enquête territoire</span></span>
-      </a>
+      </span>
       <a class="parc-tab parc-tab-debat is-locked" href="debat.html" data-debat-tab>
-        <span class="parc-tab-label"><span class="parc-tab-kicker">Débat</span><span class="parc-tab-name">Agrandir le parc ?</span></span>
+        <span class="parc-tab-label"><span class="parc-tab-kicker">Débat</span><span class="parc-tab-name">Faut-il agrandir le parc ?</span></span>
         <span class="parc-tab-state" data-debat-tab-status>Verrouillé</span>
       </a>
     </div>
@@ -84,7 +80,7 @@
       <div class="section-head">
         <div>
           <div class="step-title"><span class="step-num">2</span><h2 id="titre-carte">La carte : pourquoi ici ?</h2><span class="time-chip">10 min</span></div>
-          <p class="sub">Place les 5 repères sur une vraie carte (OpenStreetMap), puis affiche les flux de visiteurs. La correction est automatique, avec une tolérance de quelques kilomètres autour de chaque lieu.</p>
+          <p class="sub">Place les 5 repères où tu veux sur une vraie carte (OpenStreetMap) : tu peux les déplacer librement, même s’ils sont mal placés. La correction indique ensuite s’ils sont au bon endroit, puis tu peux afficher les flux de visiteurs.</p>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-map">Réinitialiser la carte</button>
       </div>
@@ -94,7 +90,7 @@
           <div class="map-toolbar">
             <div>
               <h3 style="font-family:var(--font-display);font-size:21px;font-weight:600">Île-de-France et sud de l’Oise — carte réelle</h3>
-              <p class="muted" style="font-size:12px;margin-top:2px">Fond OpenStreetMap : zoome avec + / −, déplace la carte en glissant, puis clique pour placer le repère.</p>
+              <p class="muted" style="font-size:12px;margin-top:2px">Fond OpenStreetMap : zoome avec + / −, déplace la carte en glissant, puis clique n’importe où pour placer le repère. Tu pourras le déplacer en le sélectionnant à nouveau.</p>
             </div>
             <span class="map-score" id="map-score">0 / 5 placés</span>
           </div>
@@ -113,7 +109,7 @@
         <aside class="map-side">
           <div class="card">
             <h3 style="font-family:var(--font-display);font-size:21px;font-weight:600">Étiquettes à placer</h3>
-            <p class="muted" style="font-size:12.5px;margin:3px 0 11px">Sélectionne une étiquette, puis clique sur la vraie carte. Zoome pour lire les noms de communes et d’axes.</p>
+            <p class="muted" style="font-size:12.5px;margin:3px 0 11px">Sélectionne une étiquette, puis clique sur la vraie carte, où tu veux. Tu peux replacer une étiquette à tout moment.</p>
             <div class="palette" id="palette"></div>
           </div>
 
@@ -126,7 +122,7 @@
 
           <div class="card map-legend">
             <h4>Lire la carte</h4>
-            <div class="legend-row"><span class="legend-dot"></span> Repère placé</div>
+            <div class="legend-row"><span class="legend-dot"></span> Repère placé (déplaçable)</div>
             <div class="legend-row"><span class="legend-swatch"></span> A1 mise en évidence</div>
             <div class="legend-row"><span class="legend-swatch is-dashed" style="border-color:#C58B20"></span> Flux longue distance par l’A1</div>
             <p class="muted" style="font-size:10.5px;line-height:1.45;margin-top:8px">Fond de carte réel : © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> — tuiles OpenStreetMap France (décembre 2026). Le nom du Parc Astérix a été masqué pour l’exercice.</p>
@@ -281,7 +277,6 @@
         <div class="writing-foot">
           <div class="row">
             <button type="button" class="btn btn-primary" id="btn-save-conclusion">Enregistrer ma conclusion</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-print-b">Imprimer / PDF</button>
           </div>
           <span class="save-state" id="save-state-b">Enregistrement automatique sur cet appareil</span>
         </div>
@@ -292,15 +287,14 @@
   <footer class="footer">
     <div class="wrap footer-inner">
       <div><strong>Parc Astérix · Activité B — Enquête sur le territoire</strong><br>Clio · Géographie · Les espaces productifs de services · Données 2016-2025, activité éditée en décembre 2026.</div>
-      <div class="footer-links"><a href="index.html">Accueil</a><a href="a.html">Activité A</a><a href="debat.html">Débat</a><a href="prof.html">Espace professeur</a></div>
     </div>
   </footer>
 
   <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
   <script src="../../vendor/mqtt.min.js"></script>
-  <script src="../../parc-gate.js?v=20261223a"></script>
-  <script src="commun.js?v=20261223a"></script>
-  <script src="sync.js?v=20261223a"></script>
-  <script src="b.js?v=20261223a"></script>
+  <script src="../../parc-gate.js?v=20261224a"></script>
+  <script src="commun.js?v=20261224a"></script>
+  <script src="sync.js?v=20261224a"></script>
+  <script src="b.js?v=20261224a"></script>
 </body>
 </html>

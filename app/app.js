@@ -1119,18 +1119,8 @@
           ${qrLinks.length ? `<div class="prof-qr-links">
             <p class="meta">${test
               ? `<strong>Aperçu en test${qrLinks.length ? ` (${qrLinks.length} QR)` : ''}.</strong> Cette activité est en cours de création : elle n’apparaît pas dans l’espace élèves.`
-              : `<strong>QR codes à scanner par les élèves (${qrLinks.length}).</strong> Chaque QR ouvre directement son activité ; l’onglet Débat qu’elle contient reste verrouillé jusqu’à ce que tu l’ouvres ci-dessous.`}</p>
+              : `<strong>QR codes à scanner par les élèves (${qrLinks.length}).</strong> Chaque QR ouvre directement son activité ; l’onglet Débat qu’elle contient reste verrouillé jusqu’à ce que tu l’ouvres dans la section « Espace élèves »${p.debatGate ? ' (bouton « Ouvrir le débat »)' : ''}.`}</p>
             <div class="prof-qr-grid">${qrCards}</div>
-          </div>` : ''}
-          ${p.debatGate ? `<div class="prof-debat-gate" data-prof-parc-gate>
-            <div class="pdg-copy">
-              <strong>Onglet Débat — contrôle en direct</strong>
-              <span class="meta" data-parc-gate-hint>${parcDebatGate.open ? 'Les élèves peuvent ouvrir l’onglet Débat. Pense à le verrouiller après le débat.' : (parcDebatGate.known ? 'Les élèves voient l’onglet Débat verrouillé.' : 'Lecture de l’état du débat…')}</span>
-            </div>
-            <div class="pdg-actions">
-              <span class="badge ${parcDebatGate.open ? 'is-open' : 'is-closed'}" data-parc-gate-badge>${parcDebatGate.open ? 'Débat ouvert' : 'Débat verrouillé'}</span>
-              <button type="button" class="btn ${parcDebatGate.open ? 'btn-ghost' : 'btn-primary'} btn-sm" data-parc-debat-toggle>${parcDebatGate.open ? 'Verrouiller le débat' : 'Ouvrir le débat'}</button>
-            </div>
           </div>` : ''}
           <div class="prof-exp-body${qrLinks.length ? ' prof-exp-body-compact' : ''}">
             <div class="qr-box" id="prof-qr-${esc(p.id)}"></div>
@@ -1202,10 +1192,12 @@
   function renderStudentPanel() {
     const mount = $('#student-admin');
     if (!mount) return;
+    ensureParcDebatWatch();
     const allProjects = D.PROJECTS || [];
     const testProjects = allProjects.filter(isTestProject);
     const projects = allProjects.filter((project) => !isTestProject(project));
     const manifest = studentManifest();
+    const gateProjects = projects.filter((project) => project.debatGate);
 
     const levelCards = STUDENT_CLASSES.map((cls) => {
       const info = manifest.levels[cls.id] || { open: true, label: cls.label };
@@ -1244,6 +1236,18 @@
       </div>`;
     }).join('');
 
+    const debatRows = gateProjects.map(() => `<div class="student-debat-row" data-prof-parc-gate>
+        <div class="student-exp-main">
+          <strong>Débat — Faut-il continuer à agrandir le parc ?</strong>
+          <span>Sujet commun aux activités A et B · ouvrir ou verrouiller l’onglet Débat des élèves</span>
+          <span class="student-debat-hint" data-parc-gate-hint>${parcDebatGate.open ? 'Les élèves peuvent ouvrir l’onglet Débat. Pense à le verrouiller après le débat.' : (parcDebatGate.known ? 'Les élèves voient l’onglet Débat verrouillé.' : 'Lecture de l’état du débat…')}</span>
+        </div>
+        <div class="student-debat-actions">
+          <span class="badge ${parcDebatGate.open ? 'is-open' : 'is-closed'}" data-parc-gate-badge>${parcDebatGate.open ? 'Débat ouvert' : 'Débat verrouillé'}</span>
+          <button type="button" class="btn ${parcDebatGate.open ? 'btn-ghost' : 'btn-primary'} btn-sm" data-parc-debat-toggle>${parcDebatGate.open ? 'Verrouiller le débat' : 'Ouvrir le débat'}</button>
+        </div>
+      </div>`).join('');
+
     mount.innerHTML = `<section class="panel student-admin">
       <div class="prof-card-head">
         <div><span class="badge badge-terre">Espace élèves</span><h2>Liens et disponibilité</h2></div>
@@ -1251,6 +1255,7 @@
       </div>
       <p class="meta">Un lien unique par niveau. Ouvre ou ferme chaque lien, puis choisis les expériences que les élèves voient dans leur espace.</p>
       <div class="student-level-grid">${levelCards}</div>
+      ${debatRows ? `<div class="student-debat-box">${debatRows}</div>` : ''}
       <div class="student-exp-head">
         <h3>Expériences visibles</h3>
         <span class="meta">${projects.filter((project) => manifest.experiences[project.id]?.visible !== false).length} sur ${projects.length}</span>
@@ -1259,6 +1264,7 @@
       ${testProjects.length ? `<p class="meta student-test-note"><span class="badge badge-test">Test</span> ${testProjects.length} activité${testProjects.length > 1 ? 's' : ''} en test ${testProjects.length > 1 ? 'n’apparaissent pas' : 'n’apparaît pas'} dans l’espace élèves : ${testProjects.map((project) => esc(project.title)).join(', ')}.</p>` : ''}
       <p class="meta tiny">Les changements sont publiés en quelques secondes. Le lien élève reste une commodité de classe : il ne protège pas des données sensibles.</p>
     </section>`;
+    updateParcDebatUi();
 
     $$('[data-student-class-label]').forEach((inp) => {
       inp.addEventListener('change', () => {

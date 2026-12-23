@@ -1,6 +1,7 @@
 /* ============================================================
    Parc Astérix — tableau professeur des réponses des élèves
-   Reçoit les réponses chiffrées (RSA-OAEP + AES-GCM) via MQTT,
+   Reçoit les réponses chiffrées (RSA-OAEP + AES-GCM) via MQTT et
+   via PubNub en HTTPS (secours si les WebSockets sont bloqués),
    les déchiffre avec la clé privée du professeur et les affiche.
    ============================================================ */
 (function () {
@@ -9,11 +10,17 @@
   const BROKERS = [
     'wss://broker.emqx.io:8084/mqtt',
     'wss://broker.hivemq.com:8884/mqtt',
+    'wss://mqtt-dashboard.com:8884/mqtt',
     'wss://test.mosquitto.org:8081/mqtt'
   ];
   const ROOT = 'clio/parc-asterix/reponses/v1';
   const T_KEY = ROOT + '/key';
   const T_RESP = ROOT + '/r/';
+  const PN_BASE = 'https://ps.pndsn.com';
+  const PN_KEY_CHANNEL = 'clio_hgemc_parc_asterix_reponses_key_v1_7f3c9a';
+  const PN_RESP_CHANNEL = 'clio_hgemc_parc_asterix_reponses_copies_v1_7f3c9a';
+  const PN_LOOKBACK = 3 * 3600 * 1e7;
+  const PN_CHUNK = 1500;
   const KEY_LS = 'clio.parc.reponses.key.v2';
   const ACT_LABELS = { a: 'Activité A — Projet 2030', b: 'Activité B — Enquête', debat: 'Débat — Agrandir le parc ?' };
 
@@ -36,6 +43,7 @@
     expanded: false,
     connected: 0,
     connectedFlags: [],
+    pnActive: false,
     renderQueued: false,
     started: false
   };
@@ -81,6 +89,7 @@
   function publishKeyAll() {
     if (!S.keyRec) return;
     S.clients.forEach((c) => { if (c && c.connected) { try { c.publish(T_KEY, JSON.stringify(S.keyRec), { qos: 1, retain: true }); } catch (e) {} } });
+    publishKeyPubNub();
   }
 
   async function openMessage(msg) {
@@ -98,8 +107,123 @@
     } catch (e) { return null; }
   }
 
+  function ingest(id, body) {
+    if (!/^[a-z0-9]{8,24}$/.test(id)) return;
+    if (!body || !body.activity || !ACT_LABELS[body.activity]) return;
+    const at = Number(body.at) || 0;
+    const key = id + '|' + body.activity;
+    const prev = S.responses.get(key);
+    if (prev && prev.at >= at) return;
+    S.responses.set(key, {
+      id,
+      activity: body.activity,
+      name: String(body.name || 'Élève').slice(0, 60),
+      at,
+      data: body.data && typeof body.data === 'object' ? body.data : {}
+    });
+    queueRender();
+  }
+
+  /* ---------- secours HTTPS PubNub (sans WebSocket) ---------- */
+  function pnPublish(channel, obj) {
+    if (typeof fetch !== 'function') return Promise.reject(new Error('fetch indisponible'));
+    const url = PN_BASE + '/publish/demo/demo/0/' + channel + '/0/' + encodeURIComponent(JSON.stringify(obj));
+    return fetch(url, { cache: 'no-store' })
+      .then((r) => (r && r.ok ? r.json() : Promise.reject(new Error('PubNub ' + (r ? r.status : 'erreur')))))
+      .then((data) => {
+        if (!Array.isArray(data) || data[0] !== 1) throw new Error('PubNub : publication refusée');
+        return true;
+      });
+  }
+
+  function pnPublishChunks(channel, base, raw) {
+    const chunks = [];
+    for (let i = 0; i < raw.length; i += PN_CHUNK) chunks.push(raw.slice(i, i + PN_CHUNK));
+    if (!chunks.length) chunks.push('');
+    let chain = Promise.resolve();
+    chunks.forEach((c, i) => {
+      chain = chain.then(() => pnPublish(channel, Object.assign({}, base, { i, n: chunks.length, c })));
+    });
+    return chain;
+  }
+
+  let lastPnKeyAt = 0;
+  function publishKeyPubNub(force) {
+    if (!S.keyRec) return;
+    if (!force && Date.now() - lastPnKeyAt < 4000) return;
+    lastPnKeyAt = Date.now();
+    pnPublishChunks(PN_KEY_CHANNEL, { t: 'key', at: S.keyRec.at }, JSON.stringify(S.keyRec)).catch(() => {});
+  }
+
+  const pnEnvParts = new Map();
+  async function onPnMessage(msg) {
+    if (!msg || msg.t !== 'r' || !msg.id || !msg.act || typeof msg.c !== 'string') return;
+    const total = Number(msg.n) || 1;
+    const idx = Number(msg.i) || 0;
+    if (idx < 0 || idx >= total || total > 30) return;
+    const partKey = msg.id + '|' + msg.act + '|' + (msg.at || '');
+    let entry = pnEnvParts.get(partKey);
+    if (!entry) {
+      if (pnEnvParts.size > 300) pnEnvParts.delete(pnEnvParts.keys().next().value);
+      entry = { total, chunks: [] };
+      pnEnvParts.set(partKey, entry);
+    }
+    entry.chunks[idx] = msg.c;
+    for (let i = 0; i < entry.total; i += 1) { if (!entry.chunks[i]) return; }
+    pnEnvParts.delete(partKey);
+    let env;
+    try { env = JSON.parse(entry.chunks.join('')); } catch (e) { return; }
+    if (!env || env.id !== msg.id) return;
+    const body = await openMessage(env);
+    if (!body || body.activity !== msg.act) return;
+    ingest(msg.id, body);
+  }
+
+  async function pnWatch(channel, onMsg) {
+    let tt = null;
+    try {
+      const ctrl = new AbortController();
+      const guard = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 6000);
+      const r = await fetch(PN_BASE + '/time/0', { cache: 'no-store', signal: ctrl.signal });
+      clearTimeout(guard);
+      const t = await r.json();
+      const now = Array.isArray(t) ? Number(t[0]) : 0;
+      if (now > 0) tt = String(now - PN_LOOKBACK);
+    } catch (e) {}
+    if (!tt) tt = String(Date.now() * 10000 - PN_LOOKBACK);
+    const uuid = 'clio-parc-prof-' + Math.random().toString(16).slice(2, 12);
+    while (true) {
+      const startedAt = Date.now();
+      try {
+        const ctrl = new AbortController();
+        const guard = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 34000);
+        const r = await fetch(PN_BASE + '/subscribe/demo/' + channel + '/0/' + tt + '?uuid=' + uuid, { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(guard);
+        if (!r || !r.ok) throw new Error('http ' + (r ? r.status : 'error'));
+        const data = await r.json();
+        if (Array.isArray(data)) {
+          if (Array.isArray(data[0])) data[0].forEach((m) => { onPnMessage(m).catch(() => {}); });
+          if (data[1]) tt = String(data[1]);
+        }
+      } catch (e) {
+        await new Promise((res) => setTimeout(res, 1800));
+        continue;
+      }
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < 900) await new Promise((res) => setTimeout(res, 900 - elapsed));
+    }
+  }
+
+  function startPubNub() {
+    if (S.pnActive) return;
+    S.pnActive = true;
+    pnWatch(PN_RESP_CHANNEL, onPnMessage).catch(() => {});
+    setConn();
+  }
+
   /* ---------- connexion MQTT ---------- */
   function connect() {
+    startPubNub();
     if (typeof window.mqtt === 'undefined') { setConn(); return; }
     BROKERS.forEach((url, i) => {
       let c;
@@ -130,27 +254,15 @@
           if (await useRecord(msg)) {
             saveRecord(msg);
             S.responses.clear();
+            publishKeyPubNub(true);
             renderAll();
           }
           return;
         }
         if (!topic.startsWith(T_RESP)) return;
         const id = topic.slice(T_RESP.length).split('/')[0];
-        if (!/^[a-z0-9]{8,24}$/.test(id)) return;
         const body = await openMessage(msg);
-        if (!body || !body.activity || !ACT_LABELS[body.activity]) return;
-        const at = Number(body.at) || 0;
-        const key = id + '|' + body.activity;
-        const prev = S.responses.get(key);
-        if (prev && prev.at >= at) return;
-        S.responses.set(key, {
-          id,
-          activity: body.activity,
-          name: String(body.name || 'Élève').slice(0, 60),
-          at,
-          data: body.data && typeof body.data === 'object' ? body.data : {}
-        });
-        queueRender();
+        ingest(id, body);
       });
     });
   }
@@ -158,9 +270,10 @@
   function setConn() {
     const el = $('#resp-conn');
     if (!el) return;
-    el.classList.toggle('is-on', S.connected > 0);
-    $('#resp-conn-text').textContent = S.connected > 0
-      ? `Connecté — les réponses arrivent en direct (${S.connected} serveur${S.connected > 1 ? 's' : ''})`
+    const on = S.connected > 0 || S.pnActive;
+    el.classList.toggle('is-on', on);
+    $('#resp-conn-text').textContent = on
+      ? `Connecté — les réponses arrivent en direct${S.connected > 0 ? ` (${S.connected} serveur${S.connected > 1 ? 's' : ''})` : ' (HTTPS)'}`
       : 'Connexion aux réponses en cours…';
   }
 
@@ -357,6 +470,9 @@
     const saved = readRecord();
     if (!(saved && await useRecord(saved))) await createRecord();
     else publishKeyAll();
+    startPubNub();
+    publishKeyPubNub();
+    setInterval(() => publishKeyPubNub(true), 240000);
     connect();
     bindUi();
     renderAll();

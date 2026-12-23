@@ -9,34 +9,30 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="parc.css?v=20261223a">
+  <link rel="stylesheet" href="parc.css?v=20261224a">
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="index.html" aria-label="Parc Astérix, accueil des activités">
+      <div class="brand">
         <span class="brand-mark" aria-hidden="true">A</span>
         <span class="brand-copy"><strong>Parc Astérix</strong><small>Clio · Géographie 3e</small></span>
-      </a>
+      </div>
       <span class="topbar-spacer"></span>
-      <nav class="topbar-links" aria-label="Navigation">
-        <a class="top-link" href="index.html">Accueil</a>
+      <nav class="topbar-links" aria-label="Activité">
         <span class="top-pill">30 min</span>
       </nav>
     </div>
   </header>
 
-  <nav class="parc-tabs" aria-label="Activités Parc Astérix">
+  <nav class="parc-tabs" aria-label="Débat">
     <div class="wrap parc-tabs-inner">
-      <a class="parc-tab is-current" href="a.html" aria-current="page">
+      <span class="parc-tab is-current">
         <span class="parc-tab-label"><span class="parc-tab-kicker">Activité A</span><span class="parc-tab-name">Projet 2030</span></span>
-      </a>
-      <a class="parc-tab" href="b.html">
-        <span class="parc-tab-label"><span class="parc-tab-kicker">Activité B</span><span class="parc-tab-name">Enquête territoire</span></span>
-      </a>
+      </span>
       <a class="parc-tab parc-tab-debat is-locked" href="debat.html" data-debat-tab>
-        <span class="parc-tab-label"><span class="parc-tab-kicker">Débat</span><span class="parc-tab-name">Agrandir le parc ?</span></span>
+        <span class="parc-tab-label"><span class="parc-tab-kicker">Débat</span><span class="parc-tab-name">Faut-il agrandir le parc ?</span></span>
         <span class="parc-tab-state" data-debat-tab-status>Verrouillé</span>
       </a>
     </div>
@@ -340,7 +336,6 @@
         <div class="writing-foot">
           <div class="row">
             <button type="button" class="btn btn-primary" id="btn-save-conclusion">Enregistrer mon avis</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-print-a">Imprimer / PDF</button>
           </div>
           <span class="save-state" id="save-state-a">Enregistrement automatique sur cet appareil</span>
         </div>
@@ -351,14 +346,13 @@
   <footer class="footer">
     <div class="wrap footer-inner">
       <div><strong>Parc Astérix · Activité A — Le projet d’agrandissement</strong><br>Clio · Géographie · Les espaces productifs de services · Données 2016-2025, activité éditée en décembre 2026.</div>
-      <div class="footer-links"><a href="index.html">Accueil</a><a href="b.html">Activité B</a><a href="debat.html">Débat</a><a href="prof.html">Espace professeur</a></div>
     </div>
   </footer>
 
   <script src="../../vendor/mqtt.min.js"></script>
-  <script src="../../parc-gate.js?v=20261223a"></script>
-  <script src="commun.js?v=20261223a"></script>
-  <script src="sync.js?v=20261223a"></script>
-  <script src="a.js?v=20261223a"></script>
+  <script src="../../parc-gate.js?v=20261224a"></script>
+  <script src="commun.js?v=20261224a"></script>
+  <script src="sync.js?v=20261224a"></script>
+  <script src="a.js?v=20261224a"></script>
 </body>
 </html>

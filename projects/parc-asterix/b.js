@@ -160,6 +160,30 @@
     setTimeout(() => { if (map) map.invalidateSize(); }, 120);
   }
 
+  /* Position libre choisie par l'élève (même si c'est faux). */
+  function getPlacedLatLng(id) {
+    const pos = state.map.positions && state.map.positions[id];
+    if (pos && Number.isFinite(Number(pos.lat)) && Number.isFinite(Number(pos.lng))) {
+      return { lat: Number(pos.lat), lng: Number(pos.lng) };
+    }
+    /* Anciennes sauvegardes : le repère était posé sur la cible. */
+    const t = TARGETS[id];
+    if (t && Number.isFinite(t.lat) && Number.isFinite(t.lng)) return { lat: t.lat, lng: t.lng };
+    if (t && t.line) return { lat: A1_POINTS[0][0], lng: A1_POINTS[0][1] };
+    return null;
+  }
+
+  function isPlacementCorrect(id, ll) {
+    const t = TARGETS[id];
+    if (!t || !ll) return false;
+    const d = t.line ? distToA1Meters(ll, A1_POINTS) : haversineMeters(ll, { lat: t.lat, lng: t.lng });
+    return d <= t.tol;
+  }
+
+  function placedOkCount() {
+    return MAP_ITEMS.filter((id) => state.map.placed[id] && isPlacementCorrect(id, getPlacedLatLng(id))).length;
+  }
+
   function drawMapLayers() {
     if (!map || typeof window.L === 'undefined') return;
     if (placedLayer) map.removeLayer(placedLayer);
@@ -180,8 +204,9 @@
       }).addTo(flowLayer);
     });
 
-    /* A1 mise en évidence */
-    if (placed.a1) {
+    /* A1 mise en évidence quand le repère est bien placé */
+    const a1Pos = placed.a1 ? getPlacedLatLng('a1') : null;
+    if (a1Pos && isPlacementCorrect('a1', a1Pos)) {
       window.L.polyline(A1_POINTS, { color: '#CF6028', weight: 7, opacity: 0.94, lineCap: 'round', interactive: false }).addTo(placedLayer);
       window.L.marker([49.178, 2.606], {
         interactive: false,
@@ -189,20 +214,22 @@
       }).addTo(placedLayer);
     }
 
-    /* Repères placés */
+    /* Repères placés librement : chacun reste à l'endroit choisi par l'élève */
     MAP_ITEMS.forEach((id) => {
-      if (id === 'a1' || !placed[id]) return;
+      if (!placed[id]) return;
       const t = TARGETS[id];
-      const offset = t.dir === 'right' ? [16, 0] : t.dir === 'bottom' ? [0, 14] : [0, -30];
-      window.L.marker([t.lat, t.lng], {
+      const ll = getPlacedLatLng(id);
+      if (!ll) return;
+      const ok = isPlacementCorrect(id, ll);
+      window.L.marker([ll.lat, ll.lng], {
         interactive: false,
         icon: window.L.divIcon({
           className: 'parc-pin-wrap',
-          html: `<span class="parc-pin" style="--c:${t.color}"></span>`,
+          html: `<span class="parc-pin${ok ? ' is-ok' : ''}" style="--c:${ok ? '#2C7A58' : t.color}"></span>`,
           iconSize: [28, 36], iconAnchor: [14, 34]
         })
-      }).bindTooltip(t.label, {
-        permanent: true, direction: t.dir || 'top', offset, className: 'parc-map-label', opacity: 1
+      }).bindTooltip(t.label + (ok ? '' : ' · à revoir'), {
+        permanent: true, direction: 'top', offset: [0, -28], className: 'parc-map-label', opacity: 1
       }).addTo(placedLayer);
     });
   }
@@ -219,11 +246,12 @@
     $('#palette').innerHTML = MAP_ITEMS.map((id) => {
       const t = TARGETS[id];
       const done = !!placed[id];
-      const active = state.map.active === id && !done;
-      return `<button type="button" class="palette-item${active ? ' is-active' : ''}${done ? ' is-done' : ''}" data-map-item="${id}" aria-pressed="${active}"${done ? ' disabled' : ''}>
+      const active = state.map.active === id;
+      const ok = done && isPlacementCorrect(id, getPlacedLatLng(id));
+      return `<button type="button" class="palette-item${active ? ' is-active' : ''}${done ? ' is-done' : ''}${done && !ok ? ' is-toreview' : ''}" data-map-item="${id}" aria-pressed="${active}" title="${done ? 'Cliquer pour déplacer ce repère' : 'Sélectionner cette étiquette'}">
         <span class="pi-dot" aria-hidden="true">${done ? '' : ITEM_LETTERS[id]}</span>
         <span class="pi-text">${esc(t.label)}</span>
-        <span class="pi-check" aria-hidden="true">✓</span>
+        <span class="pi-check" aria-hidden="true">${done ? (ok ? '✓' : '↻') : ''}</span>
       </button>`;
     }).join('');
   }
@@ -250,7 +278,8 @@
 
   function renderMap() {
     const placedCount = MAP_ITEMS.filter((id) => state.map.placed[id]).length;
-    $('#map-score').textContent = `${placedCount} / 5 placés` + (state.map.errors ? ` · ${state.map.errors} essai${state.map.errors > 1 ? 's' : ''}` : '');
+    const okCount = placedOkCount();
+    $('#map-score').textContent = `${placedCount} / 5 placés` + (placedCount ? ` · ${okCount} bien placé${okCount > 1 ? 's' : ''}` : '');
     drawMapLayers();
     renderPalette();
     renderFlowsPanel();
@@ -259,33 +288,31 @@
   function handleMapClick(evt) {
     const id = state.map.active;
     if (!id) { setMapFeedback('Choisis d’abord une étiquette dans la liste, puis clique sur la carte.', 'warn'); return; }
-    if (state.map.placed[id]) return;
     const t = TARGETS[id];
-    const d = t.line ? distToA1Meters(evt.latlng, A1_POINTS) : haversineMeters(evt.latlng, { lat: t.lat, lng: t.lng });
-    if (d <= t.tol) {
-      state.map.placed[id] = true;
-      state.map.active = null;
-      persist();
-      renderMap();
-      setMapFeedback(t.success, 'ok');
-      const count = MAP_ITEMS.filter((x) => state.map.placed[x]).length;
-      if (count === MAP_ITEMS.length) {
-        toast('Carte complète ! Affiche les flux de visiteurs.', 'ok');
-        setMapFeedback('Carte complète ! Tu peux maintenant afficher les flux de visiteurs et répondre aux questions.', 'ok');
-      } else {
-        toast('Bien placé !', 'ok');
-      }
-      return;
-    }
-    state.map.errors = (state.map.errors || 0) + 1;
+    const ll = { lat: evt.latlng.lat, lng: evt.latlng.lng };
+    /* Placement libre : le repère reste exactement là où l'élève a cliqué. */
+    state.map.positions = state.map.positions || {};
+    state.map.positions[id] = ll;
+    state.map.placed[id] = true;
+    state.map.active = null;
     persist();
     renderMap();
-    if (d <= t.near) {
-      setMapFeedback(t.line ? 'Tu chauffes : tu es à côté de l’autoroute. Clique sur son tracé (l’étiquette reste sélectionnée).' : 'Tu chauffes : rapproche-toi encore (l’étiquette reste sélectionnée). Zoome si besoin.', 'warn');
-      toast('Presque ! Rapproche-toi.', 'warn');
+    const ok = isPlacementCorrect(id, ll);
+    const count = MAP_ITEMS.filter((x) => state.map.placed[x]).length;
+    const okCount = placedOkCount();
+    if (count < MAP_ITEMS.length) {
+      setMapFeedback(ok
+        ? `${t.success} Tu peux encore déplacer ce repère en le sélectionnant à nouveau.`
+        : `Repère « ${t.label} » placé ici. Il n’est pas au bon endroit : sélectionne-le à nouveau pour le déplacer où tu veux.`, ok ? 'ok' : 'warn');
+      toast(ok ? 'Bien placé !' : 'Repère placé.', ok ? 'ok' : '');
+      return;
+    }
+    if (okCount === MAP_ITEMS.length) {
+      setMapFeedback('Carte complète et bien placée ! Tu peux afficher les flux de visiteurs et répondre aux questions.', 'ok');
+      toast('Carte complète et bien placée !', 'ok');
     } else {
-      setMapFeedback('Pas ici. Zoome et observe les noms de communes et les axes, puis clique à nouveau : l’étiquette reste sélectionnée.', 'ko');
-      toast('Pas ici : observe la carte.', 'ko');
+      setMapFeedback(`Carte complète : ${okCount} repère${okCount > 1 ? 's' : ''} bien placé${okCount > 1 ? 's' : ''} sur 5. Tu peux déplacer ceux qui sont à revoir, puis afficher les flux.`, 'warn');
+      toast('Carte complète ! Tu peux déplacer les repères à revoir.', 'warn');
     }
   }
 
@@ -705,11 +732,21 @@
   };
   let stored = load(KEY, {});
   let state = Object.assign({}, defaultState, stored);
-  state.map = Object.assign({ placed: {}, active: null, flows: [], errors: 0 }, stored.map || {});
+  state.map = Object.assign({ placed: {}, positions: {}, active: null, flows: [] }, stored.map || {});
   state.map.placed = state.map.placed && typeof state.map.placed === 'object' ? state.map.placed : {};
-  MAP_ITEMS.forEach((id) => { if (state.map.placed[id]) state.map.placed[id] = true; });
+  state.map.positions = state.map.positions && typeof state.map.positions === 'object' ? state.map.positions : {};
+  MAP_ITEMS.forEach((id) => {
+    if (state.map.placed[id]) state.map.placed[id] = true;
+    const pos = state.map.positions[id];
+    if (pos && Number.isFinite(Number(pos.lat)) && Number.isFinite(Number(pos.lng))) {
+      state.map.positions[id] = { lat: Number(pos.lat), lng: Number(pos.lng) };
+    } else {
+      delete state.map.positions[id];
+    }
+  });
   state.map.flows = Array.isArray(state.map.flows) ? state.map.flows.filter((id) => FLOWS.some((f) => f.id === id)) : [];
-  if (state.map.active && (state.map.placed[state.map.active] || !TARGETS[state.map.active])) state.map.active = null;
+  if (state.map.active && !TARGETS[state.map.active]) state.map.active = null;
+  delete state.map.errors;
   state.mapQcm = Object.assign({ answers: {}, checked: false }, stored.mapQcm || {});
   state.calc = Object.assign({ visitors: '', perm: '', days: '', checked: false }, stored.calc || {});
   state.rank = Object.assign({ order: [], justif: '', checked: false }, stored.rank || {});
@@ -723,13 +760,16 @@
   /* --- Carte --- */
   $('#palette').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-map-item]');
-    if (!btn || btn.disabled) return;
+    if (!btn || !TARGETS[btn.dataset.mapItem]) return;
     const id = btn.dataset.mapItem;
     state.map.active = state.map.active === id ? null : id;
     persist();
     renderPalette();
     if (state.map.active) {
-      setMapFeedback(`Étiquette « ${TARGETS[id].label} » sélectionnée : clique sur la carte à l’endroit que tu penses correct.`);
+      const done = !!state.map.placed[id];
+      setMapFeedback(done
+        ? `Étiquette « ${TARGETS[id].label} » sélectionnée : clique sur la carte pour la déplacer où tu veux.`
+        : `Étiquette « ${TARGETS[id].label} » sélectionnée : clique sur la carte, à l’endroit que tu veux.`);
     } else {
       setMapFeedback('Choisis une étiquette dans la liste, puis clique sur la carte.');
     }
@@ -747,7 +787,7 @@
     drawMapLayers();
   });
   $('#btn-reset-map').addEventListener('click', () => {
-    state.map = { placed: {}, active: null, flows: [], errors: 0 };
+    state.map = { placed: {}, positions: {}, active: null, flows: [] };
     persist();
     recenterMap();
     renderMap();
@@ -908,8 +948,6 @@
     if (count < 3) { toast(`Conclusion enregistrée, mais il manque ${3 - count} chiffre${3 - count > 1 ? 's' : ''} pour respecter la consigne.`, 'warn'); return; }
     toast(`Conclusion enregistrée avec ${count} chiffres. Bien joué !`, 'ok');
   });
-  $('#btn-print-b').addEventListener('click', () => window.print());
-
   /* --- Rail --- */
   const railSteps = $$('[data-rail]');
   function updateRail() {
@@ -933,12 +971,17 @@
 
   /* --- Envoi des réponses au professeur --- */
   function buildSyncPayload() {
-    const placedList = MAP_ITEMS.map((id) => ({
-      label: TARGETS[id].label,
-      value: state.map.placed[id] ? 'Placé' : 'Non placé',
-      ok: !!state.map.placed[id]
-    }));
+    const placedList = MAP_ITEMS.map((id) => {
+      const done = !!state.map.placed[id];
+      const ok = done && isPlacementCorrect(id, getPlacedLatLng(id));
+      return {
+        label: TARGETS[id].label,
+        value: done ? (ok ? 'Placé au bon endroit' : 'Placé (à revoir)') : 'Non placé',
+        ok
+      };
+    });
     const placedOk = MAP_ITEMS.filter((id) => state.map.placed[id]).length;
+    const placedRight = placedOkCount();
     const flowLabels = FLOWS.filter((f) => (state.map.flows || []).includes(f.id)).map((f) => f.label);
     const qcmItems = MAP_QCM.map((q) => {
       const val = state.mapQcm.answers[q.id];
@@ -971,7 +1014,7 @@
     return {
       activity: 'b',
       title: 'Activité B — Enquête sur le territoire',
-      summary: `Carte ${placedOk}/5 · QCM ${qcmOk}/${MAP_QCM.length} · Calculs ${calcOk}/3 · Classement ${state.rank.order.length}/5 · Acteurs ${state.match.matched.length}/${PAIRS.length} · Conclusion ${concl ? 'rédigée' : 'à rédiger'}`,
+      summary: `Carte ${placedOk}/5 placés (${placedRight} bien placés) · QCM ${qcmOk}/${MAP_QCM.length} · Calculs ${calcOk}/3 · Classement ${state.rank.order.length}/5 · Acteurs ${state.match.matched.length}/${PAIRS.length} · Conclusion ${concl ? 'rédigée' : 'à rédiger'}`,
       sections: [
         { title: 'Carte réelle', items: placedList.concat([{ label: 'Flux affichés', value: flowLabels.length ? flowLabels.join(' · ') : 'Aucun' }]) },
         { title: 'Questions sur la localisation', items: qcmItems },
@@ -994,10 +1037,16 @@
   renderCharts();
   initMap();
   renderMap();
-  if (MAP_ITEMS.every((id) => state.map.placed[id])) {
-    setMapFeedback('Carte complète ! Tu peux afficher les flux de visiteurs et répondre aux questions.', 'ok');
-  } else if (MAP_ITEMS.some((id) => state.map.placed[id])) {
-    setMapFeedback('Continue : choisis une étiquette, puis clique sur la carte.');
+  {
+    const placedCount = MAP_ITEMS.filter((id) => state.map.placed[id]).length;
+    const rightCount = placedOkCount();
+    if (placedCount === MAP_ITEMS.length) {
+      setMapFeedback(rightCount === MAP_ITEMS.length
+        ? 'Carte complète et bien placée ! Tu peux afficher les flux de visiteurs et répondre aux questions.'
+        : `Carte complète : ${rightCount} repère${rightCount > 1 ? 's' : ''} bien placé${rightCount > 1 ? 's' : ''} sur 5. Tu peux déplacer ceux qui sont à revoir, puis afficher les flux.`, rightCount === MAP_ITEMS.length ? 'ok' : 'warn');
+    } else if (placedCount > 0) {
+      setMapFeedback('Continue : choisis une étiquette, puis clique sur la carte. Tu peux aussi déplacer un repère déjà placé.');
+    }
   }
   paintCalc();
   renderRank();
@@ -1010,5 +1059,7 @@
   }
   updateWriting();
   updateRail();
+  if (window.ParcSync) window.ParcSync.bindActivity('b', buildSyncPayload);
+  scheduleSync();
   window.addEventListener('beforeunload', () => persist());
 })();

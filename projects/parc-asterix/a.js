@@ -559,8 +559,6 @@
     toast(`Avis enregistré avec ${count} chiffres. Bien joué !`, 'ok');
   });
 
-  $('#btn-print-a').addEventListener('click', () => window.print());
-
   /* ============================================================
      RAIL D’ÉTAPES
      ============================================================ */
@@ -597,6 +595,7 @@
   paintCritiques();
   updateWriting();
   updateRail();
+  if (window.ParcSync) window.ParcSync.bindActivity('a', buildSyncPayload);
   scheduleSync();
 
   window.addEventListener('beforeunload', persist);

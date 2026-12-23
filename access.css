@@ -123,6 +123,20 @@ body.is-prof .rail { display: none; }
 .prof-exp.is-test { border-style: dashed; border-color: #D6B676; }
 .student-test-note { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 
+/* Contrôle du débat, au même endroit que les interrupteurs des activités */
+.student-debat-box { margin: 14px 0 16px; padding: 12px 14px; border: 1.5px dashed #D6B676; border-radius: 14px; background: #FBF4E4; }
+.student-debat-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.student-debat-row .student-exp-main { flex: 1 1 260px; gap: 2px; }
+.student-debat-row .student-exp-main strong { font-size: 12.5px; }
+.student-debat-row .student-exp-main span { font-size: 10.5px; }
+.student-debat-hint { color: #6B4A12 !important; font-weight: 600; line-height: 1.4; }
+.student-debat-row.is-open .student-debat-hint { color: #1C5B43 !important; }
+.student-debat-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 0 0 auto; }
+@media (max-width: 700px) {
+  .student-debat-row { align-items: flex-start; }
+  .student-debat-actions { width: 100%; justify-content: space-between; }
+}
+
 /* Contrôle du débat Parc Astérix */
 .prof-debat-gate {
   display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;

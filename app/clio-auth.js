@@ -21,6 +21,8 @@ window.ClioAuth = (() => {
   const TEACHER_SHA256 = 'b96fab1c10a9c5c79dea6046fcdb512962e9bcea3a47c67be84c1c9a273d3b4a';
   const TEACHER_KEY = 'kleo_teacher';
   const SESSION_HOURS = 6;
+  const REMEMBER_DAYS = 90;
+  function rememberWanted(){ try{ var cb=document.getElementById('start-code-remember'); if(cb) return cb.checked; return localStorage.getItem('clio_remember')==='1'; }catch(e){ return false; } }
 
   /* ---------------- SHA-256 ---------------- */
   async function sha256hex(value) {
@@ -89,22 +91,25 @@ window.ClioAuth = (() => {
   /* ---------------- preuve de session ---------------- */
   function grantProof(key, hash, hours) {
     try {
-      sessionStorage.setItem(key, JSON.stringify({
-        v: 2, h: hash, exp: Date.now() + (hours || SESSION_HOURS) * 3600000
+      var remember = rememberWanted();
+      try { localStorage.setItem('clio_remember', remember ? '1' : '0'); } catch(e) {}
+      var store = remember ? localStorage : sessionStorage;
+      store.setItem(key, JSON.stringify({
+        v: 2, h: hash, exp: Date.now() + (remember ? REMEMBER_DAYS * 24 : (hours || SESSION_HOURS)) * 3600000
       }));
     } catch (e) {}
   }
   function proofValid(key, hash) {
     try {
-      const raw = JSON.parse(sessionStorage.getItem(key) || 'null');
+      const raw = JSON.parse(sessionStorage.getItem(key) || localStorage.getItem(key) || 'null');
       if (!raw || raw.v !== 2 || raw.h !== hash || !(raw.exp > Date.now())) {
-        if (raw) sessionStorage.removeItem(key);
+        if (raw) { sessionStorage.removeItem(key); localStorage.removeItem(key); }
         return false;
       }
       return true;
     } catch (e) { return false; }
   }
-  function revokeProof(key) { try { sessionStorage.removeItem(key); } catch (e) {} }
+  function revokeProof(key) { try { sessionStorage.removeItem(key); localStorage.removeItem(key); } catch (e) {} }
 
   const grantTeacher = () => grantProof(TEACHER_KEY, TEACHER_SHA256, SESSION_HOURS);
   const teacherAuthed = () => proofValid(TEACHER_KEY, TEACHER_SHA256);
@@ -117,14 +122,15 @@ window.ClioAuth = (() => {
      pour dechiffrer les ecrans des eleves. */
   function storeTeacherCode(code) {
     try {
-      sessionStorage.setItem('clio.suivi.code', JSON.stringify({
-        c: String(code || '').trim(), exp: Date.now() + SESSION_HOURS * 3600000
+      var remember = rememberWanted();
+      (remember ? localStorage : sessionStorage).setItem('clio.suivi.code', JSON.stringify({
+        c: String(code || '').trim(), exp: Date.now() + (remember ? REMEMBER_DAYS * 24 : SESSION_HOURS) * 3600000
       }));
     } catch (e) {}
   }
   function teacherCode() {
     try {
-      const parsed = JSON.parse(sessionStorage.getItem('clio.suivi.code') || 'null');
+      const parsed = JSON.parse(sessionStorage.getItem('clio.suivi.code') || localStorage.getItem('clio.suivi.code') || 'null');
       if (parsed && parsed.exp > Date.now() && parsed.c) return parsed.c;
     } catch (e) {}
     return '';

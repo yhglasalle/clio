@@ -123,6 +123,22 @@
   #lock form { background:var(--surface); border:1px solid var(--line); border-radius:24px; padding:28px; width:100%; max-width:360px; box-shadow:var(--shadow); }
   #lock input { width:100%; font-size:20px; padding:12px; border:1px solid var(--line); border-radius:14px; margin:12px 0; letter-spacing:4px; background:#fff; }
   #lock .msg { color:var(--red); font-size:14px; min-height:18px; }
+
+  /* Téléphone (23/12) : suivi en liste lisible, un bloc par ligne */
+  @media (max-width: 700px) {
+    body { padding: 12px !important; }
+    .grid { grid-template-columns: 1fr !important; gap: 12px !important; }
+    .w-eleves, .w-site, .w-robot, .w-notif, .w-board { grid-column: span 1 !important; }
+    .tabs { overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { flex: 0 0 auto; min-height: 40px; }
+    .pages { grid-template-columns: 1fr !important; }
+    .row { padding: 9px 2px !important; font-size: 14px !important; min-height: 44px; }
+    .btn { min-height: 44px; }
+    h1 { font-size: 24px !important; }
+    .acts { flex-wrap: wrap; }
+    .acts .btn { flex: 1 1 45%; }
+  }
 </style>
 </head>
 <body>

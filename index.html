@@ -84,6 +84,7 @@
     <h1>Code professeur</h1>
     <p>Page réservée au professeur. Entre ton code une seule fois à l’ouverture : ensuite, Correction, Messages, surveillance et édition sans retaper. Les élèves passent par leur lien de classe ou le lien de l’expérience.</p>
     <label class="field"><span>Code professeur</span><input class="einput" id="start-code-input" type="password" autocomplete="off" placeholder="Code professeur"></label>
+    <label style="display:flex;align-items:center;gap:10px;font-size:14px;margin-top:4px"><input type="checkbox" id="start-code-remember" checked style="width:20px;height:20px"> Rester connecté sur cet appareil</label>
     <p class="form-warn" id="start-code-err" hidden>Code incorrect.</p>
     <div class="gate-actions">
       <button type="button" class="btn btn-primary" id="start-code-btn">Entrer</button>
@@ -730,7 +731,7 @@
 
 <script src="vendor/qrcode.min.js?v=20261221b"></script>
 <script src="vendor/mqtt.min.js?v=20261221b"></script>
-<script src="clio-auth.js?v=20261221b"></script>
+<script src="clio-auth.js?v=20261223r"></script>
 <script src="parc-gate.js?v=20261224c"></script>
 <script src="live.js?v=20261224b"></script>
 <script src="data.js?v=20261225a"></script>

@@ -164,6 +164,23 @@
 .student-switch.is-on .student-switch-track span { transform: translateX(15px); }
 .student-switch:disabled { opacity: .5; cursor: wait; }
 
+/* Deuxième petit curseur : mode test (invisible pour les élèves) */
+.student-exp-switches { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; flex: none; }
+.student-test-flag { color: #8B5E12; font-weight: 700; }
+.student-test-switch { font-size: 10px; gap: 5px; }
+.student-test-switch .student-switch-track { width: 27px; height: 15px; }
+.student-test-switch .student-switch-track span { width: 9px; height: 9px; top: 3px; left: 3px; }
+.student-test-switch.is-on { color: #8B5E12; }
+.student-test-switch.is-on .student-switch-track { background: #C9973A; }
+.student-test-switch.is-on .student-switch-track span { transform: translateX(12px); }
+.student-exp-row.is-testmode { background: rgba(246, 233, 200, .34); }
+.student-exp-row.is-testmode .student-exp-main { opacity: .72; }
+.student-exp-row.is-testmode .student-switch[data-student-exp-toggle]:disabled { cursor: not-allowed; }
+@media (max-width: 700px) {
+  .student-exp-switches { gap: 8px; }
+  .student-exp-row.is-testmode { margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 10px; }
+}
+
 @media (max-width: 1050px) {
   .student-level-grid { grid-template-columns: 1fr; }
 }

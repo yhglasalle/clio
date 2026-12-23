@@ -59,23 +59,26 @@ La séance et le verrou passent par un broker MQTT public : internet est nécess
 
 ## Onglet Test : activité en cours de création
 
-Dans la bibliothèque, chaque matière (Histoire, Géographie, EMC) possède un dossier **Test** à côté de « Toutes les classes » et des niveaux. Pour qu'une activité en cours de création n'apparaisse **pas dans l'espace élèves** (`eleves/`), il suffit d'ajouter `test: true` dans son objet de `app/data.js` :
+Dans la bibliothèque, chaque matière (Histoire, Géographie, EMC) possède un dossier **Test** à côté de « Toutes les classes » et des niveaux. Une activité en **mode test** reste dans la bibliothèque du professeur mais n'apparaît **jamais dans l'espace élèves** (`eleves/`).
+
+- **Curseur Test dans le panneau** : dans `#/prof`, section **Espace élèves**, chaque ligne d'activité possède désormais **deux petits curseurs** : le curseur visible/masquée habituel (« Visible / Masquée ») et, à sa droite, un second curseur **Test**. Quand Test est activé, l'activité passe en mode test (fond doré, mention « en test », curseur Visible désactivé) et disparaît immédiatement pour les élèves. Le réglage est publié dans le manifeste de l'espace élèves (champ `experiences[id].test`), donc il s'applique à tous les appareils et à la bibliothèque (dossier Test).
+- **Valeur par défaut dans `data.js`** : si aucun réglage n'a encore été publié pour une activité, c'est le champ `test: true` de `app/data.js` qui s'applique :
 
 ```js
 {
   id: 'proj_mon_experience',
-  test: true,               // activité en test : visible seulement par le professeur
+  test: true,               // mode test par défaut : visible seulement par le professeur
   subject: 'histoire',
   level: '6e',
   // ...
 }
 ```
 
-- L'activité reste dans la bibliothèque, rangée uniquement dans le dossier **Test** de sa matière (elle ne compte ni dans « Toutes les classes », ni dans 6e/5e/4e/3e, ni dans l'espace élèves).
-- Le panneau `#/prof` l'affiche avec le badge **Test · invisible élèves** et la section **Espace élèves** la retire des expériences visibles (un rappel indique combien d'activités sont en test).
-- Côté élèves, elle est absente du portail `eleves/` (cartes de niveau, compteurs, liens `#/6e`, `#/5e`, `#/3e`) et le lien `#/ouvrir/<id>` affiche « Activité en test » tant que le visiteur n'est pas authentifié comme professeur. Ses QR codes restent disponibles dans le panneau pour que le professeur teste l'activité sur un appareil déverrouillé.
-- Pour **publier** l'activité, il suffit de retirer `test: true` : elle réapparaît dans son niveau et dans l'espace élèves.
-- Convention : toute nouvelle activité en cours de création est ajoutée avec `test: true` (onglet Test) jusqu'à sa validation ; on ne retire le repère qu'au moment de la publier.
+- **Parc Astérix** est actuellement en mode test (`test: true` dans `app/data.js`, curseur Test activé dans le panneau) : il n'apparaît plus dans l'espace élèves tant que le professeur ne désactive pas son curseur Test.
+- L'activité en test est rangée uniquement dans le dossier **Test** de sa matière (elle ne compte ni dans « Toutes les classes », ni dans 6e/5e/4e/3e, ni dans l'espace élèves). La fiche projet du panneau porte le badge **Test · invisible élèves**.
+- Côté élèves, elle est absente du portail `eleves/` (cartes de niveau, compteurs, liens `#/6e`, `#/5e`, `#/3e`) et le lien `#/ouvrir/<id>` renvoie vers l'espace élèves tant que le visiteur n'est pas authentifié comme professeur. Ses QR codes restent disponibles dans le panneau pour que le professeur teste l'activité sur un appareil déverrouillé.
+- Pour **publier** l'activité, il suffit de désactiver son curseur **Test** dans **Espace élèves** (ou, si aucun réglage n'est publié, de retirer `test: true` dans `app/data.js`) : elle réapparaît dans son niveau et dans l'espace élèves.
+- Convention : toute nouvelle activité en cours de création est ajoutée avec `test: true` (onglet Test) jusqu'à sa validation.
 
 ## Projet invité : Mystère en Égypte
 

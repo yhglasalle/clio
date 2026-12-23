@@ -82,7 +82,9 @@ window.KleoLive = (() => {
     const exps = AUTH && AUTH.isPlain(data.experiences) ? data.experiences : {};
     Object.entries(exps).slice(0, 100).forEach(([id, v]) => {
       if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || !(AUTH && AUTH.isPlain(v))) return;
-      out.experiences[id] = { visible: v.visible !== false };
+      const exp = { visible: v.visible !== false };
+      if (typeof v.test === 'boolean') exp.test = v.test;
+      out.experiences[id] = exp;
     });
     return out;
   }

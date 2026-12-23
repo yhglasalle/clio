@@ -57,6 +57,26 @@ Le panneau d'accès est accessible par le lien **« Panneau »** de la barre lat
 
 La séance et le verrou passent par un broker MQTT public : internet est nécessaire. C'est un **verrou de classe**, pas une protection forte, et il ne faut pas y publier de données personnelles.
 
+## Onglet Test : activité en cours de création
+
+Dans la bibliothèque, chaque matière (Histoire, Géographie, EMC) possède un dossier **Test** à côté de « Toutes les classes » et des niveaux. Pour qu'une activité en cours de création n'apparaisse **pas dans l'espace élèves** (`eleves/`), il suffit d'ajouter `test: true` dans son objet de `app/data.js` :
+
+```js
+{
+  id: 'proj_mon_experience',
+  test: true,               // activité en test : visible seulement par le professeur
+  subject: 'histoire',
+  level: '6e',
+  // ...
+}
+```
+
+- L'activité reste dans la bibliothèque, rangée uniquement dans le dossier **Test** de sa matière (elle ne compte ni dans « Toutes les classes », ni dans 6e/5e/4e/3e, ni dans l'espace élèves).
+- Le panneau `#/prof` l'affiche avec le badge **Test · invisible élèves** et la section **Espace élèves** la retire des expériences visibles (un rappel indique combien d'activités sont en test).
+- Côté élèves, elle est absente du portail `eleves/` (cartes de niveau, compteurs, liens `#/6e`, `#/5e`, `#/3e`) et le lien `#/ouvrir/<id>` affiche « Activité en test » tant que le visiteur n'est pas authentifié comme professeur. Ses QR codes restent disponibles dans le panneau pour que le professeur teste l'activité sur un appareil déverrouillé.
+- Pour **publier** l'activité, il suffit de retirer `test: true` : elle réapparaît dans son niveau et dans l'espace élèves.
+- Convention : toute nouvelle activité en cours de création est ajoutée avec `test: true` (onglet Test) jusqu'à sa validation ; on ne retire le repère qu'au moment de la publier.
+
 ## Projet invité : Mystère en Égypte
 
 La bibliothèque accueille aussi des **projets interactifs** réalisés en dehors de Kléo.
@@ -105,7 +125,7 @@ Un portail séparé, sans compte, pour que les élèves retrouvent les expérien
 
 - **Accueil** : `eleves/` — trois cartes de niveau.
 - **Liens uniques** : `eleves/#/6e`, `eleves/#/5e`, `eleves/#/3e`.
-- **Panneau professeur** : dans `#/prof`, section **Espace élèves**. On y copie le lien d’un niveau, on affiche son QR, on ouvre ou ferme le lien, et on rend chaque expérience **visible** ou **masquée**.
+- **Panneau professeur** : dans `#/prof`, section **Espace élèves**. On y copie le lien d’un niveau, on affiche son QR, on ouvre ou ferme le lien, et on rend chaque expérience **visible** ou **masquée**. Les activités marquées `test: true` n’y figurent jamais.
 - **Publication** : l’état est publié sur le broker MQTT déjà utilisé par Clio (topic `kleo/live/7d3f9a1c/students/v1`), en message retenu. Les élèves le reçoivent en quelques secondes.
 - **Sécurité** : c’est un verrou de classe, pas une protection forte. Les liens directs d’une expérience restent techniquement accessibles ; le panneau permet aussi de fermer l’expérience elle-même.
 
@@ -118,6 +138,7 @@ L’espace élèves fonctionne même si le broker est momentanément injoignable
 - **Zoom et page entière** sur les cartes et photographies.
 - **Fermer une expérience** dans Clio la retire aussi de l’espace élèves ; **rouvrir** la remet à disposition.
 - **Liens de niveau** : ouvrir ou fermer chaque lien depuis **Clio > Panneau > Espace élèves**, avec copie du lien et QR.
+- **Onglet Test dans la bibliothèque** : une activité en cours de création (`test: true` dans `app/data.js`) se range dans le dossier **Test** de sa matière et n’apparaît jamais dans l’espace élèves.
 
 ## Pour les élèves
 

@@ -20,6 +20,11 @@
     { id: 'geo', label: 'Géographie', icon: 'i-planet', art: 'assets/geo-hemisphere.svg?v=20261210d', line: 'Territoires, cartes et enjeux du monde d’aujourd’hui.' },
     { id: 'emc', label: 'EMC', icon: 'i-users', art: 'assets/emc-justice.svg?v=20261210d', line: 'Débats, rôles et décisions pour vivre ensemble.' }
   ];
+  /* Activité en cours de création : `test: true` dans data.js.
+     Elle apparaît dans l’onglet « Test » de la bibliothèque et dans le
+     panneau professeur, mais jamais dans l’espace élèves. */
+  function isTestProject(project) { return !!(project && project.test === true); }
+
   const STUDENT_LEVELS = [
     { id: '6e', label: '6e' },
     { id: '5e', label: '5e' },
@@ -113,6 +118,13 @@
     const linkId = cut >= 0 ? rawId.slice(cut + 1) : '';
     const project = (D.PROJECTS || []).find((p) => p.id === projectId);
     if (!project) { showScreen('library'); return; }
+    if (isTestProject(project) && !teacherAuthed()) {
+      /* Une activité en test n’est pas ouverte aux élèves : on les renvoie
+         vers leur espace, où elle n’apparaît pas. */
+      const level = ['6e', '5e', '3e'].includes(String(project.level || '')) ? '#/' + project.level : '';
+      location.replace('eleves/index.html' + level);
+      return;
+    }
     const sub = projectQrLink(project, linkId);
     const code = projectSessionCode(project);
     const target = projectUrlFor(project, code ? { classe: code } : {}, sub ? sub.url : null);
@@ -433,15 +445,17 @@
 
   function projectCard(rawProject) {
     const p = LIBRARY_ONLY ? projectView(rawProject) : rawProject;
+    const test = isTestProject(rawProject);
     const subject = (D.SUBJECTS[p.subject] || D.SUBJECTS.histoire).label;
     const coverInner = `
         <img src="${esc(p.cover)}" alt="Aperçu de ${esc(p.title)}" loading="lazy">
-        <span class="project-badge">Expérience interactive</span>
+        <span class="project-badge${test ? ' is-test' : ''}">${test ? 'Activité en test' : 'Expérience interactive'}</span>
         <span class="project-play"><svg class="ico"><use href="#i-play"/></svg></span>`;
     const body = `
       <div class="badge-row">
         <span class="badge badge-terre">${esc(subject)} · ${esc(p.level)}</span>
         <span class="badge">${p.duration} min</span>
+        ${test ? '<span class="badge badge-test">Test · invisible élèves</span>' : ''}
       </div>
       ${tfField(p, 'title', p.title, 'h3')}
       ${tfField(p, 'subtitle', p.subtitle, 'p', 'project-sub')}
@@ -450,7 +464,7 @@
     if (LIBRARY_ONLY) {
       if (!projectIsOpen(p.id)) {
         const editingClosed = editTextsFor === p.id;
-        return `<article class="project-card project-card-link is-closed${editingClosed ? ' is-editing-card' : ''}">
+        return `<article class="project-card project-card-link is-closed${test ? ' is-test' : ''}${editingClosed ? ' is-editing-card' : ''}">
           <div class="project-cover">${coverInner}<span class="project-closed">Fermée</span></div>
           ${teacherAuthed() ? `<button type="button" class="card-edit${editingClosed ? ' is-on' : ''}" data-edit-project="${esc(p.id)}" aria-label="Modifier les textes de l’activité" title="Modifier les textes de l’activité"><svg class="ico"><use href="#${editingClosed ? 'i-check' : 'i-pen'}"/></svg></button>` : ''}
           <div class="project-body">
@@ -463,14 +477,14 @@
         </article>`;
       }
       const editingThis = editTextsFor === p.id;
-      return `<article class="project-card project-card-link${editingThis ? ' is-editing-card' : ''}">
+      return `<article class="project-card project-card-link${test ? ' is-test' : ''}${editingThis ? ' is-editing-card' : ''}">
         <a class="project-cover" href="${esc(projectAccessLink(p))}" aria-label="Ouvrir ${esc(p.title)}">${coverInner}</a>
         ${teacherAuthed() ? `<button type="button" class="card-edit${editingThis ? ' is-on' : ''}" data-edit-project="${esc(p.id)}" aria-label="${editingThis ? 'Terminer la modification' : 'Modifier les textes de l’activité'}" title="${editingThis ? 'Terminer' : 'Modifier les textes de l’activité'}"><svg class="ico"><use href="#${editingThis ? 'i-check' : 'i-pen'}"/></svg></button>` : ''}
         <div class="project-body">
           ${body}
           ${toolButtons(p)}
           <div class="project-actions">
-            <a class="btn btn-primary btn-sm" href="${esc(projectAccessLink(p))}">Ouvrir l’expérience<svg class="ico"><use href="#i-arrow-right"/></svg></a>
+            <a class="btn btn-primary btn-sm" href="${esc(projectAccessLink(p))}">${test ? 'Ouvrir l’aperçu' : 'Ouvrir l’expérience'}<svg class="ico"><use href="#i-arrow-right"/></svg></a>
           </div>
         </div>
       </article>`;
@@ -599,17 +613,18 @@
     return ' contenteditable="true" spellcheck="false" data-text="' + esc(project.id) + ':' + field + '"';
   }
 
-  function levelTiles(list, subjectId) {
+  function levelTiles(list, subjectId, testCount = 0) {
     const filter = subjectFilters[subjectId] || 'all';
     const tiles = [
-      { id: 'all', label: 'Toutes les classes', count: list.length },
-      ...LIBRARY_LEVELS.map((level) => ({ id: level, label: level, count: list.filter((p) => p.level === level).length }))
+      { id: 'all', label: 'Toutes les classes', count: list.length, unit: 'expérience' },
+      ...LIBRARY_LEVELS.map((level) => ({ id: level, label: level, count: list.filter((p) => p.level === level).length, unit: 'expérience' })),
+      { id: 'test', label: 'Test', icon: 'i-test', count: testCount || 0, unit: 'activité', test: true }
     ];
     return tiles
       .map(
-        (tile) => `<button type="button" class="level-folder${filter === tile.id ? ' is-on' : ''}" data-level="${esc(tile.id)}" data-subject="${esc(subjectId)}">
-          <svg class="ico"><use href="#i-folder"/></svg>
-          <span><strong>${esc(tile.label)}</strong><small>${tile.count} expérience${tile.count > 1 ? 's' : ''}</small></span>
+        (tile) => `<button type="button" class="level-folder${tile.test ? ' is-test' : ''}${filter === tile.id ? ' is-on' : ''}" data-level="${esc(tile.id)}" data-subject="${esc(subjectId)}"${tile.test ? ' title="Activités en cours de création, invisibles dans l’espace élèves"' : ''}>
+          <svg class="ico"><use href="#${tile.icon || 'i-folder'}"/></svg>
+          <span><strong>${esc(tile.label)}</strong><small>${tile.count} ${tile.unit}${tile.count > 1 ? 's' : ''}${tile.test ? ' en test' : ''}</small></span>
         </button>`
       )
       .join('');
@@ -619,16 +634,26 @@
     const mount = $('#subject-sections');
     if (!mount) return;
     const all = D.PROJECTS || [];
+    const testProjects = all.filter(isTestProject);
+    const published = all.filter((project) => !isTestProject(project));
     const blocks = LIBRARY_SUBJECTS.map((subject) => {
-      const list = all.filter((project) => (project.subject || 'histoire') === subject.id);
+      const list = published.filter((project) => (project.subject || 'histoire') === subject.id);
+      const tests = testProjects.filter((project) => (project.subject || 'histoire') === subject.id);
       const filter = subjectFilters[subject.id] || 'all';
-      const visible = filter === 'all' ? list : list.filter((project) => project.level === filter);
-      const cards = visible.length
-        ? visible.map(projectCard).join('')
+      const visible = filter === 'test' ? tests : filter === 'all' ? list : list.filter((project) => project.level === filter);
+      const empty = filter === 'test'
+        ? `<div class="empty-grid"><div class="empty-card empty-test"><span class="empty-icon"><svg class="ico"><use href="#i-test"/></svg></span>
+             <h3>Aucune activité en test</h3>
+             <p>Les activités en cours de création se rangent dans cet onglet : les élèves ne les voient pas. Ajoute <code>test: true</code> dans la fiche de l’activité, puis retire-le pour la publier.</p>
+           </div></div>`
         : `<div class="empty-grid"><div class="empty-card"><span class="empty-icon"><svg class="ico"><use href="#${subject.icon}"/></svg></span>
              <h3>Rien encore${filter === 'all' ? '' : ' en ' + esc(filter)}.</h3>
-             <p>Les prochaines expériences de ${esc(subject.label.toLowerCase())} viendront se ranger ici.</p>
+             <p>Les prochaines expériences de cette matière viendront se ranger ici.</p>
            </div></div>`;
+      const cards = visible.length
+        ? (filter === 'test' ? `<div class="test-mode-note"><span class="test-mode-pill">Test</span><p><strong>Activités en test.</strong> Visibles seulement par toi : elles n’apparaissent pas dans l’espace élèves. Pour en publier une, retire <code>test: true</code> de sa fiche dans <code>app/data.js</code>.</p></div>` : '') + visible.map(projectCard).join('')
+        : empty;
+      const countLabel = `${list.length} expérience${list.length > 1 ? 's' : ''}${tests.length ? ` · ${tests.length} en test` : ''}`;
       return `<section class="subject-block subject-${subject.id}">
         <img class="subject-art" src="${subject.art}" alt="" aria-hidden="true">
         <header class="subject-head">
@@ -637,10 +662,10 @@
             <h2>${esc(subject.label)}</h2>
             <p>${esc(subject.line)}</p>
           </div>
-          <span class="subject-count">${list.length} expérience${list.length > 1 ? 's' : ''}</span>
+          <span class="subject-count">${esc(countLabel)}</span>
         </header>
-        <div class="level-folders">${levelTiles(list, subject.id)}</div>
-        <div class="project-grid">${cards}</div>
+        <div class="level-folders">${levelTiles(list, subject.id, tests.length)}</div>
+        <div class="project-grid${filter === 'test' ? ' is-test' : ''}">${cards}</div>
       </section>`;
     });
     mount.innerHTML = blocks.join('');
@@ -1060,6 +1085,7 @@
     mount.innerHTML = projects
       .map((raw) => {
         const p = projectView(raw);
+        const test = isTestProject(raw);
         const open = projectIsOpen(p.id);
         const qrLinks = Array.isArray(p.qrLinks) ? p.qrLinks.filter((item) => item && item.id && item.url) : [];
         const teacherLinks = Array.isArray(p.teacherLinks) ? p.teacherLinks.filter((item) => item && item.url) : [];
@@ -1082,13 +1108,18 @@
             <span class="prof-resources-label">Ressources professeur</span>
             ${teacherLinks.map((item) => `<a class="btn btn-ghost btn-sm" href="${esc(absoluteUrl(item.url))}" target="_blank" rel="noopener">${esc(item.label)}</a>`).join('')}
           </div>` : '';
-        return `<article class="panel prof-card prof-exp">
+        return `<article class="panel prof-card prof-exp${test ? ' is-test' : ''}">
           <div class="prof-card-head">
             <div><span class="badge badge-terre">${esc(p.level)} · ${esc(p.duration)} min</span><h2>${esc(p.title)}</h2></div>
-            <span class="badge ${open ? 'is-open' : 'is-closed'}">${open ? 'Ouverte' : 'Fermée'}</span>
+            <div class="prof-head-badges">
+              ${test ? '<span class="badge badge-test">Test · invisible élèves</span>' : ''}
+              <span class="badge ${open ? 'is-open' : 'is-closed'}">${open ? 'Ouverte' : 'Fermée'}</span>
+            </div>
           </div>
           ${qrLinks.length ? `<div class="prof-qr-links">
-            <p class="meta"><strong>QR codes à scanner par les élèves (${qrLinks.length}).</strong> Chaque QR ouvre directement son activité ; l’onglet Débat qu’elle contient reste verrouillé jusqu’à ce que tu l’ouvres ci-dessous.</p>
+            <p class="meta">${test
+              ? `<strong>Aperçu en test${qrLinks.length ? ` (${qrLinks.length} QR)` : ''}.</strong> Cette activité est en cours de création : elle n’apparaît pas dans l’espace élèves.`
+              : `<strong>QR codes à scanner par les élèves (${qrLinks.length}).</strong> Chaque QR ouvre directement son activité ; l’onglet Débat qu’elle contient reste verrouillé jusqu’à ce que tu l’ouvres ci-dessous.`}</p>
             <div class="prof-qr-grid">${qrCards}</div>
           </div>` : ''}
           ${p.debatGate ? `<div class="prof-debat-gate" data-prof-parc-gate>
@@ -1104,7 +1135,7 @@
           <div class="prof-exp-body${qrLinks.length ? ' prof-exp-body-compact' : ''}">
             <div class="qr-box" id="prof-qr-${esc(p.id)}"></div>
             <div class="prof-exp-info">
-              <p class="meta">${esc(p.subtitle)}${qrLinks.length ? ' · QR du parcours complet (accueil des deux activités)' : ''}</p>
+              <p class="meta">${esc(p.subtitle)}${test ? ' · Activité en test (invisible dans l’espace élèves)' : (qrLinks.length ? ' · QR du parcours complet (accueil des deux activités)' : '')}</p>
               <p class="prof-link">${esc(absoluteUrl(p.url))}</p>
               <div class="prof-exp-actions">
                 <button class="btn btn-primary btn-sm" data-prof-qr="${esc(p.id)}"><svg class="ico"><use href="#i-expand"/></svg>QR en grand</button>
@@ -1147,6 +1178,7 @@
     });
     const experiences = {};
     (D.PROJECTS || []).forEach((project) => {
+      if (isTestProject(project)) return;
       experiences[project.id] = { visible: current?.experiences?.[project.id]?.visible !== false };
     });
     return { levels, experiences };
@@ -1170,7 +1202,9 @@
   function renderStudentPanel() {
     const mount = $('#student-admin');
     if (!mount) return;
-    const projects = D.PROJECTS || [];
+    const allProjects = D.PROJECTS || [];
+    const testProjects = allProjects.filter(isTestProject);
+    const projects = allProjects.filter((project) => !isTestProject(project));
     const manifest = studentManifest();
 
     const levelCards = STUDENT_CLASSES.map((cls) => {
@@ -1222,6 +1256,7 @@
         <span class="meta">${projects.filter((project) => manifest.experiences[project.id]?.visible !== false).length} sur ${projects.length}</span>
       </div>
       <div class="student-exp-list">${expRows || '<p class="meta">Aucune expérience dans la bibliothèque.</p>'}</div>
+      ${testProjects.length ? `<p class="meta student-test-note"><span class="badge badge-test">Test</span> ${testProjects.length} activité${testProjects.length > 1 ? 's' : ''} en test ${testProjects.length > 1 ? 'n’apparaissent pas' : 'n’apparaît pas'} dans l’espace élèves : ${testProjects.map((project) => esc(project.title)).join(', ')}.</p>` : ''}
       <p class="meta tiny">Les changements sont publiés en quelques secondes. Le lien élève reste une commodité de classe : il ne protège pas des données sensibles.</p>
     </section>`;
 

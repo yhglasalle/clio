@@ -118,6 +118,11 @@ body.is-prof .rail { display: none; }
 .prof-exp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .prof-card .prof-exp-actions .btn { align-self: auto; }
 
+/* Activités en test : repère visuel dans le panneau */
+.prof-head-badges { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.prof-exp.is-test { border-style: dashed; border-color: #D6B676; }
+.student-test-note { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
 /* Contrôle du débat Parc Astérix */
 .prof-debat-gate {
   display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;

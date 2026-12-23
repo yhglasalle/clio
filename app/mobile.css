@@ -1,0 +1,25 @@
+/* Clio téléphone + installation en appli (23/12/2026)
+   Ne s'applique qu'aux petits écrans : iPad et ordinateur inchangés. */
+@media (max-width: 700px) {
+  html, body { overflow-x: hidden; }
+  body { -webkit-tap-highlight-color: transparent; }
+  img, video, canvas, iframe, svg { max-width: 100%; }
+  input, textarea, select { font-size: 16px !important; } /* évite le zoom auto iOS/Android */
+  button, .btn, a.rail-link, [role="button"] { min-height: 44px; }
+  .btn { touch-action: manipulation; }
+  table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .rail-nav { overflow-x: auto; scrollbar-width: none; }
+  .rail-nav::-webkit-scrollbar { display: none; }
+  .rail-link { flex: 0 0 auto; }
+  .app-main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .panel, .card, .session-card, .resume-card { max-width: 100%; }
+  pre, code { overflow-x: auto; }
+}
+#clio-install {
+  position: fixed; right: 14px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 90;
+  display: none; align-items: center; gap: 8px; border: 0; cursor: pointer;
+  background: #152420; color: #F7F2E7; font: 600 14px Inter, system-ui, sans-serif;
+  padding: 13px 17px; border-radius: 999px; box-shadow: 0 12px 32px rgba(0,0,0,.35);
+}
+#clio-install.is-visible { display: inline-flex; }
+@media (min-width: 701px) { #clio-install { bottom: 18px; } }

@@ -118,7 +118,8 @@
     actorPositions: { answers: {} },
     critiques: { answers: {} },
     bilan: { atouts: '', limites: '', acteurs: '' },
-    conclusion: ''
+    conclusion: '',
+    tache: { format: '', notes: '' }
   };
 
   let stored = load(KEY, {});
@@ -130,6 +131,11 @@
   state.bilan = Object.assign({ atouts: '', limites: '', acteurs: '' }, stored.bilan || {});
   state.conclusion = typeof state.conclusion === 'string' ? state.conclusion : '';
   if (!state.bilan || typeof state.bilan !== 'object') state.bilan = { atouts: '', limites: '', acteurs: '' };
+  state.tache = Object.assign({ format: '', notes: '' }, stored.tache || {});
+  if (!['rapport', 'oral', 'video'].includes(state.tache.format)) state.tache.format = '';
+  if (typeof state.tache.notes !== 'string') state.tache.notes = '';
+
+  const TACHE_FORMATS = { rapport: 'Rapport écrit', oral: 'Exposé oral', video: 'Courte vidéo' };
 
   function buildSyncPayload() {
     const qcmItems = QCM.map((q) => {
@@ -170,7 +176,11 @@
           { label: 'Contraintes et limites', value: state.bilan.limites || '—' },
           { label: 'Acteurs et tensions', value: state.bilan.acteurs || '—' }
         ] },
-        { title: 'Avis argumenté', text: avis || '—', items: [{ label: 'Chiffres repérés', value: figures.length ? figures.join(' · ') : 'Aucun chiffre repéré' }] }
+        { title: 'Avis argumenté', text: avis || '—', items: [{ label: 'Chiffres repérés', value: figures.length ? figures.join(' · ') : 'Aucun chiffre repéré' }] },
+        { title: 'Tâche complexe — Présenter le Parc Astérix', items: [
+          { label: 'Format de présentation', value: TACHE_FORMATS[state.tache.format] || 'Non choisi' },
+          { label: 'Notes / plan / script', value: (state.tache.notes || '').trim() || '—' }
+        ] }
       ]
     };
   }
@@ -355,9 +365,34 @@
   /* ============================================================
      RAIL D’ÉTAPES
      ============================================================ */
+  /* ============================================================
+     TÂCHE COMPLEXE — PRÉSENTER LE PARC ASTÉRIX
+     ============================================================ */
+  function paintTache() {
+    $$('input[name="tache-format"]').forEach((r) => { r.checked = state.tache.format === r.value; });
+    const ta = document.getElementById('tache-notes');
+    if (ta && ta.value !== (state.tache.notes || '')) ta.value = state.tache.notes || '';
+    const st = document.getElementById('save-state-tache');
+    if (st) {
+      const has = !!(state.tache.notes.trim() || state.tache.format);
+      st.textContent = has ? 'Tâche complexe enregistrée automatiquement' : 'Enregistrement automatique sur cet appareil';
+      st.classList.toggle('is-saved', has);
+    }
+  }
+  $$('input[name="tache-format"]').forEach((r) => r.addEventListener('change', () => {
+    if (!r.checked) return;
+    state.tache.format = r.value;
+    persist();
+    paintTache();
+  }));
+  {
+    const ta = document.getElementById('tache-notes');
+    if (ta) ta.addEventListener('input', () => { state.tache.notes = ta.value; persist(); paintTache(); });
+  }
+
   const railSteps = $$('[data-rail]');
   function updateRail() {
-    const ids = ['mission', 'dossier', 'analyse', 'bilan', 'conclusion'];
+    const ids = ['mission', 'dossier', 'analyse', 'bilan', 'conclusion', 'tache-complexe'];
     let current = 'mission';
     const y = window.scrollY + 150;
     ids.forEach((id) => { const el = document.getElementById(id); if (el && el.offsetTop <= y) current = id; });
@@ -387,6 +422,7 @@
   buildCritiques();
   paintCritiques();
   updateWriting();
+  paintTache();
   updateRail();
   if (window.ParcSync) window.ParcSync.bindActivity('a', buildSyncPayload);
   scheduleSync();

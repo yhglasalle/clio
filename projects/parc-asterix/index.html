@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="parc.css?v=20261224c">
+  <link rel="stylesheet" href="parc.css?v=20261225a">
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -97,10 +97,10 @@
           <div style="max-width:65ch">
             <span class="sim-badge">Espace professeur</span>
             <h2 id="titre-prof" style="font-family:var(--font-display);font-size:31px;font-weight:500;margin-top:12px">Déroulement minuté, corrigés et tableau de débat</h2>
-            <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:rgba(255,248,232,.8)">Le dossier professeur contient le déroulement 30 + 30 + 30, les corrigés détaillés des activités A et B, les arguments des six rôles et les sources. Le panneau Clio ouvre l’onglet Débat en direct ; la page « Réponses des élèves » permet de suivre et d’imprimer leurs réponses. Le tableau de débat affiche le minuteur des phases, le code de vote et le résultat projeté.</p>
+            <p style="margin-top:8px;font-size:14.5px;line-height:1.6;color:rgba(255,248,232,.8)">Le dossier professeur contient le déroulement 30 + 30 + 30, les corrigés détaillés des activités A et B, les arguments des six rôles et les sources. Le panneau Clio ouvre l’onglet Débat en direct ; les copies arrivent dans l’onglet Correction de Clio, avec la même interface que les autres activités. Le tableau de débat affiche le minuteur des phases, le code de vote et le résultat projeté.</p>
           </div>
           <div class="stack-sm" style="min-width:240px">
-            <a class="btn btn-gold" href="reponses.html">Réponses des élèves</a>
+            <a class="btn btn-gold" href="../../index.html#/correction">Copies des élèves (Correction)</a>
             <a class="btn btn-ghost" href="prof.html" style="background:rgba(255,248,232,.08);border-color:rgba(255,248,232,.22);color:#FFF8E8">Ouvrir le dossier professeur</a>
             <a class="btn btn-ghost" href="tableau.html" style="background:rgba(255,248,232,.08);border-color:rgba(255,248,232,.22);color:#FFF8E8">Ouvrir le tableau de débat</a>
             <a class="btn btn-ghost" href="roles.html" style="background:rgba(255,248,232,.08);border-color:rgba(255,248,232,.22);color:#FFF8E8">Fiches rôles à imprimer</a>
@@ -116,5 +116,21 @@
       <div class="footer-links"><a href="a.html">Activité A</a><a href="b.html">Activité B</a><a href="debat.html">Débat</a><a href="prof.html">Professeur</a></div>
     </div>
   </footer>
+  <script>
+    (function () {
+      try {
+        var c = new URLSearchParams(location.search).get('classe');
+        if (!c) return;
+        document.querySelectorAll('a[href]').forEach(function (a) {
+          var h = a.getAttribute('href') || '';
+          if (/^(a|b|debat|index)\.html(\?|#|$)/.test(h)) {
+            var u = new URL(h, location.href);
+            u.searchParams.set('classe', c);
+            a.setAttribute('href', u.pathname.split('/').pop() + u.search + u.hash);
+          }
+        });
+      } catch (e) {}
+    })();
+  </script>
 </body>
 </html>

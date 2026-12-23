@@ -73,3 +73,45 @@
 }
 #clio-install.is-visible { display: inline-flex; }
 @media (min-width: 701px) { #clio-install { bottom: 18px; } }
+
+/* --- Retour captures 16 h 35 : panneau réduit, pilules, liens classes --- */
+@media (max-width: 700px) {
+  /* Navigation : icônes seules, libellé seulement sur l'onglet actif */
+  .rail-link span { display: none !important; }
+  .rail-link.is-active span { display: block !important; font-size: 9px; }
+  .rail-link { min-height: 52px; justify-content: center; }
+
+  /* Sélection de classe en pilules défilantes */
+  .student-level-grid { display: flex !important; overflow-x: auto; gap: 8px !important; padding-bottom: 6px; scrollbar-width: none; }
+  .student-level-grid::-webkit-scrollbar { display: none; }
+  .student-level { flex: 0 0 auto; display: flex !important; align-items: center; gap: 7px;
+    padding: 9px 15px !important; border-radius: 999px !important; min-height: 42px !important; }
+  .student-level .ico, .student-level-count { display: none !important; }
+  .student-level-name { font-size: 14px !important; white-space: nowrap; }
+  .subject-art, .subject-geo, .subject-histoire { display: none !important; }
+
+  /* Cartes activités : pas de badge sur l'image, crayon discret */
+  .project-badge, .art-badge { display: none !important; }
+  .card-edit { width: 38px !important; height: 38px !important; opacity: .92; }
+
+  /* Panneau d'accès : liste réduite, on déplie au tap (JS) */
+  .prof-wrap { padding: 16px 12px 40px !important; }
+  .prof-grid, .prof-projects { grid-template-columns: 1fr !important; gap: 10px !important; }
+  .prof-card { padding: 13px 14px !important; border-radius: 16px !important; gap: 8px !important; }
+  .prof-card h2, .prof-exp .prof-card-head h2 { font-size: 18px !important; margin-top: 2px !important; }
+  .prof-card .meta, .prof-help, .prof-link { display: none !important; }
+  .prof-exp-body { display: none; }
+  .prof-exp.is-open .prof-exp-body { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .prof-exp-head, .prof-card-head { cursor: pointer; }
+  .prof-exp .prof-card-head::after { content: "›"; font-size: 22px; line-height: 1; color: var(--muted); transition: transform .2s; }
+  .prof-exp.is-open .prof-card-head::after { transform: rotate(90deg); }
+  .prof-exp-body .qr-box { width: 200px !important; height: 200px !important; }
+  .prof-exp-info { width: 100%; align-items: stretch; }
+  .prof-exp-actions { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; }
+  .prof-exp-actions .btn { width: 100%; justify-content: center; }
+
+  /* Liens de classes : cartes compactes pleine largeur, boutons en grille */
+  .student-exp-list { display: flex; flex-direction: column; gap: 8px; }
+  .student-exp-row { padding: 10px 12px !important; }
+  .prof-card .btn { min-height: 40px; }
+}

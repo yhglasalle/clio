@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="students-admin.css?v=20261224b">
 <link rel="stylesheet" href="correction.css?v=20261225a">
 <link rel="stylesheet" href="tools.css?v=20261221b">
-<link rel="stylesheet" href="mobile.css?v=20261223b">
+<link rel="stylesheet" href="mobile.css?v=20261223c">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -757,6 +757,16 @@
     if (!invite) return;
     invite.prompt();
     invite.userChoice.then(function(){ invite = null; btn.classList.remove('is-visible'); });
+  });
+  /* Panneau d'accès téléphone : liste réduite, tap sur le titre pour déplier */
+  document.addEventListener('click', function(e){
+    if (innerWidth > 700) return;
+    var head = e.target.closest('.prof-exp .prof-card-head');
+    if (!head || e.target.closest('button,a,input,select,textarea,label')) return;
+    var card = head.closest('.prof-exp');
+    var wasOpen = card.classList.contains('is-open');
+    document.querySelectorAll('.prof-exp.is-open').forEach(function(c){ c.classList.remove('is-open'); });
+    if (!wasOpen) card.classList.add('is-open');
   });
   addEventListener('appinstalled', function(){ btn.classList.remove('is-visible'); });
 })();

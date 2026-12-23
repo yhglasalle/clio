@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="students-admin.css?v=20261224b">
 <link rel="stylesheet" href="correction.css?v=20261225a">
 <link rel="stylesheet" href="tools.css?v=20261221b">
-<link rel="stylesheet" href="mobile.css?v=20261223e">
+<link rel="stylesheet" href="mobile.css?v=20261223f">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -466,7 +466,7 @@
 
         <div id="prof-dashboard" hidden>
           <div class="prof-grid">
-            <section class="panel prof-card">
+            <section class="panel prof-card prof-card-retiree" hidden>
               <div class="prof-card-head">
                 <div><span class="badge badge-terre">Accès au site</span><h2>Ouvrir ou fermer</h2></div>
                 <span class="badge" id="prof-gate-pill">…</span>
@@ -475,7 +475,7 @@
               <button class="btn btn-primary btn-lg" id="prof-gate-btn">Fermer l’accès</button>
               <p class="meta tiny" id="prof-gate-note">Le changement s’applique en quelques secondes.</p>
             </section>
-            <section class="panel prof-card">
+            <section class="panel prof-card prof-card-retiree" hidden>
               <div class="prof-card-head">
                 <div><span class="badge badge-terre">Un seul lien</span><h2>Lien de classe</h2></div>
               </div>
@@ -486,7 +486,7 @@
                 <button class="btn btn-ghost btn-sm" id="prof-class-qr-big"><svg class="ico"><use href="#i-expand"/></svg>QR en grand</button>
               </div>
             </section>
-            <section class="panel prof-card" id="prof-correction-card">
+            <section class="panel prof-card prof-card-retiree" id="prof-correction-card" hidden>
               <div class="prof-card-head">
                 <div><span class="badge badge-terre">Copies des élèves</span><h2>Correction</h2></div>
               </div>
@@ -761,7 +761,7 @@
   });
   /* Panneau d'accès téléphone : liste réduite, tap sur le titre pour déplier */
   document.addEventListener('click', function(e){
-    if (innerWidth > 700) return;
+    if (innerWidth > 1100) return;
     var head = e.target.closest('.prof-exp .prof-card-head');
     if (!head || e.target.closest('button,a,input,select,textarea,label')) return;
     var card = head.closest('.prof-exp');

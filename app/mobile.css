@@ -115,3 +115,26 @@
   .student-exp-row { padding: 10px 12px !important; }
   .prof-card .btn { min-height: 40px; }
 }
+
+/* --- Retour 16 h 46 : vraies pilules, liens classes sans URL, accueil compact --- */
+@media (max-width: 700px) {
+  .subject-block { display: block !important; padding: 14px !important; margin-bottom: 16px !important; }
+  .subject-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .subject-copy h2 { font-size: 24px !important; }
+  .subject-count { display: none !important; }
+  .level-folders { display: flex !important; overflow-x: auto; gap: 8px; padding: 2px 2px 8px; scrollbar-width: none; }
+  .level-folders::-webkit-scrollbar { display: none; }
+  .level-folder { flex: 0 0 auto; display: inline-flex !important; align-items: center; gap: 6px;
+    padding: 10px 16px !important; border-radius: 999px !important; min-height: 44px !important; width: auto !important; }
+  .level-folder .ico, .level-folder small { display: none !important; }
+  .level-folder strong { font-size: 14px !important; white-space: nowrap; }
+  .student-link, .student-level-count { display: none !important; }
+  .student-level-grid { display: flex !important; flex-direction: column; overflow: visible; gap: 8px !important; }
+  .student-level { display: block !important; padding: 12px 14px !important; border-radius: 16px !important; }
+  .student-level-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .student-class-input { font-size: 18px !important; font-weight: 700; max-width: 55%; }
+  .student-level-actions { display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .student-level-actions .btn { padding: 8px 2px !important; font-size: 12px !important; justify-content: center; white-space: nowrap; }
+  .student-exp-row { flex-wrap: wrap; gap: 8px; }
+  .student-exp-switches { width: 100%; justify-content: flex-start !important; }
+}

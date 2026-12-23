@@ -149,3 +149,19 @@
   .prof-exp-body .qr-box { width: min(200px, 72vw) !important; height: auto !important; aspect-ratio: 1; }
   .prof-card-head { flex-wrap: wrap; }
 }
+
+/* --- 23/12 soir : panneau allégé, dépliage aussi sur tablette --- */
+.prof-card-retiree { display: none !important; }
+@media (max-width: 1100px) {
+  .prof-exp-body { display: none; }
+  .prof-exp.is-open .prof-exp-body { display: flex; flex-wrap: wrap; gap: 16px; }
+  .prof-exp .prof-card-head { cursor: pointer; }
+  .prof-exp .prof-card-head::after { content: "›"; font-size: 24px; line-height: 1; color: var(--muted); transition: transform .2s; }
+  .prof-exp.is-open .prof-card-head::after { transform: rotate(90deg); }
+}
+@media (max-width: 700px) {
+  .prof-bar .badge { display: none !important; }
+  .prof-bar h1 { font-size: 22px !important; white-space: nowrap; }
+  .prof-bar .btn { padding: 10px 14px !important; font-size: 13px !important; white-space: nowrap; }
+  .prof-bar .crumb { display: none !important; }
+}

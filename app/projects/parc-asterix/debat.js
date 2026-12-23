@@ -21,8 +21,32 @@
   if (!Data.roles.some((r) => r.id === state.roleId)) state.roleId = null;
   if (!CHOICE_LABELS[state.voted.choice]) { state.voted.choice = ''; state.voted.code = ''; state.voted.sentAt = 0; }
 
-  function persist() { save(KEY, state); }
+  function persist() { save(KEY, state); scheduleSync(); }
   const roleById = (id) => Data.roles.find((r) => r.id === id) || null;
+
+  function buildSyncPayload() {
+    const role = roleById(state.roleId);
+    const note = state.roleId ? (state.notes[state.roleId] || {}) : {};
+    const choice = state.voted.choice ? (CHOICE_LABELS[state.voted.choice] || state.voted.choice) : 'Pas encore voté';
+    return {
+      activity: 'debat',
+      title: 'Débat — Faut-il continuer à agrandir le parc ?',
+      summary: `Rôle : ${role ? role.name : 'non choisi'} · Argument : ${note.arg ? 'rédigé' : '—'} · Chiffre/question : ${note.question ? 'rédigé' : '—'} · Vote : ${choice}`,
+      sections: [
+        { title: 'Rôle', items: [{ label: 'Rôle attribué', value: role ? `${role.name} — ${role.stance}` : 'Non choisi' }] },
+        { title: 'Fiche de préparation', items: [
+          { label: 'Argument principal', value: note.arg || '—' },
+          { label: 'Chiffre à citer et question à poser', value: note.question || '—' }
+        ] },
+        { title: 'Vote', items: [{ label: 'Vote de l’élève', value: choice }] }
+      ]
+    };
+  }
+
+  function scheduleSync() {
+    if (!window.ParcSync) return;
+    try { window.ParcSync.publish('debat', buildSyncPayload()); } catch (e) {}
+  }
 
   /* ---------- Rôle ---------- */
   const roleGrid = $('#role-grid');
@@ -264,5 +288,6 @@
   /* ---------- Démarrage ---------- */
   renderRole();
   paintVote();
+  scheduleSync();
   window.addEventListener('beforeunload', persist);
 })();

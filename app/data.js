@@ -333,15 +333,16 @@
     duration: 90,
     questions: 9,
     acts: 3,
-    description: "Un espace productif de services étudié à partir du Parc Astérix. En 30 minutes, une moitié de classe étudie le projet d’agrandissement 2030 (dossier documentaire, contraintes environnementales, acteurs qui contestent le projet, avis argumenté) pendant que l’autre enquête sur le territoire (vraie carte interactive OpenStreetMap, chiffres, acteurs). Suivent 30 minutes de correction et 30 minutes de débat avec six rôles et un vote de la classe.",
+    description: "Un espace productif de services étudié à partir du Parc Astérix. Deux activités, deux QR codes : la moitié de la classe étudie le projet d’agrandissement 2030 (dossier documentaire, contraintes environnementales, acteurs qui contestent le projet, avis argumenté) pendant que l’autre enquête sur le territoire (vraie carte interactive OpenStreetMap, chiffres, acteurs). Chaque activité contient un onglet Débat, verrouillé par défaut et ouvert par le professeur dans le panneau de contrôle au moment du débat.",
     url: 'projects/parc-asterix/',
     teacherUrl: 'projects/parc-asterix/prof.html',
+    debatGate: true,
     qrLinks: [
-      { id: 'a', shortLabel: 'Activité A', label: 'Activité A — Le projet d’agrandissement', detail: 'Étude de dossier · 30 min', url: 'projects/parc-asterix/a.html' },
-      { id: 'b', shortLabel: 'Activité B', label: 'Activité B — Enquête sur le territoire', detail: 'Carte réelle et chiffres · 30 min', url: 'projects/parc-asterix/b.html' },
-      { id: 'debat', shortLabel: 'Débat', label: 'Débat — Faut-il continuer à agrandir le parc ?', detail: 'Rôles et vote · 30 min', url: 'projects/parc-asterix/debat.html' }
+      { id: 'a', shortLabel: 'Activité A', label: 'Activité A — Le projet d’agrandissement', detail: 'Étude de dossier + onglet Débat · 30 min', url: 'projects/parc-asterix/a.html' },
+      { id: 'b', shortLabel: 'Activité B', label: 'Activité B — Enquête sur le territoire', detail: 'Carte réelle et chiffres + onglet Débat · 30 min', url: 'projects/parc-asterix/b.html' }
     ],
     teacherLinks: [
+      { label: 'Réponses des élèves', url: 'projects/parc-asterix/reponses.html' },
       { label: 'Dossier professeur', url: 'projects/parc-asterix/prof.html' },
       { label: 'Tableau de débat', url: 'projects/parc-asterix/tableau.html' },
       { label: 'Fiches rôles à imprimer', url: 'projects/parc-asterix/roles.html' }
@@ -352,7 +353,7 @@
     phases: [
       { title: 'Activité A · Le projet d’agrandissement', detail: 'Dossier, contraintes environnementales, acteurs, avis argumenté' },
       { title: 'Activité B · Enquête sur le territoire', detail: 'Carte réelle interactive, chiffres, classement, acteurs' },
-      { title: 'Débat · Agrandir le parc ?', detail: 'Six rôles, 5 min de préparation, vote de la classe' }
+      { title: 'Débat · Agrandir le parc ?', detail: 'Onglet inclus dans A et B, verrouillé par défaut et ouvert par le professeur' }
     ]
   }, {
     id: 'proj_monument',

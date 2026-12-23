@@ -1016,9 +1016,46 @@
     return st.open !== false;
   }
 
+  let parcDebatGate = { open: false, known: false, status: 'connecting' };
+  let parcDebatWatching = false;
+
+  function updateParcDebatUi() {
+    $$('[data-prof-parc-gate]').forEach((el) => {
+      const open = !!parcDebatGate.open;
+      el.classList.toggle('is-open', open);
+      const badge = el.querySelector('[data-parc-gate-badge]');
+      if (badge) {
+        badge.textContent = open ? 'Débat ouvert' : 'Débat verrouillé';
+        badge.className = 'badge ' + (open ? 'is-open' : 'is-closed');
+      }
+      const btn = el.querySelector('[data-parc-debat-toggle]');
+      if (btn && !btn.dataset.busy) {
+        btn.textContent = open ? 'Verrouiller le débat' : 'Ouvrir le débat';
+        btn.classList.toggle('btn-primary', !open);
+        btn.classList.toggle('btn-ghost', open);
+      }
+      const hint = el.querySelector('[data-parc-gate-hint]');
+      if (hint) {
+        hint.textContent = open
+          ? 'Les élèves peuvent ouvrir l’onglet Débat. Pense à le verrouiller après le débat.'
+          : (parcDebatGate.known ? 'Les élèves voient l’onglet Débat verrouillé.' : 'Lecture de l’état du débat…');
+      }
+    });
+  }
+
+  function ensureParcDebatWatch() {
+    if (parcDebatWatching || !window.ParcGate) return;
+    parcDebatWatching = true;
+    window.ParcGate.watch((st) => {
+      parcDebatGate = st;
+      updateParcDebatUi();
+    });
+  }
+
   function renderProfProjects() {
     const mount = $('#prof-projects');
     if (!mount) return;
+    ensureParcDebatWatch();
     const projects = D.PROJECTS || [];
     mount.innerHTML = projects
       .map((raw) => {
@@ -1051,13 +1088,23 @@
             <span class="badge ${open ? 'is-open' : 'is-closed'}">${open ? 'Ouverte' : 'Fermée'}</span>
           </div>
           ${qrLinks.length ? `<div class="prof-qr-links">
-            <p class="meta"><strong>QR codes à scanner par les élèves.</strong> Chaque QR ouvre directement l’activité correspondante. Le QR du parcours complet reste disponible ci-dessous.</p>
+            <p class="meta"><strong>QR codes à scanner par les élèves (${qrLinks.length}).</strong> Chaque QR ouvre directement son activité ; l’onglet Débat qu’elle contient reste verrouillé jusqu’à ce que tu l’ouvres ci-dessous.</p>
             <div class="prof-qr-grid">${qrCards}</div>
+          </div>` : ''}
+          ${p.debatGate ? `<div class="prof-debat-gate" data-prof-parc-gate>
+            <div class="pdg-copy">
+              <strong>Onglet Débat — contrôle en direct</strong>
+              <span class="meta" data-parc-gate-hint>${parcDebatGate.open ? 'Les élèves peuvent ouvrir l’onglet Débat. Pense à le verrouiller après le débat.' : (parcDebatGate.known ? 'Les élèves voient l’onglet Débat verrouillé.' : 'Lecture de l’état du débat…')}</span>
+            </div>
+            <div class="pdg-actions">
+              <span class="badge ${parcDebatGate.open ? 'is-open' : 'is-closed'}" data-parc-gate-badge>${parcDebatGate.open ? 'Débat ouvert' : 'Débat verrouillé'}</span>
+              <button type="button" class="btn ${parcDebatGate.open ? 'btn-ghost' : 'btn-primary'} btn-sm" data-parc-debat-toggle>${parcDebatGate.open ? 'Verrouiller le débat' : 'Ouvrir le débat'}</button>
+            </div>
           </div>` : ''}
           <div class="prof-exp-body${qrLinks.length ? ' prof-exp-body-compact' : ''}">
             <div class="qr-box" id="prof-qr-${esc(p.id)}"></div>
             <div class="prof-exp-info">
-              <p class="meta">${esc(p.subtitle)}${qrLinks.length ? ' · QR du parcours complet (accueil des trois activités)' : ''}</p>
+              <p class="meta">${esc(p.subtitle)}${qrLinks.length ? ' · QR du parcours complet (accueil des deux activités)' : ''}</p>
               <p class="prof-link">${esc(absoluteUrl(p.url))}</p>
               <div class="prof-exp-actions">
                 <button class="btn btn-primary btn-sm" data-prof-qr="${esc(p.id)}"><svg class="ico"><use href="#i-expand"/></svg>QR en grand</button>
@@ -1088,6 +1135,7 @@
         if (code && sessionQr) KleoLive.makeQR(sessionQr, studentSessionLink(p, code), 160);
       }
     });
+    updateParcDebatUi();
   }
 
   function studentManifest() {
@@ -1707,6 +1755,30 @@
     }
     if (t.closest('#prof-class-qr-big')) {
       openQrScreen(appBase() + '#/classe', 'Lien de classe');
+      return;
+    }
+
+    const parcDebatToggle = t.closest('[data-parc-debat-toggle]');
+    if (parcDebatToggle) {
+      if (!window.ParcGate) { toast('Contrôle du débat indisponible.'); return; }
+      if (parcDebatToggle.dataset.busy) return;
+      const next = !parcDebatGate.open;
+      parcDebatToggle.dataset.busy = '1';
+      parcDebatToggle.disabled = true;
+      const oldText = parcDebatToggle.textContent;
+      parcDebatToggle.textContent = next ? 'Ouverture…' : 'Verrouillage…';
+      window.ParcGate.setOpen(next, (err) => {
+        delete parcDebatToggle.dataset.busy;
+        parcDebatToggle.disabled = false;
+        if (err) {
+          parcDebatToggle.textContent = oldText;
+          toast('Impossible de modifier le débat : vérifie la connexion.');
+          updateParcDebatUi();
+          return;
+        }
+        toast(next ? 'Débat ouvert pour les élèves.' : 'Débat verrouillé pour les élèves.', next ? 'ok' : '');
+        updateParcDebatUi();
+      });
       return;
     }
 

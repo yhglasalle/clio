@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="parc.css?v=20261224a">
+  <link rel="stylesheet" href="parc.css?v=20261224c">
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -35,8 +35,10 @@
       <p class="kicker" style="color:var(--terracotta-dark);justify-content:center">Onglet Débat</p>
       <h1>Le débat est verrouillé</h1>
       <p class="locked-text" data-debat-lock-status>Vérification du contrôle du professeur…</p>
-      <p class="locked-help">Le professeur ouvrira cet onglet au moment du débat, depuis le panneau de contrôle. En attendant, poursuis ton activité.</p>
-      <p class="locked-help" style="margin-bottom:0">Tu peux revenir à ton activité avec le bouton Retour de ton navigateur.</p>
+      <p class="locked-help">Le professeur ouvrira cet onglet au moment du débat, depuis le panneau de contrôle. En attendant, tu peux revenir à ton activité.</p>
+      <div class="row" style="justify-content:center">
+        <button type="button" class="btn btn-dark" id="debat-back-btn">← Revenir à mon activité</button>
+      </div>
     </section>
 
     <div id="debat-content" hidden>
@@ -52,18 +54,8 @@
             <span class="hero-pill">Vote en direct</span>
           </div>
         </div>
-        <div class="hero-art" aria-hidden="true">
-          <svg viewBox="0 0 360 300" role="presentation">
-            <circle cx="180" cy="150" r="125" fill="rgba(255,248,232,.07)" stroke="rgba(255,248,232,.18)" stroke-width="1.5"/>
-            <path d="M180 64 V236 M104 242 H256" stroke="#F3C76B" stroke-width="6" stroke-linecap="round"/>
-            <path d="M80 112 H280" stroke="#FFF8E8" stroke-width="5" stroke-linecap="round"/>
-            <circle cx="180" cy="112" r="10" fill="#FFF8E8"/>
-            <path d="M80 112 L48 176 H112 Z" fill="rgba(255,248,232,.14)" stroke="#F3C76B" stroke-width="4" stroke-linejoin="round"/>
-            <path d="M280 112 L248 176 H312 Z" fill="rgba(255,248,232,.14)" stroke="#CF6028" stroke-width="4" stroke-linejoin="round"/>
-            <circle cx="80" cy="180" r="30" fill="#F3C76B" opacity=".9"/>
-            <circle cx="280" cy="180" r="30" fill="#CF6028" opacity=".9"/>
-            <path d="M68 180 l8 9 16-19 M268 180 l8 9 16-19" fill="none" stroke="#173F35" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+        <div class="hero-art">
+          <img class="hero-illustration" src="illu-londinium.svg" alt="Illustration de Londinium : Londres antique, bus rouge, tour de l’horloge et montagne russe couverte" width="720" height="300" style="aspect-ratio:720/300;max-width:430px">
         </div>
       </div>
     </section>
@@ -158,16 +150,16 @@
 
   <footer class="footer">
     <div class="wrap footer-inner">
-      <div><strong>Parc Astérix · Débat — Faut-il continuer à agrandir le parc ?</strong><br>Clio · Géographie / EMC · Données 2016-2025, activité éditée en décembre 2026.</div>
+      <div><strong>Parc Astérix · Débat — Faut-il continuer à agrandir le parc ?</strong><br>Clio · Géographie / EMC · Données 2016-2026, activité éditée en décembre 2026.</div>
     </div>
   </footer>
 
   <script src="../../vendor/mqtt.min.js"></script>
-  <script src="../../parc-gate.js?v=20261224a"></script>
+  <script src="../../parc-gate.js?v=20261224c"></script>
   <script src="commun.js?v=20261224a"></script>
-  <script src="data.js?v=20261224a"></script>
+  <script src="data.js?v=20261224c"></script>
   <script src="vote.js?v=20261224a"></script>
   <script src="sync.js?v=20261224a"></script>
-  <script src="debat.js?v=20261224a"></script>
+  <script src="debat.js?v=20261224c"></script>
 </body>
 </html>

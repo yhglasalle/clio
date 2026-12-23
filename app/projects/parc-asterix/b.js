@@ -17,36 +17,11 @@
   const MAP_BOUNDS = { south: 48.70, west: 1.95, north: 49.37, east: 2.98 };
 
   const TARGETS = {
-    parc: {
-      lat: 49.1329, lng: 2.5719, label: 'Parc Astérix', tol: 2800, near: 5500,
-      color: '#CF6028', dir: 'top',
-      success: 'Bien joué ! Le Parc Astérix est à Plailly, dans le sud de l’Oise, juste à l’est de l’A1.',
-      clue: 'Le parc se trouve à Plailly, dans le sud de l’Oise, le long de l’A1. Zoome pour lire les noms de communes.'
-    },
-    paris: {
-      lat: 48.8566, lng: 2.3522, label: 'Paris', tol: 9000, near: 16000,
-      color: '#153F35', dir: 'bottom',
-      success: 'Bien joué ! Paris est au cœur du bassin parisien.',
-      clue: 'Cherche le nom de Paris au centre de l’agglomération, au sud du parc.'
-    },
-    a1: {
-      line: true, label: 'Autoroute A1', tol: 2200, near: 4200,
-      color: '#B4501F',
-      success: 'Bien joué ! L’A1 relie Paris au nord de la France et passe tout près du parc.',
-      clue: 'L’A1 est l’autoroute qui part de Paris vers le nord de la France ; elle passe à l’ouest du parc.'
-    },
-    cdg: {
-      lat: 49.0097, lng: 2.5479, label: 'Aéroport Charles-de-Gaulle', tol: 4500, near: 8000,
-      color: '#2C6D8C', dir: 'right',
-      success: 'Bien joué ! L’aéroport Charles-de-Gaulle est au nord-est de Paris, tout proche du parc.',
-      clue: 'Cherche l’aéroport au nord-est de Paris, du côté de Roissy-en-France.'
-    },
-    disney: {
-      lat: 48.8701, lng: 2.7741, label: 'Disneyland Paris', tol: 4500, near: 8000,
-      color: '#7A4B6B', dir: 'bottom',
-      success: 'Bien joué ! Disneyland Paris est à l’est de Paris, du côté de Chessy / Marne-la-Vallée.',
-      clue: 'Disneyland Paris se trouve à l’est de Paris, du côté de Chessy et Marne-la-Vallée.'
-    }
+    parc: { lat: 49.1329, lng: 2.5719, label: 'Parc Astérix', tol: 2800, color: '#CF6028', dir: 'top' },
+    paris: { lat: 48.8566, lng: 2.3522, label: 'Paris', tol: 9000, color: '#153F35', dir: 'bottom' },
+    a1: { line: true, label: 'Autoroute A1', tol: 2200, color: '#B4501F' },
+    cdg: { lat: 49.0097, lng: 2.5479, label: 'Aéroport Charles-de-Gaulle', tol: 4500, color: '#2C6D8C', dir: 'right' },
+    disney: { lat: 48.8701, lng: 2.7741, label: 'Disneyland Paris', tol: 4500, color: '#7A4B6B', dir: 'bottom' }
   };
   const MAP_ITEMS = ['parc', 'paris', 'a1', 'cdg', 'disney'];
   const ITEM_LETTERS = { parc: 'A', paris: 'B', a1: 'C', cdg: 'D', disney: 'E' };
@@ -76,8 +51,7 @@
         'Au cœur d’une métropole dense',
         'À la limite sud de l’Oise, près des 10 millions de Franciliens et relié à l’A1',
         'Loin des villes, pour préserver le calme'
-      ], correct: 1,
-      why: 'Plailly se trouve à la limite sud de l’Oise, dans la campagne périurbaine, à proximité de Paris et raccordé à l’A1 : le parc profite d’un immense bassin de clientèle.'
+      ], correct: 1
     },
     {
       id: 'm2', q: 'Quel rôle jouent l’autoroute A1 et le bassin parisien ?',
@@ -85,8 +59,7 @@
         'L’A1 rapproche le parc d’un immense bassin de clientèle : les Franciliens, mais aussi les visiteurs venus de plus loin.',
         'L’A1 sert uniquement à transporter les marchandises.',
         'Le bassin parisien éloigne les visiteurs du parc.'
-      ], correct: 0,
-      why: 'L’A1 assure un accès rapide depuis Paris et le nord de la France. Le bassin parisien, avec ses près de 10 millions d’habitants, fournit au parc une clientèle de proximité.'
+      ], correct: 0
     },
     {
       id: 'm3', q: 'Disneyland Paris est à la fois un concurrent et un atout. Pourquoi ?',
@@ -94,8 +67,7 @@
         'Concurrent : même clientèle et même région ; atout : les deux forment un pôle touristique qui attire des visiteurs de loin.',
         'Les deux parcs appartiennent à la même entreprise.',
         'Disneyland Paris est situé dans l’Oise, à côté du Parc Astérix.'
-      ], correct: 0,
-      why: 'Les deux parcs sont proches et attirent la même clientèle : c’est une concurrence. Mais ensemble, ils forment un pôle touristique mondial qui renforce l’attractivité de la région.'
+      ], correct: 0
     }
   ];
 
@@ -204,31 +176,20 @@
       }).addTo(flowLayer);
     });
 
-    /* A1 mise en évidence quand le repère est bien placé */
-    const a1Pos = placed.a1 ? getPlacedLatLng('a1') : null;
-    if (a1Pos && isPlacementCorrect('a1', a1Pos)) {
-      window.L.polyline(A1_POINTS, { color: '#CF6028', weight: 7, opacity: 0.94, lineCap: 'round', interactive: false }).addTo(placedLayer);
-      window.L.marker([49.178, 2.606], {
-        interactive: false,
-        icon: window.L.divIcon({ className: 'a1-badge-wrap', html: '<span class="a1-badge">A1</span>', iconSize: [42, 25], iconAnchor: [21, 12] })
-      }).addTo(placedLayer);
-    }
-
     /* Repères placés librement : chacun reste à l'endroit choisi par l'élève */
     MAP_ITEMS.forEach((id) => {
       if (!placed[id]) return;
       const t = TARGETS[id];
       const ll = getPlacedLatLng(id);
       if (!ll) return;
-      const ok = isPlacementCorrect(id, ll);
       window.L.marker([ll.lat, ll.lng], {
         interactive: false,
         icon: window.L.divIcon({
           className: 'parc-pin-wrap',
-          html: `<span class="parc-pin${ok ? ' is-ok' : ''}" style="--c:${ok ? '#2C7A58' : t.color}"></span>`,
+          html: `<span class="parc-pin" style="--c:${t.color}"></span>`,
           iconSize: [28, 36], iconAnchor: [14, 34]
         })
-      }).bindTooltip(t.label + (ok ? '' : ' · à revoir'), {
+      }).bindTooltip(t.label, {
         permanent: true, direction: 'top', offset: [0, -28], className: 'parc-map-label', opacity: 1
       }).addTo(placedLayer);
     });
@@ -247,11 +208,10 @@
       const t = TARGETS[id];
       const done = !!placed[id];
       const active = state.map.active === id;
-      const ok = done && isPlacementCorrect(id, getPlacedLatLng(id));
-      return `<button type="button" class="palette-item${active ? ' is-active' : ''}${done ? ' is-done' : ''}${done && !ok ? ' is-toreview' : ''}" data-map-item="${id}" aria-pressed="${active}" title="${done ? 'Cliquer pour déplacer ce repère' : 'Sélectionner cette étiquette'}">
+      return `<button type="button" class="palette-item${active ? ' is-active' : ''}${done ? ' is-done' : ''}" data-map-item="${id}" aria-pressed="${active}" title="${done ? 'Cliquer pour déplacer ce repère' : 'Sélectionner cette étiquette'}">
         <span class="pi-dot" aria-hidden="true">${done ? '' : ITEM_LETTERS[id]}</span>
         <span class="pi-text">${esc(t.label)}</span>
-        <span class="pi-check" aria-hidden="true">${done ? (ok ? '✓' : '↻') : ''}</span>
+        <span class="pi-check" aria-hidden="true">${done ? '✓' : ''}</span>
       </button>`;
     }).join('');
   }
@@ -278,8 +238,7 @@
 
   function renderMap() {
     const placedCount = MAP_ITEMS.filter((id) => state.map.placed[id]).length;
-    const okCount = placedOkCount();
-    $('#map-score').textContent = `${placedCount} / 5 placés` + (placedCount ? ` · ${okCount} bien placé${okCount > 1 ? 's' : ''}` : '');
+    $('#map-score').textContent = `${placedCount} / 5 placés`;
     drawMapLayers();
     renderPalette();
     renderFlowsPanel();
@@ -290,30 +249,20 @@
     if (!id) { setMapFeedback('Choisis d’abord une étiquette dans la liste, puis clique sur la carte.', 'warn'); return; }
     const t = TARGETS[id];
     const ll = { lat: evt.latlng.lat, lng: evt.latlng.lng };
-    /* Placement libre : le repère reste exactement là où l'élève a cliqué. */
     state.map.positions = state.map.positions || {};
     state.map.positions[id] = ll;
     state.map.placed[id] = true;
     state.map.active = null;
     persist();
     renderMap();
-    const ok = isPlacementCorrect(id, ll);
     const count = MAP_ITEMS.filter((x) => state.map.placed[x]).length;
-    const okCount = placedOkCount();
     if (count < MAP_ITEMS.length) {
-      setMapFeedback(ok
-        ? `${t.success} Tu peux encore déplacer ce repère en le sélectionnant à nouveau.`
-        : `Repère « ${t.label} » placé ici. Il n’est pas au bon endroit : sélectionne-le à nouveau pour le déplacer où tu veux.`, ok ? 'ok' : 'warn');
-      toast(ok ? 'Bien placé !' : 'Repère placé.', ok ? 'ok' : '');
+      setMapFeedback(`Repère « ${t.label} » placé. Tu peux le déplacer en le sélectionnant à nouveau.`);
+      toast('Repère placé.');
       return;
     }
-    if (okCount === MAP_ITEMS.length) {
-      setMapFeedback('Carte complète et bien placée ! Tu peux afficher les flux de visiteurs et répondre aux questions.', 'ok');
-      toast('Carte complète et bien placée !', 'ok');
-    } else {
-      setMapFeedback(`Carte complète : ${okCount} repère${okCount > 1 ? 's' : ''} bien placé${okCount > 1 ? 's' : ''} sur 5. Tu peux déplacer ceux qui sont à revoir, puis afficher les flux.`, 'warn');
-      toast('Carte complète ! Tu peux déplacer les repères à revoir.', 'warn');
-    }
+    setMapFeedback('Carte complète : les 5 repères sont placés. Tu peux les déplacer ou afficher les flux de visiteurs.');
+    toast('Carte complète !', 'ok');
   }
 
   function recenterMap() {
@@ -323,49 +272,29 @@
   /* ============================================================
      2. QCM CARTE
      ============================================================ */
-  function buildQcm(container, questions, answers, checked, prefix) {
+  function buildQcm(container, questions, answers, prefix) {
     container.innerHTML = questions.map((q, i) => `<div class="qcm-item" data-q="${q.id}">
       <div class="qcm-q"><span class="q-num">${i + 1}</span><span>${esc(q.q)}</span></div>
       <div class="qcm-opts${q.opts.length === 3 ? ' is-3' : ''}" role="radiogroup" aria-label="${esc(q.q)}">
-        ${q.opts.map((opt, j) => `<label class="opt">
+        ${q.opts.map((opt, j) => `<label class="opt${String(answers[q.id]) === String(j) ? ' is-picked' : ''}">
           <input type="radio" name="${prefix}-${q.id}" value="${j}" ${String(answers[q.id]) === String(j) ? 'checked' : ''}>
           <span>${esc(opt)}</span>
         </label>`).join('')}
       </div>
-      <div class="q-feedback" hidden></div>
     </div>`).join('');
   }
 
-  function paintQcm(container, questions, answers, checked, resultEl) {
-    let correct = 0;
+  function paintQcm(container, questions, answers) {
     questions.forEach((q) => {
       const item = $(`[data-q="${q.id}"]`, container);
       if (!item) return;
-      const selected = answers[q.id];
-      const has = selected !== undefined && selected !== null && selected !== '';
-      item.classList.remove('is-correct', 'is-wrong');
-      $$('.opt', item).forEach((lab) => { lab.classList.toggle('is-picked', $('input', lab).checked); });
-      const fb = $('.q-feedback', item);
-      fb.hidden = true; fb.className = 'q-feedback'; fb.textContent = '';
-      if (!checked) return;
-      const ok = has && Number(selected) === q.correct;
-      if (ok) correct += 1;
-      item.classList.add(ok ? 'is-correct' : 'is-wrong');
-      fb.hidden = false;
-      fb.classList.add(ok ? 'ok' : 'ko');
-      if (ok) fb.textContent = 'Bonne réponse. ' + q.why;
-      else if (!has) fb.textContent = 'Tu n’as pas répondu à cette question. ' + q.why;
-      else fb.textContent = 'Ce n’est pas la bonne réponse. ' + q.why;
+      $$('.opt', item).forEach((lab) => {
+        const input = $('input', lab);
+        const on = String(answers[q.id]) === String(input.value);
+        input.checked = on;
+        lab.classList.toggle('is-picked', on);
+      });
     });
-    if (!checked) { resultEl.hidden = true; resultEl.innerHTML = ''; return { correct: 0, total: questions.length }; }
-    const total = questions.length;
-    const pct = Math.round((correct / total) * 100);
-    let msg = 'Relis la carte et les documents, puis corrige tes réponses.';
-    if (correct === total) msg = 'Parfait : tu as compris pourquoi le parc s’est installé ici.';
-    else if (pct >= 67) msg = 'Bien joué : une réponse à revoir et tu auras tout bon.';
-    resultEl.hidden = false;
-    resultEl.innerHTML = `<div class="quiz-result"><strong>Résultat : <span class="score">${correct} / ${total}</span></strong><span>${esc(msg)}</span></div>`;
-    return { correct, total };
   }
 
   /* ============================================================
@@ -373,14 +302,15 @@
      ============================================================ */
   function renderCharts() {
     /* Visiteurs */
-    const vW = 340, vH = 232, vBase = 186, vTop = 28, vPlot = vBase - vTop, vMax = 3.2;
+    const vW = 360, vH = 240, vBase = 190, vTop = 30, vPlot = vBase - vTop, vMax = 3.2;
     const vData = [
       { year: '2016', val: 1.7, fill: '#C9B58E' },
-      { year: '2024', val: 2.84, fill: '#2E7562' },
-      { year: '2025', val: 2.95, fill: '#CF6028' }
+      { year: '2024', val: 2.84, fill: '#6FA592' },
+      { year: '2025', val: 2.95, fill: '#2E7562' },
+      { year: '2026*', val: 2.93, fill: '#CF6028' }
     ];
-    const vCenters = [92, 178, 264], vBw = 48;
-    let v = `<svg class="chart-svg" viewBox="0 0 ${vW} ${vH}" role="img" aria-label="Visiteurs : 1,7 million en 2016, 2,84 millions en 2024, 2,95 millions en 2025.">`;
+    const vCenters = [76, 152, 228, 304], vBw = 46;
+    let v = `<svg class="chart-svg" viewBox="0 0 ${vW} ${vH}" role="img" aria-label="Visiteurs : 1,7 million en 2016, 2,84 millions en 2024, 2,95 millions en 2025, 2,93 millions sur l’exercice 2025-2026.">`;
     [0, 1, 2, 3].forEach((tick) => {
       const y = vBase - (tick / vMax) * vPlot;
       v += `<line x1="42" y1="${y}" x2="${vW - 10}" y2="${y}" class="${tick === 0 ? 'chart-axis' : 'chart-grid'}"/>`;
@@ -394,16 +324,16 @@
       v += `<text x="${vCenters[i]}" y="${y - 8}" text-anchor="middle" class="chart-value">${fmt(d.val, 2).replace(/,?0+$/, '')}</text>`;
       v += `<text x="${vCenters[i]}" y="${vBase + 23}" text-anchor="middle" class="chart-label">${d.year}</text>`;
     });
-    v += `<text x="${vW - 10}" y="${vH - 5}" text-anchor="end" class="chart-note">millions de visiteurs</text></svg>`;
+    v += `<text x="${vW - 10}" y="${vH - 5}" text-anchor="end" class="chart-note">millions de visiteurs · *exercice clos le 30 sept. 2026</text></svg>`;
     $('#chart-visitors').innerHTML = v;
 
     /* Emplois */
     const jW = 360, jH = 248, jBase = 192, jTop = 32, jPlot = jBase - jTop, jMax = 2700;
     const jGroups = [
-      { name: 'Permanents', cx: 108, a: 200, b: 430 },
+      { name: 'Permanents', cx: 108, a: 200, b: 420 },
       { name: 'Saisonniers', cx: 252, a: 1000, b: 2500 }
     ];
-    let j = `<svg class="chart-svg" viewBox="0 0 ${jW} ${jH}" role="img" aria-label="Emplois : permanents 200 en 2016 et 430 en 2025 ; saisonniers 1 000 en 2016 et 2 500 en 2025.">`;
+    let j = `<svg class="chart-svg" viewBox="0 0 ${jW} ${jH}" role="img" aria-label="Emplois : permanents 200 en 2016 et 420 en 2026 ; saisonniers 1 000 en 2016 et 2 500 en 2026.">`;
     [0, 1000, 2000].forEach((tick) => {
       const y = jBase - (tick / jMax) * jPlot;
       j += `<line x1="42" y1="${y}" x2="${jW - 10}" y2="${y}" class="${tick === 0 ? 'chart-axis' : 'chart-grid'}"/>`;
@@ -420,7 +350,7 @@
       j += `<text x="${xB + jBw / 2}" y="${jBase - hB - 7}" text-anchor="middle" class="chart-value">${fmtInt(g.b)}</text>`;
       j += `<text x="${g.cx}" y="${jBase + 23}" text-anchor="middle" class="chart-label">${g.name}</text>`;
       j += `<text x="${xA + jBw / 2}" y="${jBase + 40}" text-anchor="middle" class="chart-note">2016</text>`;
-      j += `<text x="${xB + jBw / 2}" y="${jBase + 40}" text-anchor="middle" class="chart-note">2025</text>`;
+      j += `<text x="${xB + jBw / 2}" y="${jBase + 40}" text-anchor="middle" class="chart-note">2026</text>`;
     });
     j += `</svg>`;
     $('#chart-jobs').innerHTML = j;
@@ -429,10 +359,11 @@
     const dW = 340, dH = 232, dBase = 186, dTop = 30, dPlot = dBase - dTop, dMax = 300;
     const dData = [
       { label: '2025', val: 208, fill: '#1F5A4A' },
+      { label: '2026', val: 217, fill: '#2E7562' },
       { label: 'Objectif', val: 270, fill: '#E2A63A' }
     ];
-    const dCenters = [108, 236], dBw = 64;
-    let d = `<svg class="chart-svg" viewBox="0 0 ${dW} ${dH}" role="img" aria-label="Jours d'ouverture : 208 en 2025, objectif 270.">`;
+    const dCenters = [78, 170, 262], dBw = 52;
+    let d = `<svg class="chart-svg" viewBox="0 0 ${dW} ${dH}" role="img" aria-label="Jours d’ouverture : 208 en 2025, 217 en 2026, objectif 270.">`;
     [0, 100, 200, 300].forEach((tick) => {
       const y = dBase - (tick / dMax) * dPlot;
       d += `<line x1="42" y1="${y}" x2="${dW - 10}" y2="${y}" class="${tick === 0 ? 'chart-axis' : 'chart-grid'}"/>`;
@@ -446,7 +377,7 @@
       d += `<text x="${dCenters[i]}" y="${y - 8}" text-anchor="middle" class="chart-value">${item.val}</text>`;
       d += `<text x="${dCenters[i]}" y="${dBase + 23}" text-anchor="middle" class="chart-label">${item.label}</text>`;
     });
-    d += `<text x="${dW - 10}" y="${dH - 5}" text-anchor="end" class="chart-note">+62 jours visés</text></svg>`;
+    d += `<text x="${dW - 10}" y="${dH - 5}" text-anchor="end" class="chart-note">+53 jours visés par rapport à 2026</text></svg>`;
     $('#chart-days').innerHTML = d;
   }
 
@@ -454,21 +385,9 @@
      4. CALCULS
      ============================================================ */
   const CALC_DEFS = {
-    visitors: {
-      input: '#calc-visitors', answer: 1.25, tol: 0.02,
-      ok: 'Exact : 2,95 − 1,7 = 1,25 million de visiteurs en plus, soit environ +74 %.',
-      ko: 'Vérifie : 2,95 − 1,7 = 1,25 million de visiteurs en plus (environ +74 %).'
-    },
-    perm: {
-      input: '#calc-perm', answer: 230, tol: 0,
-      ok: 'Exact : 430 − 200 = 230 permanents en plus, soit +115 %.',
-      ko: 'Vérifie : 430 − 200 = 230 permanents en plus.'
-    },
-    days: {
-      input: '#calc-days', answer: 62, tol: 0,
-      ok: 'Exact : 270 − 208 = 62 jours d’ouverture en plus, soit environ +30 %.',
-      ko: 'Vérifie : 270 − 208 = 62 jours d’ouverture en plus.'
-    }
+    visitors: { input: '#calc-visitors', answer: 1.23, tol: 0.02 },
+    perm: { input: '#calc-perm', answer: 220, tol: 0 },
+    days: { input: '#calc-days', answer: 53, tol: 0 }
   };
 
   function parseNumber(raw) {
@@ -479,23 +398,9 @@
   }
 
   function paintCalc() {
-    if (!state.calc.checked) {
-      ['visitors', 'perm', 'days'].forEach((key) => {
-        const item = $(`.calc-item[data-calc="${key}"]`);
-        const fb = $('.calc-feedback', item);
-        fb.hidden = true; fb.textContent = ''; fb.className = 'calc-feedback';
-      });
-      return;
-    }
     ['visitors', 'perm', 'days'].forEach((key) => {
-      const def = CALC_DEFS[key];
-      const item = $(`.calc-item[data-calc="${key}"]`);
-      const fb = $('.calc-feedback', item);
-      const val = parseNumber(state.calc[key]);
-      const ok = Number.isFinite(val) && Math.abs(val - def.answer) <= def.tol + 1e-9;
-      fb.hidden = false;
-      fb.className = 'calc-feedback ' + (ok ? 'ok' : 'ko');
-      fb.textContent = ok ? def.ok : (Number.isFinite(val) ? def.ko : 'Écris un nombre pour vérifier. ' + def.ko);
+      const input = $(CALC_DEFS[key].input);
+      if (input) input.value = state.calc[key] || '';
     });
   }
 
@@ -504,10 +409,10 @@
      ============================================================ */
   const CAUSES = [
     { id: 'investissements', label: 'Les investissements (250 M€ d’ici 2030)' },
-    { id: 'nouveautes', label: 'Les nouveautés (Cétautomatix, Toutatis, Tour de Numérobis…)' },
+    { id: 'nouveautes', label: 'Les nouveautés et nouvelles zones (Grèce 2027, L’Odyssée 2027, Londinium 2028…)' },
     { id: 'proximite', label: 'La proximité de Paris et l’accès par l’A1' },
-    { id: 'hotels', label: 'Les hôtels (3 hôtels, environ 450 chambres, occupation ~90 %)' },
-    { id: 'saisons', label: 'Les saisons événementielles (Halloween, Noël)' }
+    { id: 'hotels', label: 'Les hôtels (3 hôtels, 450 chambres, bientôt 750 avec L’Odyssée)' },
+    { id: 'saisons', label: 'Les saisons événementielles (Halloween, Noël gaulois)' }
   ];
   const POOL_ORDER = ['saisons', 'nouveautes', 'investissements', 'hotels', 'proximite'];
   const JUSTIFS = [
@@ -546,103 +451,51 @@
     });
   }
 
-  function rankResetChecked() {
-    state.rank.checked = false;
-    $('#rank-feedback').hidden = true;
-  }
-
-  function validateRank(silent) {
-    if (state.rank.order.length < CAUSES.length) {
-      if (!silent) toast('Classe les 5 causes avant de valider.', 'warn');
-      return false;
-    }
-    if (!state.rank.justif) {
-      if (!silent) toast('Choisis pourquoi tu as placé cette cause en 1er.', 'warn');
-      return false;
-    }
-    const order = state.rank.order;
-    const firstTwo = new Set(order.slice(0, 2));
-    const top2ok = firstTwo.has('investissements') && firstTwo.has('nouveautes');
-    const proxOk = order.indexOf('proximite') < 3;
-    const hotelsOk = order.indexOf('hotels') < order.indexOf('saisons');
-    const justifOk = state.rank.justif === order[0];
-    const points = (top2ok ? 2 : 0) + (proxOk ? 1 : 0) + (hotelsOk ? 1 : 0) + (justifOk ? 1 : 0);
-    const success = points >= 4 && justifOk;
-    const firstCause = causeById(order[0]);
-    const justifCause = causeById(state.rank.justif);
-    state.rank.checked = true;
-    persist();
-    renderRank();
-
-    $('#rank-order').querySelectorAll('.rank-item').forEach((el) => {
-      const id = el.dataset.rankItem;
-      el.classList.remove('is-correct', 'is-wrong');
-      if (top2ok && (id === 'investissements' || id === 'nouveautes')) el.classList.add('is-correct');
-      if (!hotelsOk && id === 'saisons') el.classList.add('is-wrong');
-    });
-
-    const details = [];
-    details.push(top2ok
-      ? 'Tu as placé les <strong>investissements</strong> et les <strong>nouveautés</strong> en tête : ce sont les moteurs de la croissance.'
-      : 'Les <strong>investissements</strong> (250 M€) et les <strong>nouveautés</strong> devraient occuper les deux premières places : ils financent et renouvellent l’offre.');
-    details.push(proxOk
-      ? 'La <strong>proximité de Paris et l’A1</strong> est bien dans le trio de tête : c’est l’atout de localisation de départ.'
-      : 'La <strong>proximité de Paris et l’A1</strong> est un atout de départ : place-la dans le trio de tête.');
-    details.push(hotelsOk
-      ? 'Tu as bien distingué les <strong>hôtels</strong> (qui prolongent les séjours) des <strong>saisons événementielles</strong> (qui allongent l’année d’ouverture).'
-      : 'Les <strong>hôtels</strong> prolongent les séjours ; les <strong>saisons événementielles</strong> allongent l’année : place les hôtels avant les saisons.');
-    details.push(justifOk
-      ? 'Ta justification correspond bien à ton 1<sup>er</sup> choix.'
-      : `Ta justification (« ${esc(justifCause ? justifCause.label.toLowerCase() : '')} ») ne correspond pas à ton 1<sup>er</sup> choix (« ${esc(firstCause.label.toLowerCase())} »).`);
-
-    const fb = $('#rank-feedback');
-    fb.hidden = false;
-    fb.className = 'rank-feedback ' + (success ? 'ok' : 'ko');
-    fb.innerHTML = `<h4>${success ? 'Classement cohérent' : 'À revoir'}</h4>
-      <p><strong>${points} / 5 points.</strong> ${details.join(' ')}</p>
-      <div class="corrige-arg">
-        <strong>Corrigé argumenté :</strong> 1. Les investissements (250 M€) financent les nouveautés, les hôtels et les espaces couverts. 2. Les nouveautés renouvellent l’offre et attirent les visiteurs. 3. La proximité de Paris et l’A1 fournit un immense bassin de clientèle. 4. Les hôtels prolongent les séjours. 5. Les saisons événementielles allongent l’année d’ouverture. <em>Nuance : placer les nouveautés en 1<sup>re</sup> position est aussi défendable, car ce sont elles qui donnent envie de revenir.</em>
-      </div>`;
-    if (!silent) toast(success ? 'Classement cohérent : regarde le corrigé argumenté.' : 'Classement à revoir : le corrigé argumenté est affiché.', success ? 'ok' : 'warn');
-    return success;
-  }
-
   /* ============================================================
      6. ACTEURS
      ============================================================ */
   const PAIRS = [
     { id: 'ca', actor: 'Compagnie des Alpes', role: 'Propriétaire du parc ; finance 250 M€ d’investissements d’ici 2030.' },
-    { id: 'permanents', actor: 'Salariés permanents', role: '430 salariés qui travaillent toute l’année pour faire fonctionner le parc.' },
+    { id: 'permanents', actor: 'Salariés permanents', role: '420 salariés qui travaillent toute l’année pour faire fonctionner le parc.' },
     { id: 'saisonniers', actor: 'Saisonniers', role: '2 500 personnes embauchées aux pics (été, Halloween, Noël) ; des emplois plus précaires.' },
     { id: 'plailly', actor: 'Commune de Plailly', role: 'Commune qui accueille le parc ; gère circulation, bruit et retombées locales.' },
-    { id: 'visiteurs', actor: 'Visiteurs franciliens', role: 'Clientèle de proximité : 10 millions d’habitants à portée de l’A1.' },
+    { id: 'visiteurs', actor: 'Visiteurs franciliens et étrangers', role: 'Clientèle de proximité (10 millions de Franciliens) et 15 % de visiteurs étrangers.' },
     { id: 'agriculteurs', actor: 'Agriculteurs voisins', role: 'Subissent la pression sur les terres agricoles, les nuisances et la hausse du prix des terres.' }
   ];
   const ACTOR_ORDER = ['ca', 'permanents', 'saisonniers', 'plailly', 'visiteurs', 'agriculteurs'];
   const ROLE_ORDER = ['saisonniers', 'ca', 'agriculteurs', 'plailly', 'permanents', 'visiteurs'];
   const pairById = (id) => PAIRS.find((p) => p.id === id);
-  let wrongPair = null;
+  const links = () => (Array.isArray(state.match.links) ? state.match.links : []);
+  const linkForActor = (actorId) => links().find((l) => l.actor === actorId) || null;
+  const linkForRole = (roleId) => links().find((l) => l.role === roleId) || null;
 
   function renderMatch() {
     const m = state.match;
-    const matched = m.matched || [];
+    const list = links();
     $('#actors').innerHTML = ACTOR_ORDER.map((id, i) => {
-      const done = matched.includes(id);
+      const done = !!linkForActor(id);
       const picked = m.pickedActor === id && !done;
-      const wrong = wrongPair && wrongPair.actor === id;
-      return `<button type="button" class="match-item is-actor${picked ? ' is-picked' : ''}${done ? ' is-matched' : ''}${wrong ? ' is-wrong' : ''}" data-actor="${id}"${done ? ' disabled' : ''} aria-pressed="${picked}">
+      return `<button type="button" class="match-item is-actor${picked ? ' is-picked' : ''}${done ? ' is-matched' : ''}" data-actor="${id}"${done ? ' disabled' : ''} aria-pressed="${picked}">
         <span class="mi-mark" aria-hidden="true">${done ? '' : String.fromCharCode(65 + i)}</span><span>${esc(pairById(id).actor)}</span>
       </button>`;
     }).join('');
     $('#roles').innerHTML = ROLE_ORDER.map((id, i) => {
-      const done = matched.includes(id);
+      const done = !!linkForRole(id);
       const picked = m.pickedRole === id && !done;
-      const wrong = wrongPair && wrongPair.role === id;
-      return `<button type="button" class="match-item${picked ? ' is-picked' : ''}${done ? ' is-matched' : ''}${wrong ? ' is-wrong' : ''}" data-role="${id}"${done ? ' disabled' : ''} aria-pressed="${picked}">
+      return `<button type="button" class="match-item${picked ? ' is-picked' : ''}${done ? ' is-matched' : ''}" data-role="${id}"${done ? ' disabled' : ''} aria-pressed="${picked}">
         <span class="mi-mark" aria-hidden="true">${done ? '' : i + 1}</span><span>${esc(pairById(id).role)}</span>
       </button>`;
     }).join('');
-    $('#match-count').textContent = `${matched.length} / ${PAIRS.length} associations` + ((m.errors || 0) ? ` · ${m.errors} erreur${m.errors > 1 ? 's' : ''}` : '');
+    $('#match-count').textContent = `${list.length} / ${PAIRS.length} associations`;
+    const mount = $('#match-links');
+    if (mount) {
+      mount.innerHTML = list.length
+        ? list.map((l, idx) => `<div class="match-link">
+            <span><strong>${esc(pairById(l.actor).actor)}</strong> → ${esc(pairById(l.role).role)}</span>
+            <button type="button" class="btn btn-ghost btn-sm" data-remove-link="${idx}" aria-label="Retirer cette association">Retirer</button>
+          </div>`).join('')
+        : '';
+    }
   }
 
   function setMatchFeedback(text, tone) {
@@ -652,48 +505,39 @@
   }
 
   function tryMatch(actorId, roleId) {
-    if (actorId === roleId) {
-      if (!state.match.matched.includes(actorId)) state.match.matched.push(actorId);
-      state.match.pickedActor = null;
-      state.match.pickedRole = null;
-      wrongPair = null;
-      persist();
-      renderMatch();
-      const left = PAIRS.length - state.match.matched.length;
-      if (left === 0) {
-        setMatchFeedback('Bravo ! Tu as identifié les acteurs et leurs rôles. Le parc met en relation des acteurs aux intérêts différents, parfois opposés.', 'ok');
-        toast('Les 6 paires sont trouvées !', 'ok');
-      } else {
-        setMatchFeedback(`Bonne association ! Il reste ${left} paire${left > 1 ? 's' : ''}.`, 'ok');
-      }
-    } else {
-      state.match.errors = (state.match.errors || 0) + 1;
-      wrongPair = { actor: actorId, role: roleId };
-      state.match.pickedActor = null;
-      state.match.pickedRole = null;
-      persist();
-      renderMatch();
-      setMatchFeedback('Ce n’est pas le bon rôle pour cet acteur. Observe les chiffres et les mots-clés, puis réessaie.', 'ko');
-      setTimeout(() => { wrongPair = null; renderMatch(); }, 650);
-    }
+    if (!pairById(actorId) || !pairById(roleId)) return;
+    if (linkForActor(actorId) || linkForRole(roleId)) return;
+    state.match.links.push({ actor: actorId, role: roleId });
+    state.match.pickedActor = null;
+    state.match.pickedRole = null;
+    persist();
+    renderMatch();
+    const left = PAIRS.length - state.match.links.length;
+    setMatchFeedback(left
+      ? `Association enregistrée. Il reste ${left} rôle${left > 1 ? 's' : ''} à associer.`
+      : 'Toutes les associations sont faites. Tu peux en retirer pour modifier ta réponse.');
   }
 
   /* ============================================================
      7. CONCLUSION
      ============================================================ */
   const FIGURES = [
+    { id: 'v2026', label: '2,93 M de visiteurs (exercice 2025-2026)', test: (t) => /2[.,]93\s*(m\b|millions?)/.test(t) || /2\s?930\s?000/.test(t) },
     { id: 'v2025', label: '2,95 M de visiteurs (2025)', test: (t) => /2[.,]95\s*(m\b|millions?)/.test(t) || /2\s?950\s?000/.test(t) },
-    { id: 'v2024', label: '2,84 M de visiteurs (2024)', test: (t) => /2[.,]84\s*(m\b|millions?)/.test(t) || /2\s?840\s?000/.test(t) },
     { id: 'v2016', label: '1,7 M de visiteurs (2016)', test: (t) => /1[.,]7\s*(m\b|millions?)/.test(t) || /1\s?700\s?000/.test(t) },
     { id: 'ha', label: '170 hectares', test: (t) => /170\s*(ha\b|hectares?)/.test(t) },
-    { id: 'fr', label: '10 M de Franciliens', test: (t) => /(10\s*(m\b|millions?)|dix\s*millions).*(francilien|habitants|île-de-france|ile-de-france|r[ée]gion parisienne)/.test(t) || /(francilien|île-de-france|ile-de-france|r[ée]gion parisienne).*(10\s*(m\b|millions?)|dix\s*millions)/.test(t) },
+    { id: 'fr', label: '10 M de Franciliens', test: (t) => /(10\s*(m\b|millions?)|dix\s*millions).*(francilien|habitants|ile-de-france|region parisienne)/.test(t) || /(francilien|ile-de-france|region parisienne).*(10\s*(m\b|millions?)|dix\s*millions)/.test(t) },
     { id: 'invest', label: '250 M€ d’investissement', test: (t) => /250\s*(m€|m\s*€|millions?\s*(d['’]\s*)?euros?|millions?\s*d['’]euros?)/.test(t) },
-    { id: 'perm', label: '430 salariés permanents', test: (t) => /430\s*(salari[ée]s?\s*)?permanents?/.test(t) || /430\s*salari/.test(t) },
+    { id: 'perm', label: '420 salariés permanents', test: (t) => /420\s*(salari[ée]s?\s*)?permanents?/.test(t) || /420\s*salari/.test(t) },
     { id: 'sais', label: '2 500 saisonniers', test: (t) => /2\s?500\s*saisonniers?/.test(t) },
+    { id: 'j217', label: '217 jours d’ouverture (2026)', test: (t) => /217\s*jours?/.test(t) },
     { id: 'j208', label: '208 jours d’ouverture (2025)', test: (t) => /208\s*jours?/.test(t) },
     { id: 'j270', label: '270 jours d’ouverture visés', test: (t) => /270\s*jours?/.test(t) },
-    { id: 'capacite', label: '+20 % de capacité', test: (t) => /(20\s*%|20\s*pour\s*cent)/.test(t) && /(capacit|int[ée]rieur|couvert)/.test(t) },
-    { id: 'hotels', label: '3 hôtels (environ 450 chambres)', test: (t) => /3\s*h[ôo]tels?/.test(t) || /450\s*chambres?/.test(t) }
+    { id: 'capacite', label: '+20 % de capacité', test: (t) => /(20\s*%|20\s*pour\s*cent|vingt\s*pour\s*cent)/.test(t) && /(capacit|interieur|couvert)/.test(t) },
+    { id: 'hotels', label: 'L’Odyssée / 300 chambres', test: (t) => /odyssee/.test(t) || /300\s*chambres?/.test(t) },
+    { id: 'totalchambres', label: '750 chambres', test: (t) => /750\s*chambres?/.test(t) },
+    { id: 'grece', label: '5 000 m² (Grèce)', test: (t) => /5\s?000\s*(m2|m²|metres? carres?|m[eè]tres? carr[ée]s?)/.test(t) },
+    { id: 'londinium', label: 'Londinium en 2028', test: (t) => /londinium/.test(t) }
   ];
 
   function countFigures() {
@@ -704,14 +548,11 @@
   function updateWriting() {
     const ta = $('#conclusion-text');
     if (ta.value !== state.conclusion) ta.value = state.conclusion || '';
-    const found = countFigures();
-    const foundIds = new Set(found.map((f) => f.id));
-    const count = found.length;
-    $('#figure-counter').innerHTML = `<span class="fc-label">Chiffres repérés : ${count} / 3 minimum</span>` +
-      FIGURES.map((f) => `<span class="figure-chip${foundIds.has(f.id) ? ' is-found' : ''}">${esc(f.label)}</span>`).join('');
+    const count = countFigures().length;
+    $('#figure-counter').innerHTML = `<span class="fc-label">Chiffres cités dans ta conclusion : ${count} / 3 minimum</span>`;
     const st = $('#save-state-b');
     if (state.conclusion && state.conclusion.trim()) {
-      st.textContent = count >= 3 ? `Conclusion enregistrée · ${count} chiffres mobilisés` : `Conclusion enregistrée · encore ${3 - count} chiffre${3 - count > 1 ? 's' : ''} à citer`;
+      st.textContent = count >= 3 ? 'Conclusion enregistrée automatiquement' : `Conclusion enregistrée automatiquement · encore ${3 - count} chiffre${3 - count > 1 ? 's' : ''} à citer`;
       st.classList.toggle('is-saved', count >= 3);
     } else {
       st.textContent = 'Enregistrement automatique sur cet appareil';
@@ -723,11 +564,11 @@
      8. ÉTAT ET INITIALISATION
      ============================================================ */
   const defaultState = {
-    map: { placed: {}, active: null, flows: [], errors: 0 },
-    mapQcm: { answers: {}, checked: false },
-    calc: { visitors: '', perm: '', days: '', checked: false },
-    rank: { order: [], justif: '', checked: false },
-    match: { matched: [], pickedActor: null, pickedRole: null, errors: 0 },
+    map: { placed: {}, active: null, flows: [] },
+    mapQcm: { answers: {} },
+    calc: { visitors: '', perm: '', days: '' },
+    rank: { order: [], justif: '' },
+    match: { links: [], pickedActor: null, pickedRole: null },
     conclusion: ''
   };
   let stored = load(KEY, {});
@@ -747,14 +588,22 @@
   state.map.flows = Array.isArray(state.map.flows) ? state.map.flows.filter((id) => FLOWS.some((f) => f.id === id)) : [];
   if (state.map.active && !TARGETS[state.map.active]) state.map.active = null;
   delete state.map.errors;
-  state.mapQcm = Object.assign({ answers: {}, checked: false }, stored.mapQcm || {});
-  state.calc = Object.assign({ visitors: '', perm: '', days: '', checked: false }, stored.calc || {});
-  state.rank = Object.assign({ order: [], justif: '', checked: false }, stored.rank || {});
+  state.mapQcm = Object.assign({ answers: {} }, stored.mapQcm || {});
+  state.calc = Object.assign({ visitors: '', perm: '', days: '' }, stored.calc || {});
+  state.rank = Object.assign({ order: [], justif: '' }, stored.rank || {});
   state.rank.order = Array.isArray(state.rank.order) ? state.rank.order.filter((id) => causeById(id)) : [];
-  state.match = Object.assign({ matched: [], pickedActor: null, pickedRole: null, errors: 0 }, stored.match || {});
-  state.match.matched = Array.isArray(state.match.matched) ? state.match.matched.filter((id) => pairById(id)) : [];
-  if (state.match.pickedActor && state.match.matched.includes(state.match.pickedActor)) state.match.pickedActor = null;
-  if (state.match.pickedRole && state.match.matched.includes(state.match.pickedRole)) state.match.pickedRole = null;
+  const oldMatched = stored.match && !Array.isArray(stored.match.links) && Array.isArray(stored.match.matched) ? stored.match.matched : [];
+  state.match = Object.assign({ links: [], pickedActor: null, pickedRole: null }, stored.match || {});
+  state.match.links = Array.isArray(state.match.links) ? state.match.links : oldMatched.filter((id) => pairById(id)).map((id) => ({ actor: id, role: id }));
+  {
+    const usedA = new Set(), usedR = new Set();
+    state.match.links = state.match.links.filter((l) => {
+      if (!l || !pairById(l.actor) || !pairById(l.role) || usedA.has(l.actor) || usedR.has(l.role)) return false;
+      usedA.add(l.actor); usedR.add(l.role); return true;
+    });
+  }
+  if (state.match.pickedActor && linkForActor(state.match.pickedActor)) state.match.pickedActor = null;
+  if (state.match.pickedRole && linkForRole(state.match.pickedRole)) state.match.pickedRole = null;
   state.conclusion = typeof state.conclusion === 'string' ? state.conclusion : '';
 
   /* --- Carte --- */
@@ -798,60 +647,26 @@
     recenterMap();
     setMapFeedback('Carte recentrée sur la région. Choisis une étiquette, puis clique sur la carte.');
   });
-  $('#btn-map-hint').addEventListener('click', () => {
-    const active = state.map.active;
-    if (!active) {
-      setMapFeedback('Choisis d’abord une étiquette dans la liste, puis clique sur « Indice ».', 'warn');
-      return;
-    }
-    setMapFeedback('Indice : ' + TARGETS[active].clue, 'warn');
-  });
 
   /* --- QCM carte --- */
-  buildQcm($('#map-qcm-list'), MAP_QCM, state.mapQcm.answers, state.mapQcm.checked, 'map');
-  paintQcm($('#map-qcm-list'), MAP_QCM, state.mapQcm.answers, state.mapQcm.checked, $('#map-quiz-result'));
+  buildQcm($('#map-qcm-list'), MAP_QCM, state.mapQcm.answers, 'map');
+  paintQcm($('#map-qcm-list'), MAP_QCM, state.mapQcm.answers);
   $('#map-qcm-list').addEventListener('change', (e) => {
     const input = e.target.closest('input[type="radio"]');
     if (!input) return;
     state.mapQcm.answers[input.name.replace(/^map-/, '')] = Number(input.value);
     persist();
-    paintQcm($('#map-qcm-list'), MAP_QCM, state.mapQcm.answers, state.mapQcm.checked, $('#map-quiz-result'));
-  });
-  $('#btn-check-map-qcm').addEventListener('click', () => {
-    const unanswered = MAP_QCM.filter((q) => state.mapQcm.answers[q.id] === undefined || state.mapQcm.answers[q.id] === null || state.mapQcm.answers[q.id] === '').length;
-    if (unanswered) {
-      toast(`Il reste ${unanswered} question${unanswered > 1 ? 's' : ''} sans réponse.`, 'warn');
-      state.mapQcm.checked = false;
-      persist();
-      paintQcm($('#map-qcm-list'), MAP_QCM, state.mapQcm.answers, state.mapQcm.checked, $('#map-quiz-result'));
-      return;
-    }
-    state.mapQcm.checked = true;
-    persist();
-    const res = paintQcm($('#map-qcm-list'), MAP_QCM, state.mapQcm.answers, state.mapQcm.checked, $('#map-quiz-result'));
-    toast(res.correct === res.total ? 'Tout est juste !' : `${res.correct} / ${res.total} bonnes réponses. Les corrigés sont affichés.`, res.correct === res.total ? 'ok' : '');
-    const el = $('#map-quiz-result');
-    if (el && !el.hidden) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    paintQcm($('#map-qcm-list'), MAP_QCM, state.mapQcm.answers);
   });
 
   /* --- Calculs --- */
+  paintCalc();
   ['visitors', 'perm', 'days'].forEach((key) => {
-    const input = CALC_DEFS[key].input;
-    $(input).value = state.calc[key] || '';
-    $(input).addEventListener('input', (e) => {
+    const input = $(CALC_DEFS[key].input);
+    input.addEventListener('input', (e) => {
       state.calc[key] = e.target.value;
       persist();
-      if (state.calc.checked) paintCalc();
     });
-  });
-  $('#btn-check-calc').addEventListener('click', () => {
-    const empty = ['visitors', 'perm', 'days'].filter((key) => !String(state.calc[key] || '').trim()).length;
-    if (empty) { toast('Remplis les trois réponses avant de vérifier.', 'warn'); return; }
-    state.calc.checked = true;
-    persist();
-    paintCalc();
-    const ok = ['visitors', 'perm', 'days'].filter((key) => Math.abs(parseNumber(state.calc[key]) - CALC_DEFS[key].answer) <= CALC_DEFS[key].tol + 1e-9).length;
-    toast(ok === 3 ? 'Les trois calculs sont justes !' : `${ok} / 3 calculs justes : lis les corrections.`, ok === 3 ? 'ok' : '');
   });
 
   /* --- Classement --- */
@@ -864,14 +679,12 @@
     if (!input) return;
     state.rank.justif = input.value;
     persist();
-    if (state.rank.checked) validateRank(true);
-    else { renderRank(); }
+    renderRank();
   });
   $('#rank-pool').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-rank-add]');
     if (!btn) return;
     state.rank.order.push(btn.dataset.rankAdd);
-    rankResetChecked();
     persist();
     renderRank();
   });
@@ -891,15 +704,12 @@
       const i = order.indexOf(rem.dataset.rankRemove);
       if (i >= 0) order.splice(i, 1);
     }
-    rankResetChecked();
     persist();
     renderRank();
   });
-  $('#btn-check-rank').addEventListener('click', () => validateRank(false));
   $('#btn-reset-rank').addEventListener('click', () => {
-    state.rank = { order: [], justif: '', checked: false };
+    state.rank = { order: [], justif: '' };
     persist();
-    $('#rank-feedback').hidden = true;
     renderRank();
     toast('Classement réinitialisé.');
   });
@@ -909,44 +719,47 @@
     const btn = e.target.closest('[data-actor]');
     if (!btn || btn.disabled) return;
     state.match.pickedActor = state.match.pickedActor === btn.dataset.actor ? null : btn.dataset.actor;
-    wrongPair = null;
     persist();
     renderMatch();
     if (state.match.pickedActor && state.match.pickedRole) tryMatch(state.match.pickedActor, state.match.pickedRole);
-    else if (state.match.pickedActor) setMatchFeedback('Acteur sélectionné : choisis maintenant son rôle.');
+    else if (state.match.pickedActor) setMatchFeedback('Acteur sélectionné : choisis maintenant un rôle.');
   });
   $('#roles').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-role]');
     if (!btn || btn.disabled) return;
     state.match.pickedRole = state.match.pickedRole === btn.dataset.role ? null : btn.dataset.role;
-    wrongPair = null;
     persist();
     renderMatch();
     if (state.match.pickedActor && state.match.pickedRole) tryMatch(state.match.pickedActor, state.match.pickedRole);
-    else if (state.match.pickedRole) setMatchFeedback('Rôle sélectionné : choisis maintenant l’acteur.');
+    else if (state.match.pickedRole) setMatchFeedback('Rôle sélectionné : choisis maintenant un acteur.');
+  });
+  $('#match-links').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-remove-link]');
+    if (!btn) return;
+    const idx = Number(btn.dataset.removeLink);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= state.match.links.length) return;
+    state.match.links.splice(idx, 1);
+    persist();
+    renderMatch();
+    setMatchFeedback('Association retirée.');
   });
   $('#btn-reset-match').addEventListener('click', () => {
-    state.match = { matched: [], pickedActor: null, pickedRole: null, errors: 0 };
-    wrongPair = null;
+    state.match = { links: [], pickedActor: null, pickedRole: null };
     persist();
     renderMatch();
     setMatchFeedback('');
   });
 
   /* --- Conclusion --- */
-  let writingTimer = null;
   $('#conclusion-text').addEventListener('input', (e) => {
     state.conclusion = e.target.value;
-    clearTimeout(writingTimer);
-    writingTimer = setTimeout(() => { persist(); updateWriting(); }, 280);
+    persist();
+    updateWriting();
   });
   $('#btn-save-conclusion').addEventListener('click', () => {
     persist();
     updateWriting();
-    const count = countFigures().length;
-    if (state.conclusion.trim().length < 30) { toast('Développe un peu ta réponse : au moins une phrase complète.', 'warn'); return; }
-    if (count < 3) { toast(`Conclusion enregistrée, mais il manque ${3 - count} chiffre${3 - count > 1 ? 's' : ''} pour respecter la consigne.`, 'warn'); return; }
-    toast(`Conclusion enregistrée avec ${count} chiffres. Bien joué !`, 'ok');
+    toast('Conclusion enregistrée.', 'ok');
   });
   /* --- Rail --- */
   const railSteps = $$('[data-rail]');
@@ -976,7 +789,7 @@
       const ok = done && isPlacementCorrect(id, getPlacedLatLng(id));
       return {
         label: TARGETS[id].label,
-        value: done ? (ok ? 'Placé au bon endroit' : 'Placé (à revoir)') : 'Non placé',
+        value: done ? 'Placé' : 'Non placé',
         ok
       };
     });
@@ -990,8 +803,8 @@
     });
     const qcmOk = MAP_QCM.filter((q) => Number(state.mapQcm.answers[q.id]) === q.correct).length;
     const calcItems = [
-      { id: 'visitors', label: 'Hausse des visiteurs 2016-2025 (million)' },
-      { id: 'perm', label: 'Permanents en plus (2016-2025)' },
+      { id: 'visitors', label: 'Hausse des visiteurs 2016-2026 (million)' },
+      { id: 'perm', label: 'Permanents en plus (2016-2026)' },
       { id: 'days', label: 'Jours d’ouverture à gagner pour atteindre 270' }
     ].map((c) => {
       const val = String(state.calc[c.id] || '').trim();
@@ -1005,16 +818,18 @@
     if (state.rank.justif) {
       rankItems.push({ label: 'Justification du 1er choix', value: ((JUSTIFS.find((j) => j.id === state.rank.justif) || {}).text) || state.rank.justif });
     }
+    const linkList = Array.isArray(state.match.links) ? state.match.links : [];
     const matchItems = PAIRS.map((p) => {
-      const done = state.match.matched.includes(p.id);
-      return { label: p.actor, value: done ? 'Associé : ' + p.role : 'Non associé', ok: done };
+      const link = linkList.find((l) => l && l.actor === p.id);
+      const chosen = link ? pairById(link.role) : null;
+      return { label: p.actor, value: chosen ? 'Associé : ' + chosen.role : 'Non associé', ok: chosen ? link.role === p.id : undefined };
     });
     const figures = findFigures(normalizeText(state.conclusion), FIGURES).map((f) => f.label);
     const concl = (state.conclusion || '').trim();
     return {
       activity: 'b',
       title: 'Activité B — Enquête sur le territoire',
-      summary: `Carte ${placedOk}/5 placés (${placedRight} bien placés) · QCM ${qcmOk}/${MAP_QCM.length} · Calculs ${calcOk}/3 · Classement ${state.rank.order.length}/5 · Acteurs ${state.match.matched.length}/${PAIRS.length} · Conclusion ${concl ? 'rédigée' : 'à rédiger'}`,
+      summary: `Carte ${placedOk}/5 placés (${placedRight} bien placés) · QCM ${qcmOk}/${MAP_QCM.length} · Calculs ${calcOk}/3 · Classement ${state.rank.order.length}/5 · Acteurs ${linkList.length}/${PAIRS.length} · Conclusion ${concl ? 'rédigée' : 'à rédiger'}`,
       sections: [
         { title: 'Carte réelle', items: placedList.concat([{ label: 'Flux affichés', value: flowLabels.length ? flowLabels.join(' · ') : 'Aucun' }]) },
         { title: 'Questions sur la localisation', items: qcmItems },
@@ -1039,27 +854,25 @@
   renderMap();
   {
     const placedCount = MAP_ITEMS.filter((id) => state.map.placed[id]).length;
-    const rightCount = placedOkCount();
     if (placedCount === MAP_ITEMS.length) {
-      setMapFeedback(rightCount === MAP_ITEMS.length
-        ? 'Carte complète et bien placée ! Tu peux afficher les flux de visiteurs et répondre aux questions.'
-        : `Carte complète : ${rightCount} repère${rightCount > 1 ? 's' : ''} bien placé${rightCount > 1 ? 's' : ''} sur 5. Tu peux déplacer ceux qui sont à revoir, puis afficher les flux.`, rightCount === MAP_ITEMS.length ? 'ok' : 'warn');
+      setMapFeedback('Carte complète : les 5 repères sont placés. Tu peux les déplacer ou afficher les flux de visiteurs.');
     } else if (placedCount > 0) {
       setMapFeedback('Continue : choisis une étiquette, puis clique sur la carte. Tu peux aussi déplacer un repère déjà placé.');
     }
   }
   paintCalc();
   renderRank();
-  if (state.rank.checked && state.rank.order.length === CAUSES.length && state.rank.justif) validateRank(true);
   renderMatch();
-  if (state.match.matched.length === PAIRS.length) {
-    setMatchFeedback('Bravo ! Tu as identifié les acteurs et leurs rôles. Le parc met en relation des acteurs aux intérêts différents, parfois opposés.', 'ok');
-  } else if (state.match.matched.length > 0) {
-    setMatchFeedback(`${state.match.matched.length} paire${state.match.matched.length > 1 ? 's' : ''} déjà trouvée${state.match.matched.length > 1 ? 's' : ''}. Continue !`);
+  if (state.match.links.length === PAIRS.length) {
+    setMatchFeedback('Toutes les associations sont faites. Tu peux en retirer pour modifier ta réponse.');
+  } else if (state.match.links.length > 0) {
+    setMatchFeedback(`${state.match.links.length} association${state.match.links.length > 1 ? 's' : ''} enregistrée${state.match.links.length > 1 ? 's' : ''}.`);
   }
   updateWriting();
   updateRail();
   if (window.ParcSync) window.ParcSync.bindActivity('b', buildSyncPayload);
   scheduleSync();
   window.addEventListener('beforeunload', () => persist());
+  window.addEventListener('pagehide', () => persist());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
 })();

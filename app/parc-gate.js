@@ -251,11 +251,13 @@
   function paint(snap) {
     const tabs = document.querySelectorAll('[data-debat-tab]');
     tabs.forEach((tab) => {
-      tab.classList.toggle('is-open', !!snap.open);
-      tab.classList.toggle('is-locked', !snap.open);
-      tab.setAttribute('data-open', snap.open ? '1' : '0');
+      const open = !!snap.open;
+      tab.classList.toggle('is-open', open);
+      tab.classList.toggle('is-locked', !open);
+      tab.setAttribute('data-open', open ? '1' : '0');
+      tab.setAttribute('aria-disabled', open ? 'false' : 'true');
       const st = tab.querySelector('[data-debat-tab-status]');
-      if (st) st.textContent = snap.open ? 'Ouvert' : (snap.known ? 'Verrouillé' : 'Vérification…');
+      if (st) st.textContent = open ? 'Ouvert' : (snap.known ? 'Verrouillé' : 'Vérification…');
     });
     const locked = document.getElementById('debat-locked');
     const content = document.getElementById('debat-content');
@@ -274,6 +276,51 @@
     }
   }
 
+  /* ---------- Navigation : on ne quitte jamais l'activité par erreur ---------- */
+  const ORIGIN_KEY = 'parc_activity_origin_v1';
+
+  function notify(msg) {
+    try { if (window.ParcUtils && window.ParcUtils.toast) { window.ParcUtils.toast(msg, 'warn'); return; } } catch (e) {}
+    try { if (window.KleoToast) { window.KleoToast(msg); return; } } catch (e) {}
+  }
+
+  function rememberOrigin() {
+    try {
+      const file = (location.pathname.split('/').pop() || '').toLowerCase();
+      if (file === 'a.html' || file === 'b.html') sessionStorage.setItem(ORIGIN_KEY, file);
+    } catch (e) {}
+  }
+
+  function goBackToActivity() {
+    let origin = '';
+    try { origin = sessionStorage.getItem(ORIGIN_KEY) || ''; } catch (e) {}
+    if (origin !== 'a.html' && origin !== 'b.html') {
+      try {
+        const ref = document.referrer ? new URL(document.referrer) : null;
+        const f = ref && ref.origin === location.origin ? (ref.pathname.split('/').pop() || '').toLowerCase() : '';
+        if (f === 'a.html' || f === 'b.html') origin = f;
+      } catch (e) {}
+    }
+    if (origin === 'a.html' || origin === 'b.html') { location.href = origin; return; }
+    if (history.length > 1) { history.back(); return; }
+    location.href = 'index.html';
+  }
+
+  function bindTabGuard() {
+    document.addEventListener('click', (e) => {
+      const tab = e.target && e.target.closest ? e.target.closest('[data-debat-tab]') : null;
+      if (!tab) return;
+      if (!state.open) {
+        e.preventDefault();
+        notify(state.known ? 'Le débat est verrouillé par le professeur.' : 'Vérification du débat en cours…');
+        return;
+      }
+      rememberOrigin();
+    });
+    const back = document.getElementById('debat-back-btn');
+    if (back) back.addEventListener('click', goBackToActivity);
+  }
+
   function watch(cb) {
     if (typeof cb === 'function') listeners.add(cb);
     connect();
@@ -290,6 +337,7 @@
     if (uiStarted) return;
     uiStarted = true;
     listeners.add(paint);
+    bindTabGuard();
     paint(state);
     connect();
   }

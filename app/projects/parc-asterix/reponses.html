@@ -9,9 +9,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="parc.css?v=20261224a">
+  <link rel="stylesheet" href="parc.css?v=20261224c">
+  <script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');</script>
   <style>
     body.resp-body { background: radial-gradient(1100px 500px at 100% -8%, rgba(226,166,58,.16), transparent 65%), var(--paper); }
+    html.embed body.resp-body { background: #FBF6EA; }
+    html.embed .topbar { display: none !important; }
+    html.embed .resp-wrap { padding-top: 10px; padding-bottom: 18px; max-width: none; }
+    html.embed .resp-head { margin-bottom: 6px; }
+    html.embed .resp-head > div:first-child { display: none; }
+    html.embed .resp-head-actions { margin-left: auto; }
+    html.embed .resp-note { display: none; }
     .resp-lock { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: radial-gradient(700px 400px at 85% -10%, rgba(226,166,58,.3), transparent 65%), linear-gradient(140deg, #0F2B26, #194A3D 58%, #225D4D); }
     .resp-lock[hidden] { display: none !important; }
     .resp-lock-card { width: min(470px, 100%); background: var(--card); color: var(--ink); border-radius: 26px; padding: 28px; box-shadow: 0 28px 70px rgba(0,0,0,.32); }
@@ -174,6 +182,6 @@
 
   <script src="../../vendor/mqtt.min.js"></script>
   <script src="../../clio-auth.js?v=20261223a"></script>
-  <script src="reponses.js?v=20261224a"></script>
+  <script src="reponses.js?v=20261224c"></script>
 </body>
 </html>

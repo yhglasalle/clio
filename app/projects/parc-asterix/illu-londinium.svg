@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="lond-title lond-desc">
+  <title id="lond-title">Londinium, la future zone couverte de 2028</title>
+  <desc id="lond-desc">Illustration : un Londres antique revisité, avec une tour de l’horloge, un bus rouge à étage, un pub, une grande halle couverte et une montagne russe.</desc>
+  <defs>
+    <clipPath id="lond-clip"><rect width="720" height="300" rx="24"/></clipPath>
+    <linearGradient id="lond-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F5E9D7"/>
+      <stop offset="1" stop-color="#E8D9C5"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#lond-clip)">
+    <rect width="720" height="300" fill="url(#lond-sky)"/>
+    <circle cx="596" cy="72" r="42" fill="#F2C35C" opacity=".8"/>
+    <!-- grande halle couverte -->
+    <path d="M40 246 V130 C40 74 132 44 230 44 C328 44 420 74 420 130 V246 Z" fill="#2F6B57"/>
+    <path d="M40 246 V130 C40 74 132 44 230 44 C328 44 420 74 420 130 V246 Z" fill="none" stroke="#1F5A4A" stroke-width="5"/>
+    <path d="M70 246 V140 C70 100 150 80 230 80 C310 80 390 100 390 140 V246 Z" fill="#F9F1E2"/>
+    <!-- coaster dans la halle -->
+    <path d="M90 232 C118 176 146 96 196 110 C230 120 226 174 204 182 C186 189 172 168 190 146 C214 116 276 110 314 152 C336 176 352 214 380 222" fill="none" stroke="#CF6028" stroke-width="8" stroke-linecap="round"/>
+    <path d="M90 232 C118 176 146 96 196 110 C230 120 226 174 204 182 C186 189 172 168 190 146 C214 116 276 110 314 152 C336 176 352 214 380 222" fill="none" stroke="#FFF1D8" stroke-width="2.2" stroke-dasharray="3 9" stroke-linecap="round"/>
+    <g stroke="#D6C7AE" stroke-width="3" stroke-linecap="round">
+      <path d="M118 236 V180 M152 236 V160 M196 236 V186 M246 236 V150 M292 236 V166 M336 236 V204"/>
+    </g>
+    <g transform="translate(154 120) rotate(16)">
+      <rect x="-30" y="-11" width="40" height="15" rx="6" fill="#F3C76B"/>
+      <rect x="-26" y="-7" width="12" height="7" rx="3" fill="#153F35"/>
+      <rect x="-10" y="-7" width="12" height="7" rx="3" fill="#153F35"/>
+      <circle cx="-20" cy="5" r="3.8" fill="#153F35"/><circle cx="-6" cy="5" r="3.8" fill="#153F35"/>
+    </g>
+    <!-- tour de l'horloge -->
+    <path d="M560 62 L588 14 L616 62 Z" fill="#5B2A52"/>
+    <rect x="560" y="62" width="56" height="176" rx="6" fill="#EADFC9" stroke="#B8A78E" stroke-width="3"/>
+    <rect x="568" y="78" width="40" height="40" rx="8" fill="#5B2A52"/>
+    <circle cx="588" cy="98" r="14" fill="#FFF8E8"/>
+    <path d="M588 90 v8 l6 4" fill="none" stroke="#5B2A52" stroke-width="3" stroke-linecap="round"/>
+    <rect x="574" y="138" width="12" height="24" rx="6" fill="#5B2A52"/><rect x="590" y="138" width="12" height="24" rx="6" fill="#5B2A52"/>
+    <rect x="574" y="178" width="12" height="24" rx="6" fill="#5B2A52"/><rect x="590" y="178" width="12" height="24" rx="6" fill="#5B2A52"/>
+    <!-- bus rouge -->
+    <g transform="translate(448 190)">
+      <rect width="88" height="42" rx="9" fill="#CF3D2E"/>
+      <rect x="10" y="8" width="20" height="13" rx="3" fill="#FFF8E8"/>
+      <rect x="36" y="8" width="20" height="13" rx="3" fill="#FFF8E8"/>
+      <rect x="62" y="8" width="17" height="13" rx="3" fill="#FFF8E8"/>
+      <rect x="10" y="27" width="68" height="5" rx="2.5" fill="#F3C76B"/>
+      <circle cx="18" cy="44" r="8" fill="#153F35"/><circle cx="70" cy="44" r="8" fill="#153F35"/>
+      <circle cx="18" cy="44" r="3" fill="#D6C7AE"/><circle cx="70" cy="44" r="3" fill="#D6C7AE"/>
+    </g>
+    <!-- cabine téléphonique -->
+    <g transform="translate(652 184)">
+      <rect width="24" height="52" rx="4" fill="#CF3D2E"/>
+      <rect x="4" y="7" width="16" height="31" rx="2" fill="#F6D7CF"/>
+      <path d="M4 14 h16 M4 22 h16 M4 30 h16" stroke="#CF3D2E" stroke-width="1.6"/>
+    </g>
+    <!-- sol -->
+    <rect x="0" y="246" width="720" height="54" fill="#153F35"/>
+    <text x="32" y="279" font-family="Fraunces, Georgia, serif" font-size="25" font-weight="600" fill="#FFF8E8">Londinium · 2028</text>
+    <text x="688" y="278" text-anchor="end" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="800" letter-spacing="1.2" fill="#F3C76B">LONDRES ANTIQUE · ZONE COUVERTE</text>
+  </g>
+</svg>

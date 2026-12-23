@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 250" role="img" aria-labelledby="plan-title plan-desc">
+  <title id="plan-title">Le calendrier du plan 2025-2030 du Parc Astérix</title>
+  <desc id="plan-desc">Illustration : 2026 transformation de la zone Égypte ; 2027 agrandissement de la zone grecque et ouverture de l’hôtel L’Odyssée ; 2028 ouverture de Londinium.</desc>
+  <rect width="720" height="250" rx="24" fill="#FFFBF2" stroke="#E4DCCB" stroke-width="2"/>
+  <text x="28" y="30" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" letter-spacing="1.6" fill="#9A6E1B">LE CALENDRIER DU PLAN 2025-2030 · 250 M€</text>
+
+  <!-- 2026 Égypte -->
+  <g>
+    <rect x="24" y="44" width="156" height="188" rx="18" fill="#FBF1DC"/>
+    <circle cx="102" cy="120" r="34" fill="#F2C35C" opacity=".9"/>
+    <path d="M58 152 L92 100 L126 152 Z" fill="#D9A441"/>
+    <path d="M96 152 L128 112 L160 152 Z" fill="#BF842B" opacity=".85"/>
+    <path d="M50 156 C86 148 110 164 168 152" fill="none" stroke="#6FA9BE" stroke-width="7" stroke-linecap="round"/>
+    <path d="M76 150 L96 138 L124 150 Z" fill="#CF6028"/>
+    <rect x="46" y="58" width="48" height="21" rx="10" fill="#6B4A12"/>
+    <text x="70" y="73" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" fill="#FFF8E8">2026</text>
+    <text x="102" y="196" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="20" font-weight="600" fill="#153F35">Égypte</text>
+    <text x="102" y="215" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#6B5B3E">zone transformée</text>
+  </g>
+
+  <!-- 2027 Grèce -->
+  <g>
+    <rect x="196" y="44" width="156" height="188" rx="18" fill="#EAF3EE"/>
+    <circle cx="274" cy="118" r="32" fill="#F2C35C" opacity=".75"/>
+    <path d="M226 108 L274 84 L322 108 Z" fill="#1F5A4A"/>
+    <rect x="226" y="108" width="96" height="8" rx="3" fill="#2F7A63"/>
+    <rect x="234" y="116" width="9" height="40" fill="#FFF8E8" stroke="#2F7A63" stroke-width="2"/>
+    <rect x="252" y="116" width="9" height="40" fill="#FFF8E8" stroke="#2F7A63" stroke-width="2"/>
+    <rect x="270" y="116" width="9" height="40" fill="#FFF8E8" stroke="#2F7A63" stroke-width="2"/>
+    <rect x="288" y="116" width="9" height="40" fill="#FFF8E8" stroke="#2F7A63" stroke-width="2"/>
+    <rect x="306" y="116" width="9" height="40" fill="#FFF8E8" stroke="#2F7A63" stroke-width="2"/>
+    <rect x="226" y="156" width="96" height="7" rx="3" fill="#D9CDB7"/>
+    <path d="M228 163 C244 156 258 170 276 163 C292 157 306 170 320 163" fill="none" stroke="#6FA9BE" stroke-width="5" stroke-linecap="round"/>
+    <path d="M250 150 L274 139 L298 150 Z" fill="#CF6028"/>
+    <rect x="218" y="58" width="48" height="21" rx="10" fill="#1F5A4A"/>
+    <text x="242" y="73" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" fill="#FFF8E8">2027</text>
+    <text x="274" y="196" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="20" font-weight="600" fill="#153F35">Grèce</text>
+    <text x="274" y="215" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#3F6256">2 attractions de plus</text>
+  </g>
+
+  <!-- 2027 L'Odyssée -->
+  <g>
+    <rect x="368" y="44" width="156" height="188" rx="18" fill="#EAF0F5"/>
+    <circle cx="446" cy="110" r="30" fill="#F2C35C" opacity=".65"/>
+    <path d="M446 86 C430 86 422 100 422 112 L470 112 C470 100 462 86 446 86 Z" fill="#CF6028"/>
+    <rect x="422" y="112" width="48" height="38" fill="#FFF8E8" stroke="#8A9E93" stroke-width="2"/>
+    <path d="M446 132 v-12 a6 6 0 0 1 12 0 v12 z" fill="#1F5A4A" transform="translate(-6 0)"/>
+    <rect x="392" y="112" width="30" height="38" fill="#F6E9C8" stroke="#8A9E93" stroke-width="2"/>
+    <rect x="470" y="112" width="30" height="38" fill="#F6E9C8" stroke="#8A9E93" stroke-width="2"/>
+    <rect x="392" y="128" width="30" height="6" fill="#CF6028" opacity=".7"/>
+    <rect x="470" y="128" width="30" height="6" fill="#CF6028" opacity=".7"/>
+    <path d="M392 112 L407 100 L422 112 M470 112 L485 100 L500 112" fill="#E2A63A"/>
+    <rect x="390" y="58" width="48" height="21" rx="10" fill="#2C6D8C"/>
+    <text x="414" y="73" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" fill="#FFF8E8">2027</text>
+    <text x="446" y="196" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="20" font-weight="600" fill="#153F35">L’Odyssée</text>
+    <text x="446" y="215" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#3F5E72">hôtel · 300 chambres</text>
+  </g>
+
+  <!-- 2028 Londinium -->
+  <g>
+    <rect x="540" y="44" width="156" height="188" rx="18" fill="#F3ECF0"/>
+    <circle cx="606" cy="112" r="28" fill="#F2C35C" opacity=".55"/>
+    <!-- tour de l'horloge -->
+    <rect x="640" y="86" width="21" height="74" rx="3" fill="#EADFC9"/>
+    <path d="M640 86 L650.5 68 L661 86 Z" fill="#5B2A52"/>
+    <circle cx="650.5" cy="100" r="6" fill="#FFF8E8" stroke="#5B2A52" stroke-width="2"/>
+    <path d="M650.5 97 v3 l2 2" fill="none" stroke="#5B2A52" stroke-width="1.6" stroke-linecap="round"/>
+    <!-- grande roue / coaster couvert -->
+    <path d="M562 150 V100 C562 88 590 88 590 100 V150" fill="none" stroke="#1F5A4A" stroke-width="4"/>
+    <circle cx="576" cy="128" r="20" fill="none" stroke="#CF6028" stroke-width="4"/>
+    <path d="M576 128 L588 116 M576 128 L564 118 M576 128 L590 136" stroke="#CF6028" stroke-width="3" stroke-linecap="round"/>
+    <!-- bus londonien -->
+    <rect x="598" y="134" width="46" height="24" rx="6" fill="#CF3D2E"/>
+    <rect x="604" y="139" width="12" height="8" rx="2" fill="#FFF8E8"/>
+    <rect x="620" y="139" width="12" height="8" rx="2" fill="#FFF8E8"/>
+    <circle cx="608" cy="160" r="4.5" fill="#153F35"/><circle cx="634" cy="160" r="4.5" fill="#153F35"/>
+    <rect x="556" y="58" width="48" height="21" rx="10" fill="#5B2A52"/>
+    <text x="580" y="73" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" fill="#FFF8E8">2028</text>
+    <text x="618" y="196" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="20" font-weight="600" fill="#153F35">Londinium</text>
+    <text x="618" y="215" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#6B4A6B">zone couverte</text>
+  </g>
+</svg>

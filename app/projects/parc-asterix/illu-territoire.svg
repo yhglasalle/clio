@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" role="img" aria-labelledby="terr-title terr-desc">
+  <title id="terr-title">Le Parc Astérix dans son territoire</title>
+  <desc id="terr-desc">Illustration : le parc à Plailly, entre Paris, l’autoroute A1, l’aéroport Charles-de-Gaulle, Disneyland Paris, les terres agricoles et la forêt.</desc>
+  <defs>
+    <linearGradient id="terr-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F8F1E0"/>
+      <stop offset="1" stop-color="#E9F0E6"/>
+    </linearGradient>
+    <clipPath id="terr-clip"><rect width="720" height="360" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#terr-clip)">
+    <rect width="720" height="360" fill="url(#terr-bg)"/>
+    <!-- champs -->
+    <g opacity=".75">
+      <path d="M0 268 C120 246 220 268 320 252 C450 232 560 258 720 238 L720 360 L0 360 Z" fill="#F1D58B"/>
+      <path d="M0 300 C150 276 300 304 470 284 C570 272 650 284 720 274 L720 360 L0 360 Z" fill="#EBC673"/>
+      <g stroke="#C9993E" stroke-width="2.2" stroke-linecap="round" opacity=".7">
+        <path d="M36 292v26M58 300v20M84 288v30M112 300v22M142 294v26M176 306v20M210 298v24M250 310v18"/>
+        <path d="M520 292v26M552 300v22M588 290v28M624 300v22M662 294v26M696 304v18"/>
+      </g>
+    </g>
+    <!-- forêt -->
+    <g fill="#2F6B57">
+      <circle cx="368" cy="220" r="32"/><circle cx="404" cy="206" r="36"/><circle cx="446" cy="220" r="34"/><circle cx="484" cy="234" r="28"/><circle cx="330" cy="236" r="26"/>
+    </g>
+    <g fill="#3F8068">
+      <circle cx="380" cy="238" r="28"/><circle cx="426" cy="234" r="30"/><circle cx="466" cy="246" r="24"/>
+    </g>
+    <!-- Seine -->
+    <path d="M0 150 C80 166 130 142 196 158 C250 170 300 152 350 160" fill="none" stroke="#8FC0D4" stroke-width="18" stroke-linecap="round" opacity=".8"/>
+    <path d="M0 150 C80 166 130 142 196 158 C250 170 300 152 350 160" fill="none" stroke="#CBE6EF" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+    <!-- A1 -->
+    <path d="M64 232 C150 190 230 150 330 116 C430 84 530 62 660 34" fill="none" stroke="#8B8477" stroke-width="22" opacity=".22"/>
+    <path d="M64 232 C150 190 230 150 330 116 C430 84 530 62 660 34" fill="none" stroke="#E6DAC4" stroke-width="15" stroke-linecap="round"/>
+    <path d="M64 232 C150 190 230 150 330 116 C430 84 530 62 660 34" fill="none" stroke="#CF6028" stroke-width="3" stroke-dasharray="10 9" stroke-linecap="round"/>
+    <!-- Paris -->
+    <g transform="translate(72 118)">
+      <circle r="34" fill="#FFF8E8" stroke="#1F5A4A" stroke-width="3"/>
+      <path d="M0 -22 L-8 16 H8 Z" fill="#1F5A4A"/>
+      <path d="M-14 16 H14 M-11 6 H11 M-6 -6 H6" stroke="#1F5A4A" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <text x="72" y="178" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#153F35">Paris</text>
+    <text x="72" y="193" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" font-weight="600" fill="#6C7568">10 M de Franciliens</text>
+    <!-- Aéroport CDG -->
+    <g transform="translate(300 78)">
+      <circle r="27" fill="#FFF8E8" stroke="#2C6D8C" stroke-width="3"/>
+      <path d="M-14 2 L14 -8 L8 0 L14 8 Z" fill="#2C6D8C"/>
+    </g>
+    <text x="300" y="42" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#1F566E">Aéroport Charles-de-Gaulle</text>
+    <!-- Parc Astérix -->
+    <g transform="translate(474 148)">
+      <path d="M0 -36 C-24 -36 -42 -16 -42 8 C-42 38 0 66 0 66 C0 66 42 38 42 8 C42 -16 24 -36 0 -36 Z" fill="#CF6028"/>
+      <circle cx="0" cy="6" r="17" fill="#FFF8E8"/>
+      <path d="M-10 10 L-2 -8 L4 2 L9 -4 L12 10 Z" fill="#1F5A4A"/>
+    </g>
+    <rect x="384" y="220" width="180" height="29" rx="14.5" fill="#153F35"/>
+    <text x="474" y="239" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="800" fill="#FFF8E8">Plailly · Parc Astérix</text>
+    <!-- Disneyland -->
+    <g transform="translate(628 180)">
+      <circle r="30" fill="#FFF8E8" stroke="#7A4B6B" stroke-width="3"/>
+      <path d="M-14 16 V-2 H-8 V-10 H-3 V2 H3 V-10 H8 V-2 H14 V16 Z" fill="#7A4B6B"/>
+      <path d="M-14 16 H14" stroke="#7A4B6B" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <text x="628" y="228" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#5B3451">Disneyland Paris</text>
+    <!-- TGV -->
+    <g opacity=".92">
+      <path d="M22 344 C110 330 180 340 270 322" fill="none" stroke="#9E9482" stroke-width="4" stroke-dasharray="2 7" stroke-linecap="round"/>
+      <rect x="110" y="318" width="88" height="17" rx="8" fill="#FFF8E8" stroke="#4E7A70" stroke-width="2.5"/>
+      <rect x="154" y="322" width="37" height="4" rx="2" fill="#CF6028"/>
+      <circle cx="128" cy="336" r="3.2" fill="#153F35"/><circle cx="152" cy="336" r="3.2" fill="#153F35"/><circle cx="180" cy="336" r="3.2" fill="#153F35"/>
+    </g>
+    <text x="44" y="34" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" letter-spacing="1.5" fill="#8B5E12">UN PARC DANS LA CAMPAGNE PÉRIURBAINE</text>
+  </g>
+</svg>

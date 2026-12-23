@@ -1668,6 +1668,18 @@
     document.body.classList.toggle('is-teacher', authed);
   }
 
+  let corrFrameTimer = null;
+  function fitCorrFrame() {
+    const fr = document.getElementById('corr-parc-frame');
+    if (!fr || !fr.getAttribute('src')) return;
+    try {
+      const doc = fr.contentDocument;
+      if (!doc) return;
+      const h = Math.max(760, Math.min(2600, Math.ceil(doc.documentElement.scrollHeight) + 24));
+      if (h && Math.abs(h - (fr._fitH || 0)) > 8) { fr.style.height = h + 'px'; fr._fitH = h; }
+    } catch (e) {}
+  }
+
   function showScreen(name, arg) {
     if (LIBRARY_ONLY && (name === 'import' || name === 'generate' || name === 'editor')) name = 'library';
     if (name === 'correction' || name === 'messages' || name === 'creation') {
@@ -1685,7 +1697,13 @@
     if (name === 'library') renderLibrary();
     if (name === 'import') { fillImportForm(); renderFiles(); }
     if (name === 'prof') renderProf();
-    if (name === 'correction' && window.KleoCorrection) KleoCorrection.show(state.correctionArg || arg || '');
+    if (name === 'correction') {
+      const frame = document.getElementById('corr-parc-frame');
+      if (frame && !frame.getAttribute('src')) frame.setAttribute('src', frame.dataset.src || 'projects/parc-asterix/reponses.html?embed=1');
+      if (!corrFrameTimer) corrFrameTimer = setInterval(() => { if (document.body.classList.contains('is-correction')) fitCorrFrame(); }, 900);
+      if (window.KleoCorrection) KleoCorrection.show(state.correctionArg || arg || '');
+      setTimeout(fitCorrFrame, 1200);
+    }
     if (name === 'messages' && window.KleoMessages) KleoMessages.show();
     if (name === 'creation' && window.KleoStudio) KleoStudio.show();
     if (name === 'experience' && window.KleoStudio) KleoStudio.showStudent(arg || '');

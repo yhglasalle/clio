@@ -85,8 +85,14 @@
     return url;
   }
 
+  /* Les activités en test (test: true dans data.js) restent dans la bibliothèque
+     du professeur et n’apparaissent jamais dans l’espace élèves. */
+  function isTestProject(project) {
+    return !!(project && project.test === true);
+  }
+
   function allProjectsFor(levelId) {
-    return (D.PROJECTS || []).filter((project) => project.level === levelId && experienceVisible(project.id));
+    return (D.PROJECTS || []).filter((project) => project.level === levelId && !isTestProject(project) && experienceVisible(project.id));
   }
 
   function projectsFor(levelId) {
@@ -233,7 +239,7 @@
 
   function sync() {
     const manifest = window.KleoLive?.studentsState ? KleoLive.studentsState() : null;
-    const gates = (D.PROJECTS || []).map((project) => {
+    const gates = (D.PROJECTS || []).filter((project) => !isTestProject(project)).map((project) => {
       const st = window.KleoLive?.projectState ? KleoLive.projectState(project.id) : null;
       return [project.id, st ? st.open : null];
     });

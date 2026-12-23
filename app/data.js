@@ -218,6 +218,10 @@
     blank: { label: 'Page blanche', description: 'Une couverture à compléter', pages: ['cover'] }
   };
 
+  /* Pour une activité en cours de création, ajouter `test: true` dans son objet.
+     Elle apparaît alors dans l’onglet « Test » de la bibliothèque (et dans le
+     panneau professeur), mais jamais dans l’espace élèves. Retirer `test: true`
+     quand l’activité est prête à être publiée. */
   const PROJECTS = [{
     id: 'proj_egypte',
     inAppEditor: true,

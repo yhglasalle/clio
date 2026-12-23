@@ -205,4 +205,3 @@ git branch -D gh-pages-deploy
 ## Licence
 
 Projet privé — tous droits réservés.
-<!-- relance du déploiement Pages : 2026-12-23 -->

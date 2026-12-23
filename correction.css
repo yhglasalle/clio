@@ -22,6 +22,19 @@
 /* Panneau : deux cartes côte à côte */
 .prof-grid { grid-template-columns: repeat(auto-fit, minmax(280px, 460px)); }
 
+/* ---------- Copies Parc Astérix dans l'onglet Correction ---------- */
+.corr-parc { width: min(1320px, 100%); margin: 24px auto 0; padding: 0 32px; }
+.corr-parc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+.corr-parc-head h2 { font-family: var(--font-display); font-size: 28px; font-weight: 500; letter-spacing: -.02em; margin-top: 6px; }
+.corr-parc-head h2 .meta { font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.corr-parc-head .meta { margin-top: 4px; max-width: 78ch; line-height: 1.5; }
+.corr-parc-frame { display: block; width: 100%; height: 1080px; border: 1px solid var(--line); border-radius: 20px; background: #FBF6EA; box-shadow: var(--shadow-sm); }
+@media (max-width: 720px) {
+  .corr-parc { padding: 0 14px; margin-top: 16px; }
+  .corr-parc-head h2 { font-size: 23px; }
+  .corr-parc-frame { height: 1240px; border-radius: 16px; }
+}
+
 /* ---------- Mise en page ---------- */
 .corr-wrap {
   display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 22px; align-items: start;

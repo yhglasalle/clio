@@ -98,14 +98,12 @@
     bindNoteInputs(role.id);
   }
 
-  let noteTimer = null;
   function bindNoteInputs(roleId) {
     const arg = $('#note-arg');
     const q = $('#note-q');
     const saveNote = () => {
       state.notes[roleId] = { arg: arg.value, question: q.value };
-      clearTimeout(noteTimer);
-      noteTimer = setTimeout(persist, 220);
+      persist();
     };
     if (arg) arg.addEventListener('input', saveNote);
     if (q) q.addEventListener('input', saveNote);
@@ -291,4 +289,6 @@
   if (window.ParcSync) window.ParcSync.bindActivity('debat', buildSyncPayload);
   scheduleSync();
   window.addEventListener('beforeunload', persist);
+  window.addEventListener('pagehide', persist);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
 })();

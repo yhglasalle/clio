@@ -631,6 +631,7 @@
     if (state.pending) armRetry();
     const wantEdit = /(?:^|[?&])(?:clioedit|edit)=1(?:&|$)/.test(location.search);
     if (unlockValid() && wantEdit) setUnlocked();
+    else if (PROJECT === 'proj_asterix' && unlockValid()) showStartButton();
     else if (wantEdit) showStartButton();
   }
 
@@ -744,6 +745,9 @@
   };
   function identityGate() {
     try {
+      /* Parc Astérix a déjà sa propre demande de prénom (barre élève) :
+         pas de seconde fenêtre d'identité. */
+      if (PROJECT === 'proj_asterix') return;
       if (window.top !== window.self) return;
       if (/(?:^|[?&])(?:clioedit|edit|prof)=1(?:&|$)/.test(location.search)) return;
       if (unlockValid()) return;

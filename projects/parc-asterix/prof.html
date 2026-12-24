@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="parc.css?v=20261224h">
+  <link rel="stylesheet" href="parc.css?v=20261224i">
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -65,6 +65,14 @@
             <div><strong>Activité — Le Parc Astérix :</strong> <a href="a.html">a.html</a> <span class="muted">(document unique, 40 min, rapport écrit)</span></div>
             <div><strong>Exposition des faits :</strong> onglet présent dans l'activité, <strong>verrouillé par défaut</strong>. Le professeur l'ouvre dans <strong>Clio &gt; Panneau &gt; Espace élèves &gt; Ouvrir l'exposition</strong>. Les copies arrivent dans l'onglet <strong>Correction</strong> de Clio (même interface que les autres activités, correction automatique proposée).</div>
             <div class="muted">L'ancien lien <code>b.html</code> redirige automatiquement vers l'activité unique.</div>
+            <div class="no-print" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
+              <span class="muted" style="font-size:12px;font-weight:800;align-self:center">Modifier les textes :</span>
+              <a class="btn btn-ghost btn-sm" href="a.html?clioedit=1">Activité</a>
+              <a class="btn btn-ghost btn-sm" href="debat.html?clioedit=1">Exposition</a>
+              <a class="btn btn-ghost btn-sm" href="roles.html?clioedit=1">Fiches rôles</a>
+              <a class="btn btn-ghost btn-sm" href="tableau.html?clioedit=1">Tableau</a>
+              <a class="btn btn-ghost btn-sm" href="prof.html?clioedit=1">Dossier professeur</a>
+            </div>
           </div>
         </div>
         <div class="tag-row"><span class="tag is-gold">1 activité</span><span class="tag">1 rapport écrit</span><span class="tag is-green">Exposition des faits</span></div>
@@ -192,6 +200,8 @@
     </div>
   </footer>
 
-  <script src="prof.js?v=20261224h"></script>
+  <script src="../../vendor/mqtt.min.js"></script>
+  <script src="prof.js?v=20261224i"></script>
+  <script src="../../clio-edit.js?v=20261224i" data-project="proj_asterix"></script>
 </body>
 </html>

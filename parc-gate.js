@@ -16,6 +16,7 @@
     'wss://test.mosquitto.org:8081/mqtt'
   ];
   const TOPIC = 'kleo/parc-asterix/debat-gate/v1';
+  const EDIT_MODE = /(?:^|[?&])(?:clioedit|edit)=1(?:&|$)/.test(location.search);
   const PN_BASE = 'https://ps.pndsn.com';
   const PN_CHANNEL = 'clio_hgemc_parc_asterix_debat_gate_v2_7f3c9a';
   const PN_LOOKBACK = 3 * 3600 * 1e7; /* 3 h en unités timetoken PubNub (100 ns) */
@@ -251,7 +252,7 @@
   function paint(snap) {
     const tabs = document.querySelectorAll('[data-debat-tab]');
     tabs.forEach((tab) => {
-      const open = !!snap.open;
+      const open = !!snap.open || EDIT_MODE;
       tab.classList.toggle('is-open', open);
       tab.classList.toggle('is-locked', !open);
       tab.setAttribute('data-open', open ? '1' : '0');
@@ -262,7 +263,7 @@
     const locked = document.getElementById('debat-locked');
     const content = document.getElementById('debat-content');
     if (locked && content) {
-      if (snap.open) {
+      if (snap.open || EDIT_MODE) {
         locked.hidden = true;
         content.hidden = false;
       } else {
@@ -310,7 +311,7 @@
     document.addEventListener('click', (e) => {
       const tab = e.target && e.target.closest ? e.target.closest('[data-debat-tab]') : null;
       if (!tab) return;
-      if (!state.open) {
+      if (!state.open && !EDIT_MODE) {
         e.preventDefault();
         notify(state.known ? "L'exposition des faits est verrouillée par le professeur." : "Vérification de l'exposition en cours…");
         return;

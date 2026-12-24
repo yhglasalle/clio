@@ -25,6 +25,10 @@
   const PN_BASE = 'https://ps.pndsn.com';
   const PN_KEY_CHANNEL = 'clio_hgemc_parc_asterix_reponses_key_v1_7f3c9a';
   const PN_RESP_CHANNEL = 'clio_hgemc_parc_asterix_reponses_copies_v1_7f3c9a';
+  const PN_RET_CHANNEL = 'clio_hgemc_parc_asterix_correction_v1_7f3c9a';
+  const RET_ROOT = 'clio/parc-asterix/correction/v1/copies';
+  const CORR_LS = 'clio_parc_correction_v1';
+  const ACT_NAMES = { a: 'Activité — Le Parc Astérix', b: 'Ancienne activité B', debat: 'Exposition des faits — Les acteurs du Parc Astérix' };
   const PN_LOOKBACK = 3 * 3600 * 1e7; /* 3 h (timetoken PubNub en 100 ns) */
   const PN_CHUNK = 1500;
   const NAME_KEY = 'clio_parc_eleve_nom_v1';
@@ -81,7 +85,8 @@
     queue: {},
     timers: {},
     pendingExplicit: {},
-    ready: false
+    ready: false,
+    corrected: (function () { try { const v = JSON.parse(lsGet(CORR_LS) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })()
   };
   const sentListeners = new Set();
   let currentActivity = '';
@@ -164,11 +169,16 @@
       } catch (e) { return; }
       state.clients.push(client);
       client.on('connect', () => {
-        try { client.subscribe([T_KEY, ACTIVE_TOPIC], { qos: 1 }); } catch (e) {}
+        try { client.subscribe([T_KEY, ACTIVE_TOPIC, RET_ROOT + '/' + id + '/+'], { qos: 1 }); } catch (e) {}
         flushAll();
       });
       client.on('message', (topic, payload) => {
         const text = String(payload && payload.toString ? payload.toString() : '');
+        if (topic.indexOf(RET_ROOT + '/' + id + '/') === 0) {
+          const act = topic.slice((RET_ROOT + '/' + id + '/').length);
+          try { ingestCorrected(act, JSON.parse(text.slice(0, 200000))); } catch (e) {}
+          return;
+        }
         if (topic === ACTIVE_TOPIC) {
           try {
             const a = JSON.parse(text.slice(0, 200));
@@ -221,6 +231,118 @@
     if (!complete) return;
     pnKeyParts.delete(msg.at);
     try { onKey(JSON.parse(entry.chunks.join(''))); } catch (e) {}
+  }
+
+  /* ---------- copie corrigée envoyée par le professeur ---------- */
+  function saveCorrected() { try { localStorage.setItem(CORR_LS, JSON.stringify(state.corrected)); } catch (e) {} }
+  function ingestCorrected(activity, body) {
+    if (!body || typeof body !== 'object' || !['a', 'b', 'debat'].includes(activity)) return;
+    if (body.activity && body.activity !== activity) return;
+    if (!Array.isArray(body.sections)) return;
+    const at = Number(body.at) || Date.now();
+    const prev = state.corrected[activity];
+    if (prev && Number(prev.at) > at) return;
+    const copy = Object.assign({}, body, { activity, at });
+    state.corrected[activity] = copy;
+    saveCorrected();
+    paintCorrected();
+    if (currentActivity === activity) {
+      if (!document.querySelector('.sync-corrected-modal')) setStatus('Ta copie corrigée est disponible.', 'ok');
+    }
+  }
+
+  const pnRetParts = new Map();
+  function onRetPn(msg) {
+    if (!msg || msg.t !== 'ret' || msg.device !== id || typeof msg.c !== 'string') return;
+    const act = String(msg.act || '');
+    if (!['a', 'b', 'debat'].includes(act)) return;
+    const total = Number(msg.n) || 1;
+    const idx = Number(msg.i) || 0;
+    if (idx < 0 || idx >= total || total > 40) return;
+    const key = act + '|' + (msg.at || '');
+    let entry = pnRetParts.get(key);
+    if (!entry) {
+      if (pnRetParts.size > 40) pnRetParts.delete(pnRetParts.keys().next().value);
+      entry = { total, chunks: new Array(total) };
+      pnRetParts.set(key, entry);
+    }
+    entry.chunks[idx] = msg.c;
+    for (let i = 0; i < entry.total; i += 1) { if (entry.chunks[i] === undefined) return; }
+    pnRetParts.delete(key);
+    try { ingestCorrected(act, JSON.parse(entry.chunks.join(''))); } catch (e) {}
+  }
+
+  /* ---------- affichage de la copie corrigée ---------- */
+  function fmtPt(v) { return Number(v || 0).toLocaleString('fr-FR', { maximumFractionDigits: 2 }); }
+  function fmtCorrDate(at) { try { return new Date(at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  function nl2br(v) { return esc(v).replace(/\n/g, '<br>'); }
+  function correctedHtml(c) {
+    const sections = (c.sections || []).map((sec) => {
+      const rows = (sec.items || []).map((it) => {
+        if (it.written) {
+          const ans = String(it.answer || '').trim();
+          return `<article class="cs-written">
+            <header><strong>${esc(it.label || '')}</strong><span class="cs-pts">${fmtPt(it.points)} / ${fmtPt(it.max)} pts</span></header>
+            <div class="cs-answer"><span>Ta réponse</span><p>${ans ? nl2br(ans) : '<em>Non répondu.</em>'}</p></div>
+            ${it.expected ? `<div class="cs-key"><span>Attendu</span><p>${esc(it.expected)}</p></div>` : ''}
+          </article>`;
+        }
+        const ans = String(it.answer || '').trim();
+        const blank = !ans || /^(sans réponse|non placé|non choisi|non choisie|non associé|non associée|pas encore voté)/i.test(ans.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^sans reponse/i, 'sans réponse'));
+        const ok = it.correct === true;
+        return `<div class="cs-row ${blank ? 'is-blank' : ok ? 'is-ok' : 'is-bad'}">
+          <div class="cs-row-main">
+            <span class="cs-label">${esc(it.label || '')}</span>
+            <span class="cs-answer-line">Ta réponse : <strong>${esc(ans || 'Non répondu')}</strong></span>
+            ${ok || blank ? '' : `<span class="cs-expected-line">Attendu : ${esc(it.expected || '—')}</span>`}
+          </div>
+          <span class="cs-mark" aria-hidden="true">${blank ? '–' : ok ? '✓' : '✗'}</span>
+          <span class="cs-pts">${fmtPt(it.points)} / ${fmtPt(it.max)}</span>
+        </div>`;
+      }).join('');
+      return `<section class="cs-sec"><h3>${esc(sec.title || '')}</h3>${rows}</section>`;
+    }).join('');
+    return `<div class="sync-corrected-head">
+        <div><p class="kicker" style="color:var(--terracotta-dark)">Ma copie corrigée</p>
+        <h2 id="sync-corrected-title">${esc(c.name || name || 'Ma copie')}</h2>
+        <p class="sync-corrected-meta">${esc(ACT_NAMES[c.activity] || c.activity)} · corrigée le ${esc(fmtCorrDate(c.at))}</p></div>
+        <div class="sync-corrected-score"><strong>${fmtPt(c.note)}</strong><span>/ 20</span><small>${fmtPt(c.total)} / ${fmtPt(c.max)} pts</small></div>
+      </div>
+      ${c.comment ? `<div class="cs-comment"><strong>Message du professeur</strong><p>${nl2br(c.comment)}</p></div>` : ''}
+      <div class="cs-body">${sections || '<p class="meta">Aucun détail disponible.</p>'}</div>
+      <div class="sync-corrected-actions"><button type="button" class="btn btn-primary" data-corr-close>Fermer</button></div>`;
+  }
+  function openCorrectedModal() {
+    const c = currentActivity ? state.corrected[currentActivity] : null;
+    if (!c) return;
+    const old = document.querySelector('.sync-corrected-modal');
+    if (old) old.remove();
+    const modal = document.createElement('div');
+    modal.className = 'sync-name-modal sync-corrected-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'sync-corrected-title');
+    modal.innerHTML = `<div class="sync-corrected-card">${correctedHtml(c)}</div>`;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal || (e.target.closest && e.target.closest('[data-corr-close]'))) modal.remove();
+    });
+    document.addEventListener('keydown', function onEsc(e) {
+      if (e.key === 'Escape') { modal.remove(); document.removeEventListener('keydown', onEsc); }
+    });
+  }
+  function paintCorrected() {
+    const btn = document.querySelector('#sync-see-btn');
+    if (!btn) return;
+    const c = currentActivity ? state.corrected[currentActivity] : null;
+    if (c) {
+      btn.hidden = false;
+      btn.title = 'Copie corrigée' + (Number(c.note) ? ' · ' + fmtPt(c.note) + '/20' : '');
+    } else {
+      btn.hidden = true;
+    }
+    const modal = document.querySelector('.sync-corrected-modal');
+    if (modal && c) modal.querySelector('.sync-corrected-card').innerHTML = correctedHtml(c);
   }
 
   async function pack(obj) {
@@ -354,6 +476,9 @@
   function bindActivity(activity, builder) {
     currentActivity = activity;
     payloadBuilder = typeof builder === 'function' ? builder : null;
+    paintCorrected();
+    const c = state.corrected[activity];
+    if (c && !document.querySelector('.sync-corrected-modal')) setStatus('Ta copie corrigée est disponible.', 'ok');
   }
 
   function onSent(cb) {
@@ -431,12 +556,15 @@
         <span class="sbn-label">Élève</span><strong data-sync-name>…</strong><span class="sbn-edit" aria-hidden="true">✎</span>
       </button>
       <span class="student-bar-status" id="sync-status" aria-live="polite"></span>
+      <button type="button" class="btn btn-ghost btn-sm student-bar-see" id="sync-see-btn" hidden>Voir ma copie corrigée</button>
       <button type="button" class="btn btn-primary btn-sm student-bar-send" id="sync-send-btn"><span class="sbs-long">Envoyer mon travail au professeur</span><span class="sbs-short">Envoyer au professeur</span></button>
     </div>`;
     document.body.appendChild(bar);
     paintName();
     bar.querySelector('#sync-name-btn').addEventListener('click', () => openNameModal(false));
+    bar.querySelector('#sync-see-btn').addEventListener('click', openCorrectedModal);
     bar.querySelector('#sync-send-btn').addEventListener('click', handleSendClick);
+    paintCorrected();
     sentListeners.add((activity, at, explicit) => {
       if (explicit && activity === currentActivity) showSent(at);
     });
@@ -484,6 +612,7 @@
     buildUi();
     /* La clé du professeur est republiée toutes les 4 min tant que son tableau est ouvert. */
     pnWatch(PN_KEY_CHANNEL, onKeyPn, 25 * 60 * 1e7);
+    pnWatch(PN_RET_CHANNEL + '_' + id, onRetPn, 24 * 3600 * 1e7);
     start();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

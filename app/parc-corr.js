@@ -21,9 +21,11 @@
   const T_RESP = ROOT + '/r/';
   const ACTIVE_TOPIC = 'clio/parc-asterix/active/v1';
   const GRADES = 'clio/parc-asterix/correction/v1/grades';
+  const RETURNS = 'clio/parc-asterix/correction/v1/copies';
   const PN_BASE = 'https://ps.pndsn.com';
   const PN_KEY_CHANNEL = 'clio_hgemc_parc_asterix_reponses_key_v1_7f3c9a';
   const PN_RESP_CHANNEL = 'clio_hgemc_parc_asterix_reponses_copies_v1_7f3c9a';
+  const PN_RET_CHANNEL = 'clio_hgemc_parc_asterix_correction_v1_7f3c9a';
   const KEY_LS = 'clio.parc.reponses.key.v2';
   const GRADES_LS = 'clio.parc.corr.grades.v1';
   const PN_LOOKBACK = 3 * 3600 * 1e7;
@@ -409,6 +411,29 @@
     return rec;
   }
 
+  /* ---------- envoi d'une copie corrigée à l'élève (topic par appareil) ---------- */
+  async function sendCorrection(deviceId, activity, payload) {
+    const dev = String(deviceId || '').toLowerCase();
+    const act = ['a', 'b', 'debat'].includes(activity) ? activity : '';
+    if (!/^[a-z0-9]{8,24}$/.test(dev) || !act) return { ok: false, reason: 'device' };
+    const at = Number(payload && payload.at) || Date.now();
+    const data = Object.assign({}, payload, { at });
+    const raw = JSON.stringify(data);
+    const topic = RETURNS + '/' + dev + '/' + act;
+    let mqttOk = 0;
+    S.clients.forEach((c) => {
+      if (!c || !c.connected) return;
+      try { c.publish(topic, raw, { qos: 1, retain: true }); mqttOk += 1; } catch (e) {}
+    });
+    let pnOk = false;
+    try {
+      const channel = PN_RET_CHANNEL + '_' + dev;
+      await pnPublishChunks(channel, { t: 'ret', device: dev, act, at }, raw);
+      pnOk = true;
+    } catch (e) {}
+    return { ok: mqttOk > 0 || pnOk, at, mqtt: mqttOk, pn: pnOk };
+  }
+
   /* ---------- session active (pour les liens sans paramètre classe) ---------- */
   function setActiveSession(code) {
     const v = cleanSession(code);
@@ -464,6 +489,7 @@
     copies,
     grade,
     saveGrades,
+    sendCorrection,
     setActiveSession,
     activityLabel: (a) => ACT_LABELS[a] || a
   };

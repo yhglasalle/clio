@@ -1233,6 +1233,57 @@ body.has-workbar { padding-bottom: 88px; }
 .board-role .br-figs b { color: var(--terracotta-dark); }
 .board-role .btn { align-self: flex-start; }
 
+/* ---------- Copie corrigée envoyée à l'élève ---------- */
+.student-bar-see { flex: 0 0 auto; white-space: nowrap; min-height: 40px; padding: 8px 14px; border-color: var(--forest); color: var(--forest); background: #fff; font-weight: 700; }
+.student-bar-see:hover { background: var(--green-soft); }
+.student-bar-see .sbs-short { display: none; }
+.sync-corrected-card { width: min(820px, 100%); max-height: calc(100vh - 36px); overflow: auto; background: var(--card); border-radius: 24px; padding: 24px 26px; box-shadow: 0 28px 70px rgba(0,0,0,.32); animation: popIn .28s var(--ease) both; }
+.sync-corrected-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.sync-corrected-head h2 { font-family: var(--font-display); font-size: 28px; font-weight: 600; letter-spacing: -.02em; margin-top: 3px; }
+.sync-corrected-meta { margin-top: 4px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.sync-corrected-score { background: var(--forest); color: #FFF8E8; border-radius: 16px; padding: 10px 15px; text-align: center; min-width: 118px; flex: 0 0 auto; }
+.sync-corrected-score strong { font-family: var(--font-display); font-size: 32px; line-height: 1; }
+.sync-corrected-score span { font-size: 13px; font-weight: 700; margin-left: 3px; }
+.sync-corrected-score small { display: block; margin-top: 3px; font-size: 10.5px; color: rgba(255,248,232,.78); font-weight: 700; }
+.cs-comment { margin-top: 14px; background: #FFF4DC; border: 1px solid #E9CF9A; border-radius: 14px; padding: 11px 14px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.cs-comment strong { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--terracotta-dark); margin-bottom: 3px; }
+.cs-comment p { margin: 0; }
+.cs-body { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+.cs-sec { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; background: #fff; }
+.cs-sec h3 { font-family: var(--font-display); font-size: 19px; font-weight: 600; margin-bottom: 8px; }
+.cs-row { display: grid; grid-template-columns: minmax(0, 1fr) 26px 76px; gap: 10px; align-items: start; padding: 8px 0; border-top: 1px dashed var(--line); }
+.cs-row:first-of-type { border-top: 0; }
+.cs-row-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cs-label { font-size: 12.5px; font-weight: 700; line-height: 1.4; color: var(--ink); }
+.cs-answer-line { font-size: 12px; color: var(--ink-2); line-height: 1.4; }
+.cs-expected-line { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+.cs-mark { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; margin-top: 2px; }
+.cs-row.is-ok .cs-mark { background: var(--green-soft); color: #184C38; }
+.cs-row.is-bad .cs-mark { background: var(--red-soft); color: #7C251B; }
+.cs-row.is-blank .cs-mark { background: var(--paper-2); color: var(--muted); }
+.cs-pts { font-size: 11.5px; font-weight: 800; color: var(--ink-2); text-align: right; white-space: nowrap; padding-top: 4px; }
+.cs-written { padding: 8px 0; border-top: 1px dashed var(--line); }
+.cs-written:first-of-type { border-top: 0; }
+.cs-written header { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; font-size: 12.5px; line-height: 1.4; }
+.cs-written header strong { font-weight: 700; }
+.cs-written .cs-answer, .cs-written .cs-key { margin-top: 6px; border-radius: 11px; padding: 8px 10px; font-size: 12px; line-height: 1.45; }
+.cs-written .cs-answer { background: var(--paper); }
+.cs-written .cs-key { background: var(--green-soft); color: #184C38; }
+.cs-written .cs-answer span, .cs-written .cs-key span { display: block; font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 2px; opacity: .75; }
+.cs-written p { margin: 0; }
+.sync-corrected-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+.corr-send-box { margin-top: 8px; }
+.corr-send-label { display: block; font-size: 12px; font-weight: 800; color: var(--ink-2); margin-bottom: 4px; }
+.corr-send-comment { width: 100%; min-height: 74px; resize: vertical; }
+.corr-send-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 9px; }
+@media (max-width: 720px) {
+  .student-bar-see { min-height: 38px; padding: 7px 11px; font-size: 12px; }
+  .student-bar-see .sbs-long { display: none; }
+  .student-bar-see .sbs-short { display: inline; }
+  .sync-corrected-card { padding: 18px; border-radius: 20px; }
+  .cs-row { grid-template-columns: minmax(0, 1fr) 24px 64px; gap: 7px; }
+}
+
 /* ---------- Impression ---------- */
 @media print {
   body { background: #fff; font-size: 11.5pt; }

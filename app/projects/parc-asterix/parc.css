@@ -1215,6 +1215,24 @@ body.has-workbar { padding-bottom: 88px; }
 .tache-notes { min-height: 130px; margin-top: 8px; }
 @media (max-width: 760px) { .tache-grid { grid-template-columns: 1fr; } }
 
+/* ---------- Exposition des faits : faits du rôle et tableau ---------- */
+.role-facts { margin-top: 12px; background: rgba(255,248,232,.55); border-radius: 14px; padding: 12px 14px; }
+.role-facts h3 { font-family: var(--font-display); font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+.role-facts ul { margin: 0 0 0 18px; padding: 0; display: grid; gap: 5px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.role-facts li::marker { color: var(--terracotta-dark); }
+.board-roles-panel { gap: 10px; overflow: auto; }
+.board-roles-hint { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.board-roles { display: flex; flex-direction: column; gap: 9px; }
+.board-role { border: 1.5px solid var(--line); border-left: 6px solid var(--tone); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; background: var(--card); }
+.board-role.is-done { opacity: .62; background: var(--green-soft); border-color: rgba(40,116,87,.35); }
+.board-role .br-head { display: flex; align-items: center; gap: 9px; }
+.board-role .br-mono { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--tone); color: #fff; font-family: var(--font-display); font-size: 17px; font-weight: 600; flex: 0 0 auto; }
+.board-role .br-head strong { display: block; font-family: var(--font-display); font-size: 17px; font-weight: 600; line-height: 1.1; }
+.board-role .br-head small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+.board-role .br-figs { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; line-height: 1.4; color: var(--ink-2); }
+.board-role .br-figs b { color: var(--terracotta-dark); }
+.board-role .btn { align-self: flex-start; }
+
 /* ---------- Impression ---------- */
 @media print {
   body { background: #fff; font-size: 11.5pt; }

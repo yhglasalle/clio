@@ -1,25 +1,22 @@
 /* ============================================================
-   Débat élève — rôles, préparation et vote
+   Exposition des faits — rôles, documents et préparation
    ============================================================ */
 (function () {
   'use strict';
 
   const U = window.ParcUtils;
-  const V = window.ParcVote;
   const Data = window.ParcData;
-  const { $, $$, esc, load, save, toast, clamp } = U;
+  const { $, $$, esc, load, save, toast } = U;
 
   const KEY = 'debat';
   const PREP_SECONDS = 300;
-  const CHOICE_LABELS = { oui: 'OUI', non: 'NON', abstention: 'SANS AVIS' };
 
-  const defaultState = { roleId: null, notes: {}, voted: { code: '', choice: '', sentAt: 0 } };
+  const defaultState = { roleId: null, notes: {} };
   let stored = load(KEY, {});
   let state = Object.assign({}, defaultState, stored);
   state.notes = state.notes && typeof state.notes === 'object' ? state.notes : {};
-  state.voted = Object.assign({ code: '', choice: '', sentAt: 0 }, stored.voted || {});
   if (!Data.roles.some((r) => r.id === state.roleId)) state.roleId = null;
-  if (!CHOICE_LABELS[state.voted.choice]) { state.voted.choice = ''; state.voted.code = ''; state.voted.sentAt = 0; }
+  delete state.voted;
 
   function persist() { save(KEY, state); scheduleSync(); }
   const roleById = (id) => Data.roles.find((r) => r.id === id) || null;
@@ -27,18 +24,16 @@
   function buildSyncPayload() {
     const role = roleById(state.roleId);
     const note = state.roleId ? (state.notes[state.roleId] || {}) : {};
-    const choice = state.voted.choice ? (CHOICE_LABELS[state.voted.choice] || state.voted.choice) : 'Pas encore voté';
     return {
       activity: 'debat',
-      title: 'Débat — Faut-il continuer à agrandir le parc ?',
-      summary: `Rôle : ${role ? role.name : 'non choisi'} · Argument : ${note.arg ? 'rédigé' : '—'} · Chiffre/question : ${note.question ? 'rédigé' : '—'} · Vote : ${choice}`,
+      title: 'Exposition des faits — Les acteurs du Parc Astérix',
+      summary: `Rôle : ${role ? role.name : 'non choisi'} · Faits et arguments : ${note.arg ? 'rédigés' : '—'} · Chiffre clé : ${note.question ? 'rédigé' : '—'}`,
       sections: [
         { title: 'Rôle', items: [{ label: 'Rôle attribué', value: role ? `${role.name} — ${role.stance}` : 'Non choisi' }] },
         { title: 'Fiche de préparation', items: [
-          { label: 'Argument principal', value: note.arg || '—' },
-          { label: 'Chiffre à citer et question à poser', value: note.question || '—' }
-        ] },
-        { title: 'Vote', items: [{ label: 'Vote de l’élève', value: choice }] }
+          { label: 'Faits et arguments à exposer', value: note.arg || '—' },
+          { label: 'Chiffre clé et idée à retenir', value: note.question || '—' }
+        ] }
       ]
     };
   }
@@ -75,6 +70,7 @@
     $('#role-chosen-name').textContent = role.name;
     $('#role-chosen-name').className = 'tone-' + role.tone;
     const note = state.notes[role.id] || {};
+    const facts = Array.isArray(role.facts) ? role.facts : [];
     doc.className = 'card role-doc tone-' + role.tone;
     doc.innerHTML = `
       <header class="role-doc-head">
@@ -85,15 +81,16 @@
         </div>
       </header>
       <p class="role-text">${esc(role.doc)}</p>
+      ${facts.length ? `<div class="role-facts"><h3>Les faits à exposer</h3><ul>${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}
       <div class="role-figures">
         ${role.figures.map((f) => `<div class="role-figure"><strong>${esc(f.value)}</strong><span>${esc(f.label)}</span></div>`).join('')}
       </div>
       <p class="role-source"><strong>Source :</strong> ${esc(role.source)}</p>
       <div class="role-notes">
         <h3>Ma fiche de préparation</h3>
-        <p>Note tes arguments avec tes propres mots. Ils restent sur cet appareil.</p>
-        <textarea class="answer-area" id="note-arg" placeholder="Mon argument principal : …">${esc(note.arg || '')}</textarea>
-        <textarea class="answer-area" id="note-q" style="min-height:72px;margin-top:8px" placeholder="Un chiffre à citer et une question à poser à un autre rôle : …">${esc(note.question || '')}</textarea>
+        <p>Note les faits et les arguments que tu vas exposer avec tes propres mots. Ils restent sur cet appareil.</p>
+        <textarea class="answer-area" id="note-arg" placeholder="Les faits et arguments que je vais exposer : …">${esc(note.arg || '')}</textarea>
+        <textarea class="answer-area" id="note-q" style="min-height:72px;margin-top:8px" placeholder="Le chiffre clé et l'idée que je veux que la classe retienne : …">${esc(note.question || '')}</textarea>
       </div>`;
     bindNoteInputs(role.id);
   }
@@ -161,7 +158,7 @@
     if (choice) choice.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
-  /* ---------- URL : rôle imposé ou code de vote ---------- */
+  /* ---------- URL : rôle imposé ---------- */
   const params = new URLSearchParams(location.search);
   const roleParam = params.get('role');
   if (roleParam && roleById(roleParam)) {
@@ -173,16 +170,16 @@
   const timerEl = $('#prep-timer');
   const timerSub = $('#prep-timer-sub');
   const toggleBtn = $('#prep-toggle');
-  const DEFAULT_SUB = 'Lis ton rôle, choisis deux arguments et prépare tes trois chiffres.';
+  const DEFAULT_SUB = 'Lis ton rôle, repère les faits et les chiffres que tu vas exposer.';
 
   function paintTimer(info) {
     timerEl.textContent = U.formatClock(info.remaining);
     timerEl.classList.toggle('is-done', info.done);
     if (info.done) {
-      timerSub.textContent = 'Temps écoulé ! Passe à la prise de parole.';
+      timerSub.textContent = "Temps écoulé ! Passe à l'exposition des faits.";
       toggleBtn.textContent = 'Relancer';
     } else if (info.running) {
-      timerSub.textContent = 'Prépare tes arguments : tu as trois chiffres à utiliser.';
+      timerSub.textContent = 'Prépare ton passage : appuie-toi sur les faits et les chiffres de ton rôle.';
       toggleBtn.textContent = 'Pause';
     } else {
       timerSub.textContent = info.remaining < info.total ? 'Minuteur en pause.' : DEFAULT_SUB;
@@ -195,97 +192,14 @@
     onTick: paintTimer,
     onDone: () => {
       U.beep(2, 720);
-      toast('Temps de préparation écoulé !', 'warn');
+      toast("Temps de préparation écoulé !", 'warn');
     }
   });
   toggleBtn.addEventListener('click', () => timer.toggle());
   $('#prep-reset').addEventListener('click', () => { timer.reset(PREP_SECONDS); toast('Minuteur réinitialisé à 5 minutes.'); });
 
-  /* ---------- Vote ---------- */
-  const codeInput = $('#vote-code');
-  const voteBtns = $$('[data-vote-choice]');
-  const voteStatus = $('#vote-status');
-  let votePending = false;
-  let voteError = '';
-
-  const urlCode = V.cleanCode(params.get('vote') || params.get('code') || '');
-  if (urlCode) codeInput.value = urlCode;
-  else if (state.voted.code) codeInput.value = state.voted.code;
-  codeInput.value = V.cleanCode(codeInput.value);
-
-  function currentCode() { return V.cleanCode(codeInput.value); }
-
-  function paintVote() {
-    const code = currentCode();
-    const ready = code.length === 4;
-    const recorded = ready && state.voted.code === code && state.voted.choice;
-    voteBtns.forEach((btn) => {
-      btn.disabled = !ready;
-      btn.classList.toggle('is-on', !!recorded && state.voted.choice === btn.dataset.voteChoice);
-    });
-    if (votePending) {
-      voteStatus.className = 'vote-status warn';
-      voteStatus.textContent = 'Envoi du vote…';
-      return;
-    }
-    if (voteError) {
-      voteStatus.className = 'vote-status ko';
-      voteStatus.textContent = voteError;
-      return;
-    }
-    if (recorded) {
-      voteStatus.className = 'vote-status ok';
-      voteStatus.textContent = `Vote enregistré : ${CHOICE_LABELS[state.voted.choice]}. Tu peux changer d’avis tant que le vote est ouvert.`;
-      return;
-    }
-    if (!ready) {
-      voteStatus.className = 'vote-status';
-      voteStatus.textContent = code.length ? 'Saisis les 4 caractères du code affiché au tableau.' : 'Vote anonyme, sur cet appareil.';
-      return;
-    }
-    voteStatus.className = 'vote-status';
-    voteStatus.textContent = 'Code valide : choisis OUI, NON ou SANS AVIS.';
-  }
-
-  codeInput.addEventListener('input', () => {
-    codeInput.value = V.cleanCode(codeInput.value);
-    voteError = '';
-    paintVote();
-  });
-
-  voteBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const code = currentCode();
-      if (code.length !== 4) { toast('Saisis d’abord le code affiché au tableau.', 'warn'); return; }
-      if (votePending) return;
-      const choice = btn.dataset.voteChoice;
-      votePending = true;
-      voteError = '';
-      state.voted = { code, choice, sentAt: Date.now() };
-      persist();
-      paintVote();
-      V.cast(code, choice, (res) => {
-        votePending = false;
-        if (res && res.ok) {
-          state.voted.sentAt = res.at || Date.now();
-          persist();
-          paintVote();
-          toast('Vote enregistré !', 'ok');
-        } else {
-          state.voted = { code: '', choice: '', sentAt: 0 };
-          persist();
-          voteError = res && res.error === 'code'
-            ? 'Code invalide : vérifie les 4 caractères affichés au tableau.'
-            : 'Connexion impossible pour le moment. Lève la main : le professeur comptera ton vote à main levée.';
-          paintVote();
-        }
-      });
-    });
-  });
-
   /* ---------- Démarrage ---------- */
   renderRole();
-  paintVote();
   if (window.ParcSync) window.ParcSync.bindActivity('debat', buildSyncPayload);
   scheduleSync();
   window.addEventListener('beforeunload', persist);

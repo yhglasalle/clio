@@ -331,15 +331,15 @@
     id: 'proj_asterix',
     inAppEditor: true,
     test: true,
-    title: 'Parc Astérix : deux activités et un débat',
-    subtitle: 'Le projet 2030, l’enquête sur le territoire et le débat',
+    title: 'Parc Astérix : un espace touristique dynamique',
+    subtitle: 'Le dossier, l’enquête de chiffres, le rapport écrit et l’exposition des faits',
     subject: 'geo',
     level: '3e',
-    duration: 90,
-    questions: 9,
-    acts: 3,
-    description: "Un espace productif de services étudié à partir du Parc Astérix. Deux activités, deux QR codes : la moitié de la classe étudie le projet d’agrandissement 2030 (dossier documentaire, contraintes environnementales, acteurs qui contestent le projet, avis argumenté) pendant que l’autre enquête sur le territoire (vraie carte interactive OpenStreetMap, chiffres, acteurs). Chaque activité contient un onglet Débat, verrouillé par défaut et ouvert par le professeur dans le panneau de contrôle au moment du débat.",
-    url: 'projects/parc-asterix/',
+    duration: 60,
+    questions: 10,
+    acts: 2,
+    description: "Un espace productif de services étudié à partir du Parc Astérix. Une seule activité : dossier documentaire, atelier d’analyse (contraintes, acteurs et rôles, critiques), enquête de chiffres (graphiques et classement des causes), bilan et rapport écrit. Un onglet Exposition des faits, verrouillé par défaut et ouvert par le professeur dans le panneau de contrôle, permet de tirer au sort un rôle par groupe et d’exposer les faits et arguments des acteurs.",
+    url: 'projects/parc-asterix/a.html',
     teacherUrl: 'projects/parc-asterix/prof.html',
     session: true,
     copies: {
@@ -347,23 +347,18 @@
       root: 'parc-asterix'
     },
     debatGate: true,
-    qrLinks: [
-      { id: 'a', shortLabel: 'Activité A', label: 'Activité A — Le projet d’agrandissement', detail: 'Étude de dossier + onglet Débat · 30 min', url: 'projects/parc-asterix/a.html' },
-      { id: 'b', shortLabel: 'Activité B', label: 'Activité B — Enquête sur le territoire', detail: 'Carte réelle et chiffres + onglet Débat · 30 min', url: 'projects/parc-asterix/b.html' }
-    ],
     teacherLinks: [
       { label: 'Copies des élèves (onglet Correction)', url: 'index.html#/correction' },
       { label: 'Dossier professeur', url: 'projects/parc-asterix/prof.html' },
-      { label: 'Tableau de débat', url: 'projects/parc-asterix/tableau.html' },
+      { label: 'Tableau de l’exposition', url: 'projects/parc-asterix/tableau.html' },
       { label: 'Fiches rôles à imprimer', url: 'projects/parc-asterix/roles.html' }
     ],
     cover: 'projects/parc-asterix.svg',
-    tags: ['Étude de cas', 'Espace productif', 'Tourisme', 'Carte interactive', 'Débat', 'Parc Astérix'],
-    credit: 'D’après l’étude de cas du manuel (2016) · données Parc Astérix 2023-2025 · activité 2026',
+    tags: ['Étude de cas', 'Espace productif', 'Tourisme', 'Enquête de chiffres', 'Exposition des faits', 'Parc Astérix'],
+    credit: 'D’après l’étude de cas du manuel (2016) · données Parc Astérix 2025-2026 · activité 2026',
     phases: [
-      { title: 'Activité A · Le projet d’agrandissement', detail: 'Dossier, contraintes environnementales, acteurs, avis argumenté' },
-      { title: 'Activité B · Enquête sur le territoire', detail: 'Carte réelle interactive, chiffres, classement, acteurs' },
-      { title: 'Débat · Agrandir le parc ?', detail: 'Onglet inclus dans A et B, verrouillé par défaut et ouvert par le professeur' }
+      { title: 'Activité · Le Parc Astérix', detail: 'Dossier, atelier d’analyse, enquête de chiffres, bilan et rapport écrit' },
+      { title: 'Exposition des faits · Les acteurs', detail: 'Rôles tirés au sort, faits, chiffres et arguments exposés à la classe' }
     ]
   }, {
     id: 'proj_monument',

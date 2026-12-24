@@ -1066,20 +1066,20 @@
       el.classList.toggle('is-open', open);
       const badge = el.querySelector('[data-parc-gate-badge]');
       if (badge) {
-        badge.textContent = open ? 'Débat ouvert' : 'Débat verrouillé';
+        badge.textContent = open ? 'Exposition ouverte' : 'Exposition verrouillée';
         badge.className = 'badge ' + (open ? 'is-open' : 'is-closed');
       }
       const btn = el.querySelector('[data-parc-debat-toggle]');
       if (btn && !btn.dataset.busy) {
-        btn.textContent = open ? 'Verrouiller le débat' : 'Ouvrir le débat';
+        btn.textContent = open ? "Verrouiller l'exposition" : "Ouvrir l'exposition";
         btn.classList.toggle('btn-primary', !open);
         btn.classList.toggle('btn-ghost', open);
       }
       const hint = el.querySelector('[data-parc-gate-hint]');
       if (hint) {
         hint.textContent = open
-          ? 'Les élèves peuvent ouvrir l’onglet Débat. Pense à le verrouiller après le débat.'
-          : (parcDebatGate.known ? 'Les élèves voient l’onglet Débat verrouillé.' : 'Lecture de l’état du débat…');
+          ? "Les élèves peuvent ouvrir l’onglet Exposition des faits. Pense à le verrouiller après l’exposition."
+          : (parcDebatGate.known ? "Les élèves voient l’onglet Exposition verrouillé." : "Lecture de l’état de l’exposition.");
       }
     });
   }
@@ -1135,7 +1135,7 @@
           ${qrLinks.length ? `<div class="prof-qr-links">
             <p class="meta">${test
               ? `<strong>Aperçu en test${qrLinks.length ? ` (${qrLinks.length} QR)` : ''}.</strong> Cette activité est en cours de création : elle n’apparaît pas dans l’espace élèves.`
-              : `<strong>QR codes à scanner par les élèves (${qrLinks.length}).</strong> Chaque QR ouvre directement son activité ; l’onglet Débat qu’elle contient reste verrouillé jusqu’à ce que tu l’ouvres dans la section « Espace élèves »${p.debatGate ? ' (bouton « Ouvrir le débat »)' : ''}.`}</p>
+              : `<strong>QR codes à scanner par les élèves (${qrLinks.length}).</strong> Chaque QR ouvre directement son activité ; l’onglet Exposition des faits qu’elle contient reste verrouillé jusqu’à ce que tu l’ouvres dans la section « Espace élèves »${p.debatGate ? ' (bouton « Ouvrir l’exposition »)' : ''}.`}</p>
             <div class="prof-qr-grid">${qrCards}</div>
           </div>` : ''}
           <div class="prof-exp-body${qrLinks.length ? ' prof-exp-body-compact' : ''}">
@@ -1263,13 +1263,13 @@
 
     const debatRows = gateProjects.map(() => `<div class="student-debat-row" data-prof-parc-gate>
         <div class="student-exp-main">
-          <strong>Débat — Faut-il continuer à agrandir le parc ?</strong>
-          <span>Sujet commun aux activités A et B · ouvrir ou verrouiller l’onglet Débat des élèves</span>
-          <span class="student-debat-hint" data-parc-gate-hint>${parcDebatGate.open ? 'Les élèves peuvent ouvrir l’onglet Débat. Pense à le verrouiller après le débat.' : (parcDebatGate.known ? 'Les élèves voient l’onglet Débat verrouillé.' : 'Lecture de l’état du débat…')}</span>
+          <strong>Exposition des faits — Les acteurs du Parc Astérix</strong>
+          <span>Ouvrir ou verrouiller l’onglet Exposition des faits des élèves</span>
+          <span class="student-debat-hint" data-parc-gate-hint>${parcDebatGate.open ? "Les élèves peuvent ouvrir l’onglet Exposition des faits. Pense à le verrouiller après l’exposition." : (parcDebatGate.known ? "Les élèves voient l’onglet Exposition verrouillé." : "Lecture de l’état de l’exposition.")}</span>
         </div>
         <div class="student-debat-actions">
-          <span class="badge ${parcDebatGate.open ? 'is-open' : 'is-closed'}" data-parc-gate-badge>${parcDebatGate.open ? 'Débat ouvert' : 'Débat verrouillé'}</span>
-          <button type="button" class="btn ${parcDebatGate.open ? 'btn-ghost' : 'btn-primary'} btn-sm" data-parc-debat-toggle>${parcDebatGate.open ? 'Verrouiller le débat' : 'Ouvrir le débat'}</button>
+          <span class="badge ${parcDebatGate.open ? 'is-open' : 'is-closed'}" data-parc-gate-badge>${parcDebatGate.open ? 'Exposition ouverte' : 'Exposition verrouillée'}</span>
+          <button type="button" class="btn ${parcDebatGate.open ? 'btn-ghost' : 'btn-primary'} btn-sm" data-parc-debat-toggle>${parcDebatGate.open ? "Verrouiller l'exposition" : "Ouvrir l'exposition"}</button>
         </div>
       </div>`).join('');
 
@@ -1829,7 +1829,7 @@
 
     const parcDebatToggle = t.closest('[data-parc-debat-toggle]');
     if (parcDebatToggle) {
-      if (!window.ParcGate) { toast('Contrôle du débat indisponible.'); return; }
+      if (!window.ParcGate) { toast("Contrôle de l'exposition indisponible."); return; }
       if (parcDebatToggle.dataset.busy) return;
       const next = !parcDebatGate.open;
       parcDebatToggle.dataset.busy = '1';
@@ -1841,11 +1841,11 @@
         parcDebatToggle.disabled = false;
         if (err) {
           parcDebatToggle.textContent = oldText;
-          toast('Impossible de modifier le débat : vérifie la connexion.');
+          toast("Impossible de modifier l'exposition : vérifie la connexion.");
           updateParcDebatUi();
           return;
         }
-        toast(next ? 'Débat ouvert pour les élèves.' : 'Débat verrouillé pour les élèves.', next ? 'ok' : '');
+        toast(next ? "Exposition ouverte pour les élèves." : "Exposition verrouillée pour les élèves.", next ? 'ok' : '');
         updateParcDebatUi();
       });
       return;

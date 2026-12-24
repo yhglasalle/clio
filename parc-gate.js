@@ -218,7 +218,7 @@
     const guard = setTimeout(() => {
       if (finished) return;
       finished = true;
-      if (cb) cb(new Error('Le contrôle du débat ne répond pas.'));
+      if (cb) cb(new Error("Le contrôle de l'exposition des faits ne répond pas."));
     }, 6500);
 
     connect();
@@ -270,7 +270,7 @@
         content.hidden = true;
         const st = locked.querySelector('[data-debat-lock-status]');
         if (st) st.textContent = snap.known
-          ? 'Le débat est verrouillé par le professeur. Il l’ouvrira au moment prévu.'
+          ? "L'exposition des faits est verrouillée par le professeur. Il l'ouvrira au moment prévu."
           : 'Vérification du contrôle du professeur…';
       }
     }
@@ -312,7 +312,7 @@
       if (!tab) return;
       if (!state.open) {
         e.preventDefault();
-        notify(state.known ? 'Le débat est verrouillé par le professeur.' : 'Vérification du débat en cours…');
+        notify(state.known ? "L'exposition des faits est verrouillée par le professeur." : "Vérification de l'exposition en cours…");
         return;
       }
       rememberOrigin();

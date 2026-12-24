@@ -28,7 +28,7 @@
   const GRADES_LS = 'clio.parc.corr.grades.v1';
   const PN_LOOKBACK = 3 * 3600 * 1e7;
   const PN_CHUNK = 1500;
-  const ACT_LABELS = { a: 'Activité A — Projet 2030', b: 'Activité B — Enquête', debat: 'Débat — Agrandir le parc ?' };
+  const ACT_LABELS = { a: 'Activité — Le Parc Astérix', b: 'Ancienne activité B', debat: 'Exposition des faits — Les acteurs du Parc Astérix' };
 
   const b64 = (buf) => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));

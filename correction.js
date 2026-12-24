@@ -335,14 +335,14 @@ window.KleoCorrection = (() => {
   /* ---------------- Contenu des activités ---------------- */
   /* ---------------- Contenu Parc Astérix (copies A, B et Débat) ---------------- */
   const ASTERIX_ACT = {
-    a: 'Activité A — Projet 2030',
-    b: 'Activité B — Enquête sur le territoire',
-    debat: 'Débat — Agrandir le parc ?'
+    a: 'Activité — Le Parc Astérix',
+    b: 'Ancienne activité B',
+    debat: 'Exposition des faits — Les acteurs du Parc Astérix'
   };
   const ASTERIX_SECTION_LABELS = {
-    qcm: 'Questions', constraints: 'Contraintes', actors: 'Acteurs', critiques: 'Critiques',
-    bilan: 'Bilan', avis: 'Avis', tache: 'Tâche complexe',
-    carte: 'Carte', calc: 'Calculs', rank: 'Classement', match: 'Associations', conclusion: 'Conclusion',
+    qcm: 'Questions', constraints: 'Contraintes', actors: 'Acteurs', match: 'Acteurs et rôles', critiques: 'Critiques',
+    rank: 'Classement', bilan: 'Bilan', rapport: 'Rapport écrit', avis: 'Avis', tache: 'Tâche complexe',
+    carte: 'Carte', calc: 'Calculs', conclusion: 'Conclusion',
     mapqcm: 'Questions carte', role: 'Rôle', fiche: 'Fiche de préparation', vote: 'Vote',
     argument: 'Argument', chiffre: 'Chiffre et question'
   };
@@ -358,9 +358,7 @@ window.KleoCorrection = (() => {
     'Combien de jours le parc a-t-il ouverts en 2026 ?',
     'Pourquoi le projet prévoit-il deux tiers de la capacité supplémentaire en intérieur ?',
     'Qui finance les 250 M€ d’investissement d’ici 2030 ?',
-    'Pourquoi les agriculteurs voisins s’inquiètent-ils des projets du parc ?',
-    'Quelles nouveautés sont prévues en 2027 ?',
-    'Quel grand projet est annoncé pour 2028 ?'
+    'Quelle nouvelle zone doit ouvrir en 2028 à la place des Rues de Paris ?'
   ];
 
   function makeAsterixKit() {
@@ -383,21 +381,23 @@ window.KleoCorrection = (() => {
       bilanAtouts: 'essor visiteurs millions 2016 2025 2026 investissements 250 M€ nouveautés attractions hôtels Paris A1 Franciliens Grèce Odyssée Londinium',
       bilanLimites: 'terres agricoles artificialisation circulation nuisances bruit météo canicules saisonnalité 170 hectares 5000 m² emplois saisonniers',
       bilanActeurs: 'Compagnie des Alpes direction salariés permanents saisonniers commune Plailly habitants visiteurs Franciliens étrangers agriculteurs militants environnementaux',
+      rapport: 'Parc Astérix Plailly Oise Paris A1 Franciliens visiteurs millions 2,93 2,95 2016 2025 2026 investissements 250 M€ 2030 Grèce Odyssée Londinium 420 2500 3400 emplois terres circulation météo favorable défavorable conditions',
       avis: 'visiteurs millions 2,93 2,95 2016 2025 2026 investissements 250 M€ 2030 Grèce Odyssée Londinium 420 2500 3400 emplois terres circulation météo favorable défavorable conditions',
       tache: 'Parc Astérix Plailly Oise Paris A1 Franciliens 170 hectares 1989 Compagnie des Alpes 3400 420 2500 visiteurs 2,93 2,95 250 M€ Grèce Odyssée Londinium touristique dynamique',
       conclusion: 'Plailly Oise Paris A1 10 millions Franciliens 170 hectares 2,93 2,95 visiteurs 15 étrangers 250 M€ 2030 Égypte Grèce Odyssée Londinium 3400 420 2500 emplois Disneyland concurrence terres circulation',
-      debatArgument: 'parc agrandir visiteurs emplois terres circulation météo investissements hôtels Grèce Odyssée Londinium salariés saisonniers habitants Plailly environnement agriculteurs favorable défavorable conditions',
-      debatChiffre: 'chiffre 2,93 2,95 250 2030 420 2500 3400 217 270 450 750 300 2027 2028 question'
+      debatArgument: 'expose rôle faits chiffres visiteurs emplois terres circulation météo investissements hôtels Grèce Odyssée Londinium salariés saisonniers habitants Plailly environnement agriculteurs favorable défavorable conditions',
+      debatChiffre: 'chiffre 2,93 2,95 250 2030 420 2500 3400 217 270 450 750 300 2027 2028 idée classe retenir'
     };
     const EXPECT_TXT = {
       bilanAtouts: 'Atouts : localisation (Paris, A1, 10 M de Franciliens), offre renouvelée (attractions, zone Égypte 2026, Grèce et L’Odyssée 2027, Londinium 2028), 2,95 M de visiteurs en 2025 et 2,93 M sur l’exercice 2025-2026, 250 M€ d’investissements.',
       bilanLimites: 'Limites : terres agricoles et artificialisation (170 ha déjà occupés, 5 000 m² pour l’extension grecque), circulation et nuisances, dépendance à la météo (canicules 2026), saisonnalité (217 jours en 2026), emplois saisonniers.',
       bilanActeurs: 'Acteurs : Compagnie des Alpes (propriétaire, 250 M€), direction, 3 400 employés dont 420 permanents et 2 500 saisonniers, commune de Plailly, visiteurs franciliens et étrangers (15 %), agriculteurs voisins, militants environnementaux.',
+      rapport: 'Rapport écrit : situer le parc (Plailly, Oise, Paris, A1, Franciliens), expliquer le succès (2,95 M en 2025, 2,93 M en 2025-2026, 15 % d’étrangers, nouveautés, 250 M€), évaluer le projet 2030 (atouts, contraintes, acteurs) et prendre position avec au moins 3 chiffres.',
       avis: 'Avis argumenté : au moins 3 chiffres exacts, explication de l’essor, contraintes, acteurs, position argumentée et mention de ce que le dossier ne dit pas.',
       tache: 'Tâche complexe : situer le parc (Plailly, Oise, Paris, A1, Franciliens), décrire le complexe et ses acteurs (1989, 170 ha, Compagnie des Alpes, 3 400 employés), montrer son dynamisme (visiteurs, 250 M€, projets 2026-2028).',
       conclusion: 'Conclusion : localisation à Plailly (Oise), près de Paris et de l’A1 ; 2,95 M de visiteurs en 2025 et 2,93 M en 2025-2026 ; 15 % d’étrangers ; 250 M€ d’investissements ; 3 400 employés ; projets 2026-2028 ; limites (terres, circulation).',
-      debatArgument: 'Argument : défendre le rôle avec un argument clair (emplois et retombées, risques environnementaux, conditions de développement) et une position sur le projet 2030.',
-      debatChiffre: 'Chiffre et question : citer un chiffre exact du dossier (2,93 M de visiteurs, 250 M€, 420 permanents, 2 500 saisonniers, 3 400 employés, 217 jours, 270 jours, 300 chambres…) et poser une question précise aux autres rôles.'
+      debatArgument: 'Faits et arguments à exposer : présenter clairement son rôle, deux ou trois faits précis, ce que le rôle défend ou craint, et l’idée que la classe doit retenir.',
+      debatChiffre: 'Chiffre clé et idée à retenir : citer un chiffre exact du dossier (2,93 M de visiteurs, 2,95 M, 250 M€, 420 permanents, 2 500 saisonniers, 3 400 employés, 217 jours, 270 jours, 300 chambres, 170 ha, 5 000 m²) et l’idée à retenir.'
     };
     function causeIdFromText(text) {
       const s = norm(text);
@@ -421,34 +421,48 @@ window.KleoCorrection = (() => {
       const secs = sub ? sub.sections : [];
       const qcmSec = findSec(secs, /questions de comprehension/);
       const consSec = findSec(secs, /contraintes/);
-      const actSec = findSec(secs, /positions des acteurs/);
+      const matchSec = findSec(secs, /acteurs et roles/);
       const criSec = findSec(secs, /critiques/);
+      const rankSec = findSec(secs, /classement/);
       const bilSec = findSec(secs, /bilan/);
-      const aviSec = findSec(secs, /avis argumente/);
-      const tacSec = findSec(secs, /tache complexe/);
+      const rapSec = findSec(secs, /rapport ecrit/) || findSec(secs, /avis argumente/);
       const out = [];
       const qcmItems = (qcmSec && qcmSec.items) || [];
-      const A_QCM_EXPECT = ['+20 %', '217 jours', 'Pour moins dépendre de la météo', 'La Compagnie des Alpes', 'Parce que les extensions peuvent consommer des terres agricoles et ajouter des nuisances', 'L’ouverture de l’hôtel L’Odyssée (300 chambres) et l’agrandissement de la zone grecque', 'Londinium, une zone inspirée de Londres antique'];
+      const A_QCM_EXPECT = ['+20 %', '217 jours', 'Pour moins dépendre de la météo', 'La Compagnie des Alpes', 'Londinium, une zone inspirée de Londres antique'];
       ASTERIX_QCM_A.forEach((q, i) => {
         const it = qcmItems[i];
         out.push(closed('a:qcm:' + (i + 1), it && it.label ? it.label : q, it ? it.value : '', !!(it && it.ok === true), 2, A_QCM_EXPECT[i] || 'Réponse attendue.'));
       });
-      [consSec, actSec, criSec].forEach((sec, si) => {
-        const defs = [
-          ['a:cons:', 0.5, 'contraintes'], ['a:act:', 1, 'acteurs'], ['a:cri:', 1, 'critiques']
-        ][si];
-        const items = (sec && sec.items) || [];
-        const count = [6, 6, 5][si];
-        const EXPECTED = [
-          ['À cocher', 'À cocher', 'À cocher', 'À cocher', 'À écarter (fausse contrainte)', 'À écarter (fausse contrainte)'],
-          ['Favorable', 'Opposé ou critique', 'Opposé ou critique', 'Favorable sous conditions', 'Favorable sous conditions', 'Favorable sous conditions'],
-          ['Oui : capacité en intérieur (2/3)', 'Oui : objectif 270 jours', 'Non : rien de chiffré dans le dossier', 'Non : rien de chiffré dans le dossier', 'Non : rien de chiffré dans le dossier']
-        ][si];
-        for (let i = 0; i < count; i++) {
-          const it = items[i];
-          out.push(closed(defs[0] + (i + 1), it && it.label ? it.label : defs[2] + ' ' + (i + 1), it ? it.value : '', !!(it && it.ok === true), defs[1], EXPECTED[i]));
-        }
-      });
+      const CONS_EXPECT = ['À cocher', 'À cocher', 'À cocher', 'À cocher', 'À écarter (fausse contrainte)', 'À écarter (fausse contrainte)'];
+      const cons = (consSec && consSec.items) || [];
+      for (let i = 0; i < 6; i++) {
+        const it = cons[i];
+        out.push(closed('a:cons:' + (i + 1), it && it.label ? it.label : 'Contrainte ' + (i + 1), it ? it.value : '', !!(it && it.ok === true), 0.5, CONS_EXPECT[i]));
+      }
+      const MATCH_EXPECT = ['Propriétaire du parc ; finance 250 M€ d’investissements d’ici 2030.', '420 salariés qui travaillent toute l’année pour faire fonctionner le parc.', '2 500 personnes embauchées aux pics (été, Halloween, Noël) ; des emplois plus précaires.', 'Commune qui accueille le parc ; gère circulation, bruit et retombées locales.', 'Clientèle de proximité (10 millions de Franciliens) et 15 % de visiteurs étrangers.', 'Subissent la pression sur les terres agricoles, les nuisances et la hausse du prix des terres.'];
+      const mat = (matchSec && matchSec.items) || [];
+      for (let i = 0; i < 6; i++) {
+        const it = mat[i];
+        out.push(closed('a:match:' + (i + 1), it && it.label ? it.label : 'Acteur ' + (i + 1), it ? it.value : '', !!(it && it.ok === true), 1, MATCH_EXPECT[i]));
+      }
+      const CRI_EXPECT = ['Oui : capacité en intérieur (2/3)', 'Oui : objectif 270 jours', 'Non : rien de chiffré dans le dossier', 'Non : rien de chiffré dans le dossier', 'Non : rien de chiffré dans le dossier'];
+      const cri = (criSec && criSec.items) || [];
+      for (let i = 0; i < 5; i++) {
+        const it = cri[i];
+        out.push(closed('a:cri:' + (i + 1), it && it.label ? it.label : 'Critique ' + (i + 1), it ? it.value : '', !!(it && it.ok === true), 1, CRI_EXPECT[i]));
+      }
+      const rankItems = (rankSec && rankSec.items) || [];
+      const byPos = {};
+      rankItems.forEach((it) => { const m = /^\s*(\d)\.\s*(.+)$/.exec(String(it.label || '')); if (m && +m[1] >= 1 && +m[1] <= 5) byPos[+m[1]] = m[2]; });
+      for (let pos = 1; pos <= 5; pos++) {
+        const ref = ASTERIX_RANK_REF[pos - 1];
+        const txt = byPos[pos] || '';
+        out.push(closed('a:rank:' + pos, 'Place ' + pos + ' du classement', txt || 'Non placé', causeIdFromText(txt) === ref.id && !!txt, 0.5, 'Attendu : ' + ref.label));
+      }
+      const justif = rankItems.find((it) => /justification/i.test(String(it.label || '')));
+      const justifVal = justif ? String(justif.value || '').trim() : '';
+      const justifOk = /^(parce qu|car |c'est |ce sont )/i.test(justifVal) && norm(justifVal).length > 8;
+      out.push(closed('a:rank:justif', 'Justification du 1er choix', justifVal || 'Non choisie', justifOk, 1.5, 'Justification cohérente avec la cause placée en 1re position.'));
       const bil = (bilSec && bilSec.items) || [];
       const bilDefs = [
         ['a:bilan:atouts', 'Atouts de l’essor', EXPECT.bilanAtouts, EXPECT_TXT.bilanAtouts],
@@ -456,8 +470,7 @@ window.KleoCorrection = (() => {
         ['a:bilan:acteurs', 'Acteurs et tensions', EXPECT.bilanActeurs, EXPECT_TXT.bilanActeurs]
       ];
       bilDefs.forEach((d, i) => { out.push(written(d[0], bil[i] && bil[i].label ? bil[i].label : d[1], val(bil[i]), d[2], d[3], 1)); });
-      out.push(written('a:avis', 'Avis argumenté', aviSec && aviSec.text ? aviSec.text : '', EXPECT.avis, EXPECT_TXT.avis, 6));
-      tacheItems('a', tacSec, 1, 2).forEach((it) => out.push(it));
+      out.push(written('a:rapport', 'Rapport écrit', rapSec && rapSec.text ? rapSec.text : '', EXPECT.rapport, EXPECT_TXT.rapport, 9));
       return out;
     }
     function buildB(sub) {
@@ -512,17 +525,13 @@ window.KleoCorrection = (() => {
       const secs = sub ? sub.sections : [];
       const roleSec = findSec(secs, /^role/);
       const ficSec = findSec(secs, /fiche de preparation/);
-      const voteSec = findSec(secs, /^vote/);
       const out = [];
       const role = roleSec && roleSec.items && roleSec.items[0];
       const roleVal = val(role);
       out.push(closed('debat:role', 'Rôle attribué', roleVal || 'Non choisi', !!roleVal && !/non choisi/i.test(roleVal), 6, 'Rôle choisi parmi les six fiches.'));
       const fic = (ficSec && ficSec.items) || [];
-      out.push(written('debat:arg', fic[0] && fic[0].label ? fic[0].label : 'Argument principal', val(fic[0]), EXPECT.debatArgument, EXPECT_TXT.debatArgument, 14));
-      out.push(written('debat:chiffre', fic[1] && fic[1].label ? fic[1].label : 'Chiffre à citer et question à poser', val(fic[1]), EXPECT.debatChiffre, EXPECT_TXT.debatChiffre, 14));
-      const vote = voteSec && voteSec.items && voteSec.items[0];
-      const voteVal = val(vote);
-      out.push(closed('debat:vote', 'Vote de l’élève', voteVal || 'Pas encore voté', !!voteVal && !/pas encore vot/i.test(voteVal), 6, 'Vote enregistré (pour, contre ou abstention).'));
+      out.push(written('debat:arg', fic[0] && fic[0].label ? fic[0].label : 'Faits et arguments à exposer', val(fic[0]), EXPECT.debatArgument, EXPECT_TXT.debatArgument, 17));
+      out.push(written('debat:chiffre', fic[1] && fic[1].label ? fic[1].label : 'Chiffre clé et idée à retenir', val(fic[1]), EXPECT.debatChiffre, EXPECT_TXT.debatChiffre, 17));
       return out;
     }
     function build(sub) {
@@ -530,7 +539,7 @@ window.KleoCorrection = (() => {
       const list = act === 'b' ? buildB(sub) : act === 'debat' ? buildDebat(sub) : buildA(sub);
       return list;
     }
-    const ORDER = ['qcm', 'constraints', 'actors', 'critiques', 'bilan', 'avis', 'tache', 'carte', 'mapqcm', 'calc', 'rank', 'match', 'conclusion', 'role', 'fiche', 'vote'];
+    const ORDER = ['qcm', 'constraints', 'match', 'critiques', 'rank', 'bilan', 'rapport', 'actors', 'avis', 'tache', 'carte', 'mapqcm', 'calc', 'conclusion', 'role', 'fiche', 'vote'];
     const sectionOf = (key) => {
       const p = key.split(':');
       if (p[0] === 'debat') return p[1] === 'arg' || p[1] === 'chiffre' ? 'fiche' : p[1];
@@ -546,7 +555,7 @@ window.KleoCorrection = (() => {
     }
     function blankSub(activity) { return { activity, sections: [] }; }
     const defaults = { max: {} };
-    ['a', 'b', 'debat'].forEach((act) => { build(blankSub(act)).forEach((it) => { defaults.max[it.key] = it.max; }); });
+    ['a', 'debat'].forEach((act) => { build(blankSub(act)).forEach((it) => { defaults.max[it.key] = it.max; }); });
     function items(sub) {
       return build(sub).map((it) => { const x = itemWithMax(it); x.section = sectionOf(x.key); return x; });
     }
@@ -573,7 +582,7 @@ window.KleoCorrection = (() => {
         activity, name, sections, summary: S(data.summary, 600), conclusion: ''
       };
       const lastText = sections.map((s) => s.text).filter((t) => t && t !== '-').pop();
-      const conSec = findSec(sections, /conclusion/) || findSec(sections, /avis argumente/);
+      const conSec = findSec(sections, /rapport ecrit/) || findSec(sections, /conclusion/) || findSec(sections, /avis argumente/);
       sub.conclusion = lastText || (conSec && conSec.text !== '-' ? conSec.text : '');
       return sub;
     }
@@ -591,7 +600,7 @@ window.KleoCorrection = (() => {
     }
     function csvKeys() {
       const out = [];
-      ['a', 'b', 'debat'].forEach((act) => { blankFor(act).forEach((it) => out.push(it.key)); });
+      ['a', 'debat'].forEach((act) => { blankFor(act).forEach((it) => out.push(it.key)); });
       return out;
     }
     function currentBareme() {
@@ -607,14 +616,14 @@ window.KleoCorrection = (() => {
       }
     }
     function baremeGroups() {
-      return ['a', 'b', 'debat'].map((act) => ({
+      return ['a', 'debat'].map((act) => ({
         act, title: ASTERIX_ACT[act],
         items: blankFor(act).map((it) => ({ key: it.key, label: it.label, section: sectionOf(it.key) }))
       }));
     }
     function baremeTotals(b) {
       const out = {};
-      ['a', 'b', 'debat'].forEach((act) => {
+      ['a', 'debat'].forEach((act) => {
         let sum = 0;
         blankFor(act).forEach((it) => { const v = b && b.max ? Number(b.max[it.key]) : NaN; sum += Number.isFinite(v) ? v : defaults.max[it.key]; });
         out[act] = sum;
@@ -627,9 +636,9 @@ window.KleoCorrection = (() => {
     return {
       kind: 'asterix', baremeLayout: 'asterix', autoSections: ORDER, sectionOrder: ORDER, sectionLabels: ASTERIX_SECTION_LABELS,
       sectionOrderBy: {
-        a: ['qcm', 'constraints', 'actors', 'critiques', 'bilan', 'avis', 'tache'],
+        a: ['qcm', 'constraints', 'match', 'critiques', 'rank', 'bilan', 'rapport'],
         b: ['carte', 'mapqcm', 'calc', 'rank', 'match', 'conclusion', 'tache'],
-        debat: ['role', 'fiche', 'vote']
+        debat: ['role', 'fiche']
       },
       expand, compact, items, totalMax: () => 40, currentBareme, applyBareme, defaults, baremeGroups, baremeTotals, copyText, sectionOf,
       csvHeader, csvKeys, render: (ctx) => renderAsterix(ctx, makeAsterixKit.api)
@@ -655,6 +664,7 @@ window.KleoCorrection = (() => {
       if (id === 'actors') return 'Positions des acteurs';
       if (id === 'critiques') return 'Critiques et réponses du projet';
       if (id === 'bilan') return 'Bilan d’enquête';
+      if (id === 'rapport') return 'Rapport écrit';
       if (id === 'avis') return 'Avis argumenté';
       if (id === 'carte') return 'Carte réelle';
       if (id === 'calc') return 'Calculs';
@@ -736,7 +746,7 @@ window.KleoCorrection = (() => {
     const mount = $('#corr-view');
     if (!mount) return;
     const groups = kit.baremeGroups();
-    const secTitles = { qcm: 'Questions', constraints: 'Contraintes', actors: 'Acteurs', critiques: 'Critiques', bilan: 'Bilan', avis: 'Avis', tache: 'Tâche complexe', carte: 'Carte', mapqcm: 'Questions carte', calc: 'Calculs', rank: 'Classement', match: 'Associations', conclusion: 'Conclusion', role: 'Rôle', fiche: 'Fiche de préparation', argument: 'Argument', chiffre: 'Chiffre et question', vote: 'Vote' };
+    const secTitles = { qcm: 'Questions', constraints: 'Contraintes', actors: 'Acteurs', match: 'Acteurs et rôles', critiques: 'Critiques', bilan: 'Bilan', rapport: 'Rapport écrit', avis: 'Avis', tache: 'Tâche complexe', carte: 'Carte', mapqcm: 'Questions carte', calc: 'Calculs', rank: 'Classement', conclusion: 'Conclusion', role: 'Rôle', fiche: 'Fiche de préparation', argument: 'Argument', chiffre: 'Chiffre et question', vote: 'Vote' };
     const input = (key, v) => `<input type="number" class="cg-input bar-input" data-bar="${esc(key)}" min="0" step="0.25" inputmode="decimal" value="${esc(v)}" aria-label="Points">`;
     const body = groups.map((g) => {
       const lastSec = { id: '' };
@@ -756,7 +766,7 @@ window.KleoCorrection = (() => {
     mount.innerHTML = `<article class="corr-doc bar-doc">
       <header class="panel corr-head">
         <div><p class="eyebrow">Barème</p><h2>${esc(project.title)}</h2>
-          <p class="meta">Chaque activité (A, B et Débat) est notée sur 40 points : la note sur 20 est calculée automatiquement (total ÷ 2). Les propositions de correction automatique sont faites pour chaque question ; le professeur vérifie, ajuste puis valide avec OK.</p></div>
+          <p class="meta">L’activité et l’exposition des faits sont notées sur 40 points : la note sur 20 est calculée automatiquement (total ÷ 2). Les propositions de correction automatique sont faites pour chaque question ; le professeur vérifie, ajuste puis valide avec OK.</p></div>
         <div class="corr-total"><small class="corr-save" data-bar-state></small></div>
       </header>
       ${body}

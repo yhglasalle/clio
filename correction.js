@@ -44,8 +44,11 @@ window.KleoCorrection = (() => {
     showHidden: false, // copies masquees (anciennes) visibles ?
     listPinned: false, // volet liste rouvert pendant une correction
     bareme: {},        // projectId -> brouillon du barème
-    baremeSaving: ''
+    baremeSaving: '',
+    returnComments: {}, // copyKey -> message du professeur pour l'élève
+    returned: {}        // copyKey -> { at, total, max, note } dernier envoi de copie corrigée
   };
+  try { st.returned = JSON.parse(localStorage.getItem('clio.parc.corr.returns.v1') || '{}') || {}; } catch (e) { st.returned = {}; }
 
   const copyKey = (pid, code, id) => pid + '|' + code + '|' + id;
   const HIDDEN_KEY = 'clio_hidden_copies';
@@ -198,7 +201,7 @@ window.KleoCorrection = (() => {
       const at = Number(c.at) || Date.now();
       const cur = out[code] || (out[code] = { meta: { createdAt: at, app: 'clio', project: project.id }, copies: {}, grades: {} });
       if (!cur.meta.createdAt || at < cur.meta.createdAt) cur.meta.createdAt = at;
-      cur.copies[copyId] = { v: 1, id: copyId, at, session: code, name: c.name, activity: c.activity, data: c.data };
+      cur.copies[copyId] = { v: 1, id: copyId, at, session: code, name: c.name, activity: c.activity, device: c.id, data: c.data };
     });
     const current = (function () { try { return JSON.parse(localStorage.getItem('clio_enquete_sessions') || '{}')[project.id] || ''; } catch (e) { return ''; } })();
     const codes = new Set([current].concat(sessionHistory()[project.id] || []));
@@ -626,11 +629,34 @@ window.KleoCorrection = (() => {
         b: ['carte', 'mapqcm', 'calc', 'rank', 'match', 'conclusion', 'tache'],
         debat: ['role', 'fiche']
       },
-      expand, compact, items, totalMax: () => 40, currentBareme, applyBareme, defaults, baremeGroups, baremeTotals, copyText, sectionOf,
+      expand, compact, items, totalMax: () => 40, currentBareme, applyBareme, defaults, baremeGroups, baremeTotals, copyText, sectionOf, sectionTitle: (id, activity) => asterixSectionTitle(id, activity),
       csvHeader, csvKeys, render: (ctx) => renderAsterix(ctx, makeAsterixKit.api)
     };
   }
   makeAsterixKit.api = { sectionOf: (key) => { const p = String(key).split(':'); if (p[0] === 'debat') return p[1] === 'arg' || p[1] === 'chiffre' ? 'fiche' : p[1]; if (p[0] === 'b' && p[1] === 'qcm') return 'mapqcm'; if (p[1] === 'tac') return 'tache'; return p[1] === 'cons' ? 'constraints' : p[1] === 'act' ? 'actors' : p[1] === 'cri' ? 'critiques' : p[1]; } };
+
+  function asterixSectionTitle(id, activity) {
+    if (id === 'qcm' && activity === 'b') return 'Questions sur la localisation';
+    if (id === 'mapqcm') return 'Questions sur la localisation';
+    if (id === 'qcm') return 'Questions de compréhension';
+    if (id === 'constraints') return 'Contraintes environnementales et territoriales';
+    if (id === 'actors') return 'Positions des acteurs';
+    if (id === 'critiques') return 'Critiques et réponses du projet';
+    if (id === 'bilan') return 'Bilan d’enquête';
+    if (id === 'rapport') return 'Rapport écrit';
+    if (id === 'avis') return 'Avis argumenté';
+    if (id === 'carte') return 'Carte réelle';
+    if (id === 'calc') return 'Calculs';
+    if (id === 'rank') return 'Classement des causes';
+    if (id === 'match') return 'Acteurs et rôles';
+    if (id === 'conclusion') return 'Conclusion';
+    if (id === 'role') return 'Rôle';
+    if (id === 'fiche') return 'Fiche de préparation';
+    if (id === 'vote') return 'Vote';
+    if (id === 'tache') return 'Tâche complexe — Présenter le Parc Astérix';
+    if (id === 'constraints') return 'Contraintes';
+    return (ASTERIX_SECTION_LABELS && ASTERIX_SECTION_LABELS[id]) || id;
+  }
 
   function renderAsterix(ctx, api) {
     const { sub, grades, kit, copy } = ctx;
@@ -642,27 +668,7 @@ window.KleoCorrection = (() => {
     const labels = kit.sectionLabels || {};
     const sections = order.map((id) => ({ id, items: allItems.filter((i) => sectionOf(i.key) === id) })).filter((s) => s.items.length);
     const secMax = (id) => allItems.filter((i) => sectionOf(i.key) === id).reduce((s, i) => s + i.max, 0);
-    const secTitle = (id, items) => {
-      if (id === 'qcm' && sub.activity === 'b') return 'Questions sur la localisation';
-      if (id === 'mapqcm') return 'Questions sur la localisation';
-      if (id === 'qcm') return 'Questions de compréhension';
-      if (id === 'constraints') return 'Contraintes environnementales et territoriales';
-      if (id === 'actors') return 'Positions des acteurs';
-      if (id === 'critiques') return 'Critiques et réponses du projet';
-      if (id === 'bilan') return 'Bilan d’enquête';
-      if (id === 'rapport') return 'Rapport écrit';
-      if (id === 'avis') return 'Avis argumenté';
-      if (id === 'carte') return 'Carte réelle';
-      if (id === 'calc') return 'Calculs';
-      if (id === 'rank') return 'Classement des causes';
-      if (id === 'match') return 'Acteurs et rôles';
-      if (id === 'conclusion') return 'Conclusion';
-      if (id === 'role') return 'Rôle';
-      if (id === 'fiche') return 'Fiche de préparation';
-      if (id === 'vote') return 'Vote';
-      if (id === 'tache') return 'Tâche complexe — Présenter le Parc Astérix';
-      return labels[id] || id;
-    };
+    const secTitle = (id, items) => asterixSectionTitle(id, sub.activity);
     const secHead = (title, id, label) => {
       const auto = pending.includes(id);
       const action = auto
@@ -703,7 +709,7 @@ window.KleoCorrection = (() => {
       const extra = closedItems.length ? `<p class="meta">${good} / ${closedItems.length} réponses justes</p>` : '';
       const maxLabel = id === 'tache' ? 'Tout au max' : (closedItems.length && !writtenItems.length ? 'Max aux réponses justes' : 'Tout au max');
       return `<section class="panel corr-sec">
-        ${secHead(secTitle(id, items), id, maxLabel)}
+        ${secHead(secTitle(id), id, maxLabel)}
         ${extra}
         ${table}
         ${writtenHtml}
@@ -719,6 +725,20 @@ window.KleoCorrection = (() => {
         <div class="corr-total"><div class="corr-total-score"><strong data-total>0</strong><span>/ ${pts(max)} pts</span></div><div class="corr-note20">Note : <strong data-note20>0</strong> / 20</div><p class="corr-total-names">${esc(copy.names)}</p><small class="corr-save" data-save-state></small></div>
       </header>
       ${sectionsHtml}
+      <section class="panel corr-sec corr-send">
+        <header class="corr-sec-head">
+          <div><h3>Envoyer la copie corrigée à l’élève</h3><p class="meta">L’élève recevra sa copie corrigée et ton message dans l’activité, sur son appareil.</p></div>
+          <div class="corr-sec-right"><span class="badge ${ctx.returned ? 'badge-ready' : 'badge-soft'}" data-return-badge>${ctx.returned ? 'Envoyée le ' + esc(fmtDate(ctx.returned.at, true)) : 'Pas encore envoyée'}</span></div>
+        </header>
+        <div class="corr-send-box">
+          <label class="corr-send-label" for="corr-return-comment">Message pour l’élève (facultatif)</label>
+          <textarea class="einput corr-send-comment" id="corr-return-comment" rows="3" maxlength="1200" placeholder="Ton commentaire, un conseil, des encouragements…">${esc(ctx.comment || '')}</textarea>
+          <div class="corr-send-actions">
+            <button type="button" class="btn btn-primary btn-sm" data-send-corrected>Envoyer la copie corrigée</button>
+            <span class="meta" data-send-state>${ctx.returned ? 'Dernier envoi : ' + esc(fmtDate(ctx.returned.at, true)) : 'La copie corrigée apparaîtra dans l’activité de l’élève.'}</span>
+          </div>
+        </div>
+      </section>
       <footer class="panel corr-foot">
         <div class="corr-foot-total"><strong>Total <span data-total>0</span> / ${pts(max)} pts · Note <span data-note20>0</span> / 20</strong><span class="corr-total-names">${esc(copy.names)}</span></div>
         <span class="corr-save" data-save-state></span>
@@ -1379,7 +1399,8 @@ function fetchTextOverrides(topic) {
     const y = window.scrollY;
     const grades = shownGrades(project.id, st.code, copy.id);
     const pending = pendingSections(project.id, st.code, copy.id);
-    mount.innerHTML = kit.render({ copy, sub: copy.sub, grades, kit, code: st.code, pending });
+    const ck = copyKey(project.id, st.code, copy.id);
+    mount.innerHTML = kit.render({ copy, sub: copy.sub, grades, kit, code: st.code, pending, comment: st.returnComments[ck] || '', returned: st.returned[ck] || null });
     mount.insertAdjacentHTML('beforeend', `<div class="corr-common-actions">
       <button type="button" class="btn btn-ghost btn-sm" id="corr-hide" data-project="${esc(project.id)}" data-code="${esc(st.code)}" data-copy="${esc(copy.id)}">Masquer la copie</button>
     </div>`);
@@ -1511,6 +1532,65 @@ function fetchTextOverrides(topic) {
         <button type="button" class="btn btn-primary btn-sm" data-corr-next>Copie suivante<svg class="ico"><use href="#i-arrow-right"/></svg></button>
       </footer>
     </article>`;
+  }
+
+  async function sendCorrectedCopy() {
+    const { pid, code, copyId } = st;
+    if (!pid || !code || !copyId) return;
+    const project = projectById(pid);
+    const kit = st.kits[pid];
+    if (!project || !kit || project.copies.kind !== 'asterix') return;
+    const copy = copiesOf(pid, code).find((c) => c.id === copyId);
+    if (!copy || !copy.sub) return;
+    const pending = pendingSections(pid, code, copyId);
+    if (pending.length && !window.confirm('Certaines sections ne sont pas encore validées. Envoyer la copie corrigée avec les notes proposées ?')) return;
+    const k = copyKey(pid, code, copyId);
+    const comment = String(st.returnComments[k] || '').trim().slice(0, 1200);
+    const grades = shownGrades(pid, code, copyId);
+    const sub = copy.sub;
+    const allItems = kit.items(sub);
+    const order = (kit.sectionOrderBy && kit.sectionOrderBy[sub.activity]) || kit.sectionOrder || [];
+    const sectionOf = (key) => (kit.sectionOf ? kit.sectionOf(key) : key);
+    const sections = [];
+    order.forEach((id) => {
+      const list = allItems.filter((it) => sectionOf(it.key) === id);
+      if (!list.length) return;
+      sections.push({
+        id,
+        title: kit.sectionTitle ? kit.sectionTitle(id, sub.activity) : id,
+        items: list.map((it) => ({
+          label: it.label,
+          answer: String(it.answer == null ? '' : it.answer),
+          written: !!it.written,
+          correct: it.written ? null : !!it.correct,
+          expected: it.expectedText || '',
+          max: Number(it.max) || 0,
+          points: Number(grades[it.key]) || 0
+        }))
+      });
+    });
+    const total = totalOf(grades);
+    const maxPts = kit.totalMax();
+    const note = maxPts ? total * 20 / maxPts : total / 2;
+    const device = copy.payload.device || copy.id.slice(0, -(String(sub.activity).length + 1));
+    const payload = {
+      v: 1, kind: 'parc-asterix-correction', at: Date.now(),
+      name: copy.names, activity: sub.activity, session: code, device,
+      total, max: maxPts, note, comment, pending: pending.length > 0, sections
+    };
+    const btn = document.querySelector('#corr-view [data-send-corrected]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Envoi…'; }
+    let res = null;
+    try { res = await window.KleoParcCorrection.sendCorrection(device, sub.activity, payload); } catch (e) { res = { ok: false }; }
+    if (res && res.ok) {
+      st.returned[k] = { at: payload.at, total, max: maxPts, note };
+      try { localStorage.setItem('clio.parc.corr.returns.v1', JSON.stringify(st.returned)); } catch (e) {}
+      toast('Copie corrigée envoyée à ' + copy.names + '.');
+      renderView(true);
+    } else {
+      if (btn) { btn.disabled = false; btn.textContent = 'Envoyer la copie corrigée'; }
+      toast('Envoi impossible. Vérifie la connexion.');
+    }
   }
 
   function notesRows(pid) {
@@ -1875,6 +1955,7 @@ function fetchTextOverrides(topic) {
         });
         return;
       }
+      if (t.closest('[data-send-corrected]')) { sendCorrectedCopy(); return; }
       const next = t.closest('[data-corr-next]');
       if (next) {
         const list = copiesOf(st.pid, st.code);
@@ -1959,6 +2040,8 @@ function fetchTextOverrides(topic) {
       }
       const hard = e.target.closest('[data-auto-hardness]');
       if (hard) { try { localStorage.setItem('clio.corr.durete', hard.value); } catch (e) {} renderList(); renderView(true); }
+      const rc = e.target.closest('#corr-return-comment');
+      if (rc) { const k = copyKey(st.pid, st.code, st.copyId); st.returnComments[k] = rc.value; }
       const imp = e.target.closest('#corr-import-text');
       if (imp) st.pendingImport = imp.value;
     });

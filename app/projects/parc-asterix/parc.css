@@ -1223,7 +1223,7 @@ body.has-workbar { padding-bottom: 88px; }
 .board-roles-panel { gap: 10px; overflow: auto; }
 .board-roles-hint { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 .board-roles { display: flex; flex-direction: column; gap: 9px; }
-.board-role { border: 1.5px solid var(--line); border-left: 6px solid var(--tone); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; background: var(--card); }
+.board-role { border: 1.5px solid var(--line); border-left: 6px solid var(--tone); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; background: var(--card); color: var(--ink); }
 .board-role.is-done { opacity: .62; background: var(--green-soft); border-color: rgba(40,116,87,.35); }
 .board-role .br-head { display: flex; align-items: center; gap: 9px; }
 .board-role .br-mono { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--tone); color: #fff; font-family: var(--font-display); font-size: 17px; font-weight: 600; flex: 0 0 auto; }

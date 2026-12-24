@@ -28,6 +28,7 @@
   const PN_RET_CHANNEL = 'clio_hgemc_parc_asterix_correction_v1_7f3c9a';
   const KEY_LS = 'clio.parc.reponses.key.v2';
   const GRADES_LS = 'clio.parc.corr.grades.v1';
+  const RETURNS_LS = 'clio.parc.corr.returns.full.v1';
   const PN_LOOKBACK = 3 * 3600 * 1e7;
   const PN_CHUNK = 1500;
   const ACT_LABELS = { a: 'Activité — Le Parc Astérix', b: 'Ancienne activité B', debat: 'Exposition des faits — Les acteurs du Parc Astérix' };
@@ -130,6 +131,54 @@
     return /^[A-Z0-9-]{4,16}$/.test(v) ? v : 'DIRECT';
   }
 
+  /* ---------- copies corrigées : conservation locale + republication ---------- */
+  function readReturnStore() {
+    try { const v = JSON.parse(localStorage.getItem(RETURNS_LS) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
+  }
+  function writeReturnStore(map) { try { localStorage.setItem(RETURNS_LS, JSON.stringify(map)); } catch (e) {} }
+  function rememberReturn(dev, act, data, notifyOnly) {
+    if (!/^[a-z0-9]{8,24}$/.test(dev) || !['a', 'b', 'debat'].includes(act) || !data || typeof data !== 'object') return;
+    const all = readReturnStore();
+    const key = dev + '|' + act;
+    const at = Number(data.at) || Date.now();
+    const prev = all[key];
+    if (prev && prev.payload && Number(prev.at) > at) return;
+    if (prev && prev.payload && Number(prev.at) === at && !notifyOnly) return;
+    all[key] = { at, payload: Object.assign({}, data, { activity: act }) };
+    const keys = Object.keys(all);
+    if (keys.length > 150) {
+      keys.sort((a, b) => Number(all[a].at || 0) - Number(all[b].at || 0)).slice(0, keys.length - 150).forEach((k) => { delete all[k]; });
+    }
+    writeReturnStore(all);
+  }
+  function publishReturnMqtt(dev, act, data) {
+    const raw = JSON.stringify(Object.assign({}, data, { activity: act }));
+    const topic = RETURNS + '/' + dev + '/' + act;
+    let ok = 0;
+    S.clients.forEach((c) => {
+      if (!c || !c.connected) return;
+      try { c.publish(topic, raw, { qos: 1, retain: true }); ok += 1; } catch (e) {}
+    });
+    return ok;
+  }
+  function republishReturn(dev, act) {
+    const rec = readReturnStore()[dev + '|' + act];
+    if (!rec || !rec.payload) return 0;
+    return publishReturnMqtt(dev, act, rec.payload);
+  }
+  function republishAllReturns(force) {
+    const now = Date.now();
+    if (!force && now - (S.lastRepublishAll || 0) < 8000) return;
+    S.lastRepublishAll = now;
+    const all = readReturnStore();
+    Object.keys(all).forEach((k) => {
+      const parts = k.split('|');
+      const rec = all[k];
+      if (!rec || !rec.payload || parts.length !== 2) return;
+      publishReturnMqtt(parts[0], parts[1], rec.payload);
+    });
+  }
+
   function ingest(id, body) {
     if (!/^[a-z0-9]{8,24}$/.test(id)) return;
     if (!body || !body.activity || !ACT_LABELS[body.activity]) return;
@@ -145,6 +194,9 @@
       at,
       data: body.data && typeof body.data === 'object' ? body.data : {}
     });
+    /* Si l'élève renvoie sa copie (ex. il rouvre l'activité plusieurs jours après),
+       on lui republie aussitôt la copie corrigée conservée pour lui. */
+    try { republishReturn(id, body.activity); } catch (e) {}
     notify();
   }
 
@@ -337,7 +389,7 @@
     if (!S.priv) return;
     S.clients.forEach((c) => {
       if (!c || !c.connected) return;
-      try { c.subscribe([T_KEY, T_RESP + '+/+', GRADES + '/#'], { qos: 1 }); } catch (e) {}
+      try { c.subscribe([T_KEY, T_RESP + '+/+', GRADES + '/#', RETURNS + '/+/+'], { qos: 1 }); } catch (e) {}
     });
   }
 
@@ -352,7 +404,8 @@
       S.connectedFlags[i] = false;
       c.on('connect', () => {
         S.connectedFlags[i] = true;
-        try { c.subscribe([T_KEY, GRADES + '/#'], { qos: 1 }); } catch (e) {}
+        try { c.subscribe([T_KEY, GRADES + '/#', RETURNS + '/+/+'], { qos: 1 }); } catch (e) {}
+        setTimeout(() => { try { republishAllReturns(true); } catch (e) {} }, 900);
         if (S.priv) subscribeResponses();
         if (S.keyRec) publishKeyAll();
       });
@@ -363,6 +416,13 @@
         if (topic === T_KEY) {
           let msg; try { msg = JSON.parse(text.slice(0, 8000)); } catch (e) { return; }
           await handleKeyMessage(msg);
+          return;
+        }
+        if (topic.startsWith(RETURNS + '/')) {
+          let rec; try { rec = JSON.parse(text.slice(0, 250000)); } catch (e) { return; }
+          const parts = topic.slice(RETURNS.length + 1).split('/');
+          if (parts.length !== 2 || !rec || typeof rec !== 'object') return;
+          rememberReturn(parts[0], parts[1], rec, true);
           return;
         }
         if (topic.startsWith(GRADES + '/')) {
@@ -418,6 +478,7 @@
     if (!/^[a-z0-9]{8,24}$/.test(dev) || !act) return { ok: false, reason: 'device' };
     const at = Number(payload && payload.at) || Date.now();
     const data = Object.assign({}, payload, { at });
+    rememberReturn(dev, act, data, true);
     const raw = JSON.stringify(data);
     const topic = RETURNS + '/' + dev + '/' + act;
     let mqttOk = 0;
@@ -473,7 +534,10 @@
         publishKeyAll();
       }
       subscribeResponses();
-      /* Nettoyage doux des opérations en attente. */
+      setTimeout(() => { try { republishAllReturns(true); } catch (e) {} }, 1200);
+      if (!S.republishTimer) S.republishTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') { try { republishAllReturns(true); } catch (e) {} }
+      }, 5 * 60 * 1000);
       return true;
     })();
     return S.starting;

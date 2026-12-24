@@ -15,10 +15,6 @@
      ============================================================ */
   const QCM = [
     {
-      id: 'q1', q: "Quel est l'objectif d'augmentation de la capacité du parc d'ici 2030 ?",
-      opts: ['+10 %', '+20 %', '+50 %'], correct: 1
-    },
-    {
       id: 'q2', q: 'Combien de jours le parc a-t-il ouverts en 2026 ?',
       opts: ['208 jours', '217 jours', '300 jours'], correct: 1
     },

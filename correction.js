@@ -354,7 +354,6 @@ window.KleoCorrection = (() => {
     { id: 'saisons', label: 'Les saisons événementielles (Halloween, Noël gaulois)' }
   ];
   const ASTERIX_QCM_A = [
-    'Quel est l’objectif d’augmentation de la capacité du parc d’ici 2030 ?',
     'Combien de jours le parc a-t-il ouverts en 2026 ?',
     'Pourquoi le projet prévoit-il deux tiers de la capacité supplémentaire en intérieur ?',
     'Qui finance les 250 M€ d’investissement d’ici 2030 ?',
@@ -428,7 +427,7 @@ window.KleoCorrection = (() => {
       const rapSec = findSec(secs, /rapport ecrit/) || findSec(secs, /avis argumente/);
       const out = [];
       const qcmItems = (qcmSec && qcmSec.items) || [];
-      const A_QCM_EXPECT = ['+20 %', '217 jours', 'Pour moins dépendre de la météo', 'La Compagnie des Alpes', 'Londinium, une zone inspirée de Londres antique'];
+      const A_QCM_EXPECT = ['217 jours', 'Pour moins dépendre de la météo', 'La Compagnie des Alpes', 'Londinium, une zone inspirée de Londres antique'];
       ASTERIX_QCM_A.forEach((q, i) => {
         const it = qcmItems[i];
         out.push(closed('a:qcm:' + (i + 1), it && it.label ? it.label : q, it ? it.value : '', !!(it && it.ok === true), 2, A_QCM_EXPECT[i] || 'Réponse attendue.'));
@@ -470,7 +469,7 @@ window.KleoCorrection = (() => {
         ['a:bilan:acteurs', 'Acteurs et tensions', EXPECT.bilanActeurs, EXPECT_TXT.bilanActeurs]
       ];
       bilDefs.forEach((d, i) => { out.push(written(d[0], bil[i] && bil[i].label ? bil[i].label : d[1], val(bil[i]), d[2], d[3], 1)); });
-      out.push(written('a:rapport', 'Rapport écrit', rapSec && rapSec.text ? rapSec.text : '', EXPECT.rapport, EXPECT_TXT.rapport, 9));
+      out.push(written('a:rapport', 'Rapport écrit', rapSec && rapSec.text ? rapSec.text : '', EXPECT.rapport, EXPECT_TXT.rapport, 11));
       return out;
     }
     function buildB(sub) {

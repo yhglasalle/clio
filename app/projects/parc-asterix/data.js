@@ -57,7 +57,7 @@
         "Plailly accueille le parc sur 170 hectares, à la limite sud de l'Oise.",
         "Le site est raccordé à l'A1 et proche de l'aéroport Charles-de-Gaulle (Roissy).",
         "3 400 employés revendiqués : 420 permanents et 2 500 saisonniers.",
-        "Extension grecque de 5 000 m² en 2027 : circulation, bruit et terres agricoles sous pression.",
+        "Extension grecque de 5 000 m² en 2027 : conflit d'usage autour des terres agricoles, circulation et bruit.",
         "15 % de visiteurs étrangers : un rayonnement qui dépasse l'Île-de-France."
       ],
       figures: [
@@ -96,12 +96,12 @@
       initials: 'A',
       stance: "Plutôt CONTRE l'extension",
       tone: 'olive',
-      doc: "Mon exploitation est voisine du parc, à Plailly. Le parc occupe 170 hectares de campagne périurbaine : des terres ont été bétonnées pour les attractions, les parkings et les hôtels. L'extension de la zone grecque doit prendre 5 000 m² de plus, même si Londinium remplace les Rues de Paris. Les terres agricoles deviennent rares et chères, et je subis le bruit et la circulation. Les 2,93 millions de visiteurs ne font pas vivre mon exploitation. Avant d'agrandir, il faut protéger les terres agricoles et associer les agriculteurs aux décisions.",
+      doc: "Mon exploitation est voisine du parc, à Plailly. Le parc occupe 170 hectares de campagne périurbaine : des terres ont été bétonnées pour les attractions, les parkings et les hôtels. L'extension de la zone grecque doit prendre 5 000 m² de plus, même si Londinium remplace les Rues de Paris : c'est un conflit d'usage, car l'agriculture et les loisirs se disputent le même espace. Les terres agricoles deviennent rares et chères, et je subis le bruit et la circulation. Les 2,93 millions de visiteurs ne font pas vivre mon exploitation. Avant d'agrandir, il faut protéger les terres agricoles et associer les agriculteurs aux décisions.",
       facts: [
-        "Le parc occupe déjà 170 hectares de campagne périurbaine à Plailly.",
+        "Le parc occupe déjà 170 hectares de campagne périurbaine à Plailly : un conflit d'usage entre agriculture et loisirs.",
         "L'extension grecque de 2027 prend 5 000 m² de plus.",
         "Londinium (2028) réutilise l'emplacement des Rues de Paris : pas de nouvelle emprise là.",
-        "Les terres agricoles deviennent rares et chères ; nuisances et circulation augmentent.",
+        "Conflit d'usage : les terres agricoles deviennent rares et chères ; nuisances et circulation augmentent.",
         "Les 2,93 M de visiteurs ne profitent pas directement aux exploitations voisines."
       ],
       figures: [

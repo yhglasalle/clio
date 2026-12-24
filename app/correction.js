@@ -379,7 +379,7 @@ window.KleoCorrection = (() => {
     });
     const EXPECT = {
       bilanAtouts: 'essor visiteurs millions 2016 2025 2026 investissements 250 M€ nouveautés attractions hôtels Paris A1 Franciliens Grèce Odyssée Londinium',
-      bilanLimites: 'terres agricoles artificialisation circulation nuisances bruit météo canicules saisonnalité 170 hectares 5000 m² emplois saisonniers',
+      bilanLimites: 'conflit usage terres agricoles artificialisation circulation nuisances bruit météo canicules saisonnalité 170 hectares 5000 m² emplois saisonniers',
       bilanActeurs: 'Compagnie des Alpes direction salariés permanents saisonniers commune Plailly habitants visiteurs Franciliens étrangers agriculteurs militants environnementaux',
       rapport: 'Parc Astérix Plailly Oise Paris A1 Franciliens visiteurs millions 2,93 2,95 2016 2025 2026 investissements 250 M€ 2030 Grèce Odyssée Londinium 420 2500 3400 emplois terres circulation météo favorable défavorable conditions',
       avis: 'visiteurs millions 2,93 2,95 2016 2025 2026 investissements 250 M€ 2030 Grèce Odyssée Londinium 420 2500 3400 emplois terres circulation météo favorable défavorable conditions',
@@ -390,9 +390,9 @@ window.KleoCorrection = (() => {
     };
     const EXPECT_TXT = {
       bilanAtouts: 'Atouts : localisation (Paris, A1, 10 M de Franciliens), offre renouvelée (attractions, zone Égypte 2026, Grèce et L’Odyssée 2027, Londinium 2028), 2,95 M de visiteurs en 2025 et 2,93 M sur l’exercice 2025-2026, 250 M€ d’investissements.',
-      bilanLimites: 'Limites : terres agricoles et artificialisation (170 ha déjà occupés, 5 000 m² pour l’extension grecque), circulation et nuisances, dépendance à la météo (canicules 2026), saisonnalité (217 jours en 2026), emplois saisonniers.',
-      bilanActeurs: 'Acteurs : Compagnie des Alpes (propriétaire, 250 M€), direction, 3 400 employés dont 420 permanents et 2 500 saisonniers, commune de Plailly, visiteurs franciliens et étrangers (15 %), agriculteurs voisins, militants environnementaux.',
-      rapport: 'Rapport écrit : situer le parc (Plailly, Oise, Paris, A1, Franciliens), expliquer le succès (2,95 M en 2025, 2,93 M en 2025-2026, 15 % d’étrangers, nouveautés, 250 M€), évaluer le projet 2030 (atouts, contraintes, acteurs) et prendre position avec au moins 3 chiffres.',
+      bilanLimites: 'Limites : conflit d’usage autour des terres agricoles (170 ha déjà occupés, 5 000 m² pour l’extension grecque, hausse du prix du foncier), artificialisation, circulation et nuisances, dépendance à la météo (canicules 2026), saisonnalité (217 jours en 2026), emplois saisonniers.',
+      bilanActeurs: 'Acteurs : Compagnie des Alpes (propriétaire, 250 M€), direction, 3 400 employés dont 420 permanents et 2 500 saisonniers, commune de Plailly, visiteurs franciliens et étrangers (15 %), agriculteurs voisins et conflit d’usage autour des terres agricoles, militants environnementaux.',
+      rapport: 'Rapport écrit : situer le parc (Plailly, Oise, Paris, A1, Franciliens), expliquer le succès (2,95 M en 2025, 2,93 M en 2025-2026, 15 % d’étrangers, nouveautés, 250 M€), évaluer le projet 2030 (atouts, contraintes, acteurs, conflit d’usage autour des terres agricoles) et prendre position avec au moins 3 chiffres.',
       avis: 'Avis argumenté : au moins 3 chiffres exacts, explication de l’essor, contraintes, acteurs, position argumentée et mention de ce que le dossier ne dit pas.',
       tache: 'Tâche complexe : situer le parc (Plailly, Oise, Paris, A1, Franciliens), décrire le complexe et ses acteurs (1989, 170 ha, Compagnie des Alpes, 3 400 employés), montrer son dynamisme (visiteurs, 250 M€, projets 2026-2028).',
       conclusion: 'Conclusion : localisation à Plailly (Oise), près de Paris et de l’A1 ; 2,95 M de visiteurs en 2025 et 2,93 M en 2025-2026 ; 15 % d’étrangers ; 250 M€ d’investissements ; 3 400 employés ; projets 2026-2028 ; limites (terres, circulation).',
@@ -439,7 +439,7 @@ window.KleoCorrection = (() => {
         const it = cons[i];
         out.push(closed('a:cons:' + (i + 1), it && it.label ? it.label : 'Contrainte ' + (i + 1), it ? it.value : '', !!(it && it.ok === true), 0.5, CONS_EXPECT[i]));
       }
-      const MATCH_EXPECT = ['Propriétaire du parc ; finance 250 M€ d’investissements d’ici 2030.', '420 salariés qui travaillent toute l’année pour faire fonctionner le parc.', '2 500 personnes embauchées aux pics (été, Halloween, Noël) ; des emplois plus précaires.', 'Commune qui accueille le parc ; gère circulation, bruit et retombées locales.', 'Clientèle de proximité (10 millions de Franciliens) et 15 % de visiteurs étrangers.', 'Subissent la pression sur les terres agricoles, les nuisances et la hausse du prix des terres.'];
+      const MATCH_EXPECT = ['Propriétaire du parc ; finance 250 M€ d’investissements d’ici 2030.', '420 salariés qui travaillent toute l’année pour faire fonctionner le parc.', '2 500 personnes embauchées aux pics (été, Halloween, Noël) ; des emplois plus précaires.', 'Commune qui accueille le parc ; gère circulation, bruit et retombées locales.', 'Clientèle de proximité (10 millions de Franciliens) et 15 % de visiteurs étrangers.', 'Subissent un conflit d’usage autour des terres agricoles, les nuisances et la hausse du prix des terres.'];
       const mat = (matchSec && matchSec.items) || [];
       for (let i = 0; i < 6; i++) {
         const it = mat[i];
@@ -512,7 +512,7 @@ window.KleoCorrection = (() => {
       const justifOk = /^(parce qu|car |c'est |ce sont )/i.test(justifVal) && norm(justifVal).length > 8;
       out.push(closed('b:rank:justif', 'Justification du 1er choix', justifVal || 'Non choisie', justifOk, 1, 'Justification cohérente avec la cause placée en 1re position.'));
       const matchItems = (matchSec && matchSec.items) || [];
-      const MATCH_EXPECT = ['Propriétaire du parc ; finance 250 M€ d’investissements d’ici 2030.', '420 salariés qui travaillent toute l’année pour faire fonctionner le parc.', '2 500 personnes embauchées aux pics (été, Halloween, Noël) ; des emplois plus précaires.', 'Commune qui accueille le parc ; gère circulation, bruit et retombées locales.', 'Clientèle de proximité (10 millions de Franciliens) et 15 % de visiteurs étrangers.', 'Subissent la pression sur les terres agricoles, les nuisances et la hausse du prix des terres.'];
+      const MATCH_EXPECT = ['Propriétaire du parc ; finance 250 M€ d’investissements d’ici 2030.', '420 salariés qui travaillent toute l’année pour faire fonctionner le parc.', '2 500 personnes embauchées aux pics (été, Halloween, Noël) ; des emplois plus précaires.', 'Commune qui accueille le parc ; gère circulation, bruit et retombées locales.', 'Clientèle de proximité (10 millions de Franciliens) et 15 % de visiteurs étrangers.', 'Subissent un conflit d’usage autour des terres agricoles, les nuisances et la hausse du prix des terres.'];
       for (let i = 0; i < 6; i++) {
         const it = matchItems[i];
         out.push(closed('b:match:' + (i + 1), it && it.label ? it.label : 'Acteur ' + (i + 1), it ? it.value : '', !!(it && it.ok === true), 1, MATCH_EXPECT[i] || 'Association acteur-rôle attendue.'));

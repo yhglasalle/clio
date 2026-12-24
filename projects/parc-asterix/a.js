@@ -69,7 +69,7 @@
     { id: 'saisonniers', actor: 'Saisonniers', role: "2 500 personnes embauchées aux pics (été, Halloween, Noël) ; des emplois plus précaires." },
     { id: 'plailly', actor: 'Commune de Plailly', role: 'Commune qui accueille le parc ; gère circulation, bruit et retombées locales.' },
     { id: 'visiteurs', actor: 'Visiteurs franciliens et étrangers', role: "Clientèle de proximité (10 millions de Franciliens) et 15 % de visiteurs étrangers." },
-    { id: 'agriculteurs', actor: 'Agriculteurs voisins', role: 'Subissent la pression sur les terres agricoles, les nuisances et la hausse du prix des terres.' }
+    { id: 'agriculteurs', actor: 'Agriculteurs voisins', role: 'Subissent un conflit d’usage autour des terres agricoles, les nuisances et la hausse du prix des terres.' }
   ];
   const ACTOR_ORDER = ['ca', 'permanents', 'saisonniers', 'plailly', 'visiteurs', 'agriculteurs'];
   const ROLE_ORDER = ['saisonniers', 'ca', 'agriculteurs', 'plailly', 'permanents', 'visiteurs'];

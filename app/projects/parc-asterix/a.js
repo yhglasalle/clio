@@ -10,28 +10,6 @@
   const { $, $$, esc, load, save, fmt, fmtInt, toast, findFigures, normalizeText } = U;
   const KEY = 'a_dossier';
 
-  /* ============================================================
-     1. QUESTIONS DE COMPRÉHENSION
-     ============================================================ */
-  const QCM = [
-    {
-      id: 'q2', q: 'Combien de jours le parc a-t-il ouverts en 2026 ?',
-      opts: ['208 jours', '217 jours', '300 jours'], correct: 1
-    },
-    {
-      id: 'q3', q: 'Pourquoi le projet prévoit-il deux tiers de la capacité supplémentaire en intérieur ?',
-      opts: ['Pour moins dépendre de la météo', 'Pour supprimer les hôtels', 'Pour réduire la fréquentation'], correct: 0
-    },
-    {
-      id: 'q4', q: "Qui finance les 250 M€ d'investissement d'ici 2030 ?",
-      opts: ['La Compagnie des Alpes', 'La commune de Plailly', 'Disneyland Paris'], correct: 0
-    },
-    {
-      id: 'q5', q: 'Quelle nouvelle zone doit ouvrir en 2028 à la place des Rues de Paris ?',
-      opts: ['Londinium, une zone inspirée de Londres antique', 'La zone Égypte', 'Un parking supplémentaire'], correct: 0
-    }
-  ];
-
   const CONSTRAINTS = [
     { id: 'land', correct: true, text: "La consommation de terres agricoles et l'artificialisation des sols" },
     { id: 'traffic', correct: true, text: 'La circulation et les nuisances pour les habitants' },
@@ -117,7 +95,6 @@
   ];
 
   const defaultState = {
-    qcm: { answers: {} },
     constraints: { answers: {} },
     match: { links: [], pickedActor: null, pickedRole: null },
     critiques: { answers: {} },
@@ -128,7 +105,6 @@
 
   let stored = load(KEY, {});
   let state = Object.assign({}, defaultState, stored);
-  state.qcm = Object.assign({ answers: {} }, stored.qcm || {});
   state.constraints = Object.assign({ answers: {} }, stored.constraints || {});
   state.critiques = Object.assign({ answers: {} }, stored.critiques || {});
   state.rank = Object.assign({ order: [], justif: '' }, stored.rank || {});
@@ -160,12 +136,6 @@
      ENVOI AU PROFESSEUR
      ============================================================ */
   function buildSyncPayload() {
-    const qcmItems = QCM.map((q) => {
-      const val = state.qcm.answers[q.id];
-      const has = val !== undefined && val !== null && val !== '';
-      return { label: q.q, value: has ? q.opts[Number(val)] : 'Sans réponse', ok: has ? Number(val) === q.correct : undefined };
-    });
-    const qcmOk = QCM.filter((q) => Number(state.qcm.answers[q.id]) === q.correct).length;
     const constraintItems = CONSTRAINTS.map((c) => ({
       label: c.text,
       value: state.constraints.answers[c.id] ? 'Cochée' : 'Non cochée',
@@ -193,9 +163,8 @@
     return {
       activity: 'a',
       title: "Le Parc Astérix, un espace touristique dynamique",
-      summary: `QCM ${qcmOk}/${QCM.length} · Contraintes ${consOk}/${CONSTRAINTS.length} · Acteurs ${matchOk}/${PAIRS.length} · Critiques ${critOk}/${CRITIQUES.length} · Classement ${state.rank.order.length}/5 · Rapport ${rapport ? 'rédigé' : 'à rédiger'}`,
+      summary: `Contraintes ${consOk}/${CONSTRAINTS.length} · Acteurs ${matchOk}/${PAIRS.length} · Critiques ${critOk}/${CRITIQUES.length} · Classement ${state.rank.order.length}/5 · Rapport ${rapport ? 'rédigé' : 'à rédiger'}`,
       sections: [
-        { title: 'Questions de compréhension', items: qcmItems },
         { title: 'Contraintes environnementales et territoriales', items: constraintItems },
         { title: 'Acteurs et rôles', items: matchItems },
         { title: 'Critiques et réponses du projet', items: critiqueItems },
@@ -216,42 +185,6 @@
   }
 
   function persist() { save(KEY, state); scheduleSync(); }
-
-  /* ============================================================
-     QCM DE COMPRÉHENSION (réponses enregistrées, sans correction affichée)
-     ============================================================ */
-  function buildQcm() {
-    $('#qcm-list').innerHTML = QCM.map((q, i) => `<div class="qcm-item" data-q="${q.id}">
-      <div class="qcm-q"><span class="q-num">${i + 1}</span><span>${esc(q.q)}</span></div>
-      <div class="qcm-opts${q.opts.length === 3 ? ' is-3' : ''}" role="radiogroup" aria-label="${esc(q.q)}">
-        ${q.opts.map((opt, j) => `<label class="opt${String(state.qcm.answers[q.id]) === String(j) ? ' is-picked' : ''}">
-          <input type="radio" name="${q.id}" value="${j}" ${String(state.qcm.answers[q.id]) === String(j) ? 'checked' : ''}>
-          <span>${esc(opt)}</span>
-        </label>`).join('')}
-      </div>
-    </div>`).join('');
-  }
-
-  function paintQcm() {
-    QCM.forEach((q) => {
-      const item = $(`#qcm-list [data-q="${q.id}"]`);
-      if (!item) return;
-      $$('.opt', item).forEach((lab) => {
-        const input = $('input', lab);
-        const on = String(state.qcm.answers[q.id]) === String(input.value);
-        input.checked = on;
-        lab.classList.toggle('is-picked', on);
-      });
-    });
-  }
-
-  $('#qcm-list').addEventListener('change', (e) => {
-    const input = e.target.closest('input[type="radio"]');
-    if (!input) return;
-    state.qcm.answers[input.name] = Number(input.value);
-    persist();
-    paintQcm();
-  });
 
   /* ============================================================
      ATELIER 1 — CONTRAINTES
@@ -633,8 +566,6 @@
   /* ============================================================
      DÉMARRAGE
      ============================================================ */
-  buildQcm();
-  paintQcm();
   buildConstraints();
   paintConstraints();
   renderCharts();

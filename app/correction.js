@@ -353,12 +353,6 @@ window.KleoCorrection = (() => {
     { id: 'hotels', label: 'Les hôtels (3 hôtels, 450 chambres, 750 avec L’Odyssée)' },
     { id: 'saisons', label: 'Les saisons événementielles (Halloween, Noël gaulois)' }
   ];
-  const ASTERIX_QCM_A = [
-    'Combien de jours le parc a-t-il ouverts en 2026 ?',
-    'Pourquoi le projet prévoit-il deux tiers de la capacité supplémentaire en intérieur ?',
-    'Qui finance les 250 M€ d’investissement d’ici 2030 ?',
-    'Quelle nouvelle zone doit ouvrir en 2028 à la place des Rues de Paris ?'
-  ];
 
   function makeAsterixKit() {
     const S = (v, max) => (v == null ? '' : String(v).slice(0, max));
@@ -418,7 +412,6 @@ window.KleoCorrection = (() => {
     }
     function buildA(sub) {
       const secs = sub ? sub.sections : [];
-      const qcmSec = findSec(secs, /questions de comprehension/);
       const consSec = findSec(secs, /contraintes/);
       const matchSec = findSec(secs, /acteurs et roles/);
       const criSec = findSec(secs, /critiques/);
@@ -426,12 +419,6 @@ window.KleoCorrection = (() => {
       const bilSec = findSec(secs, /bilan/);
       const rapSec = findSec(secs, /rapport ecrit/) || findSec(secs, /avis argumente/);
       const out = [];
-      const qcmItems = (qcmSec && qcmSec.items) || [];
-      const A_QCM_EXPECT = ['217 jours', 'Pour moins dépendre de la météo', 'La Compagnie des Alpes', 'Londinium, une zone inspirée de Londres antique'];
-      ASTERIX_QCM_A.forEach((q, i) => {
-        const it = qcmItems[i];
-        out.push(closed('a:qcm:' + (i + 1), it && it.label ? it.label : q, it ? it.value : '', !!(it && it.ok === true), 2, A_QCM_EXPECT[i] || 'Réponse attendue.'));
-      });
       const CONS_EXPECT = ['À cocher', 'À cocher', 'À cocher', 'À cocher', 'À écarter (fausse contrainte)', 'À écarter (fausse contrainte)'];
       const cons = (consSec && consSec.items) || [];
       for (let i = 0; i < 6; i++) {
@@ -442,7 +429,7 @@ window.KleoCorrection = (() => {
       const mat = (matchSec && matchSec.items) || [];
       for (let i = 0; i < 6; i++) {
         const it = mat[i];
-        out.push(closed('a:match:' + (i + 1), it && it.label ? it.label : 'Acteur ' + (i + 1), it ? it.value : '', !!(it && it.ok === true), 1, MATCH_EXPECT[i]));
+        out.push(closed('a:match:' + (i + 1), it && it.label ? it.label : 'Acteur ' + (i + 1), it ? it.value : '', !!(it && it.ok === true), 1.5, MATCH_EXPECT[i]));
       }
       const CRI_EXPECT = ['Oui : capacité en intérieur (2/3)', 'Oui : objectif 270 jours', 'Non : rien de chiffré dans le dossier', 'Non : rien de chiffré dans le dossier', 'Non : rien de chiffré dans le dossier'];
       const cri = (criSec && criSec.items) || [];
@@ -456,20 +443,20 @@ window.KleoCorrection = (() => {
       for (let pos = 1; pos <= 5; pos++) {
         const ref = ASTERIX_RANK_REF[pos - 1];
         const txt = byPos[pos] || '';
-        out.push(closed('a:rank:' + pos, 'Place ' + pos + ' du classement', txt || 'Non placé', causeIdFromText(txt) === ref.id && !!txt, 0.5, 'Attendu : ' + ref.label));
+        out.push(closed('a:rank:' + pos, 'Place ' + pos + ' du classement', txt || 'Non placé', causeIdFromText(txt) === ref.id && !!txt, 1, 'Attendu : ' + ref.label));
       }
       const justif = rankItems.find((it) => /justification/i.test(String(it.label || '')));
       const justifVal = justif ? String(justif.value || '').trim() : '';
       const justifOk = /^(parce qu|car |c'est |ce sont )/i.test(justifVal) && norm(justifVal).length > 8;
-      out.push(closed('a:rank:justif', 'Justification du 1er choix', justifVal || 'Non choisie', justifOk, 1.5, 'Justification cohérente avec la cause placée en 1re position.'));
+      out.push(closed('a:rank:justif', 'Justification du 1er choix', justifVal || 'Non choisie', justifOk, 2, 'Justification cohérente avec la cause placée en 1re position.'));
       const bil = (bilSec && bilSec.items) || [];
       const bilDefs = [
         ['a:bilan:atouts', 'Atouts de l’essor', EXPECT.bilanAtouts, EXPECT_TXT.bilanAtouts],
         ['a:bilan:limites', 'Contraintes et limites', EXPECT.bilanLimites, EXPECT_TXT.bilanLimites],
         ['a:bilan:acteurs', 'Acteurs et tensions', EXPECT.bilanActeurs, EXPECT_TXT.bilanActeurs]
       ];
-      bilDefs.forEach((d, i) => { out.push(written(d[0], bil[i] && bil[i].label ? bil[i].label : d[1], val(bil[i]), d[2], d[3], 1)); });
-      out.push(written('a:rapport', 'Rapport écrit', rapSec && rapSec.text ? rapSec.text : '', EXPECT.rapport, EXPECT_TXT.rapport, 11));
+      bilDefs.forEach((d, i) => { out.push(written(d[0], bil[i] && bil[i].label ? bil[i].label : d[1], val(bil[i]), d[2], d[3], 2)); });
+      out.push(written('a:rapport', 'Rapport écrit', rapSec && rapSec.text ? rapSec.text : '', EXPECT.rapport, EXPECT_TXT.rapport, 10));
       return out;
     }
     function buildB(sub) {
